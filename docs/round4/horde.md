@@ -120,7 +120,7 @@ Damage in beetles. Cooldown `cd / (1 + .5 × (haste − 1))`, radius × √area,
 | `calledhome` | lands r 2.2, stun .4. Second press within 3 s: comes home, width 1.5; more than 8 u to go: × 1.25. Not pressed: comes home by itself after 3 s | 1.8, then 3.4 | 8.5 from the catch | storm |
 | `fetch` | Glo takes the largest ordinary one within 1.8 u of the point, up to 9 u away, and drops it where they stand thickest, r 2.4. Crowned ones and bosses are not lifted: he bites | 3.2 (bite 5) | 9 | fire |
 | `leap` | 2 to 7.5 u, untouchable, landing r 2.6, slow .6 for 2 s. Flyers × 1.4 and on the ground for 2 s | 3.4 | 8 | frost |
-| `shadowstep` | 7 u, at once. Cuts r 1.6 where he arrives. Leaves a copy for 3.5 s: throws his knives at 50 %, and everything within 5.5 u goes for it instead of him. Second press: back to it | 1.6 | 8.5 | |
+| `shadowstep` | 7 u, at once. Cuts r 1.6 where he arrives. Leaves a copy for 3.5 s: throws his knives at 50 %, and everything within 5.5 u goes for it instead of him. Second press: back to it. A second press counts from .3 s after the first, here and for `calledhome` | 1.6 | 8.5 | |
 
 Co-op: everybody is hit the same whoever stands near; a friend is never pushed, held or pulled. The copy draws monsters from all Wardens. Two haul-ins on the same monster: the first one counts.
 
@@ -390,7 +390,7 @@ sledge: W('sledge', { hero: 'tora', rarity: 0, name: ['The Sledge', 'Slegga'],
     ['One more hammer, the other way', 'Én slegge til, den andre veien', { amount: 1 }],
     ['Flies {area%} further', 'Flyr {area%} lenger', { mul: { area: 1.2 } }],
     ['Every hit sparks over to one more monster', 'Hvert treff gnistrer over til ett monster til', { v: { spark: .4 } }],
-    ['Thrown {cd%} faster', 'Kastes {cd%} raskere', { mul: { cd: .8 } }],
+    ['Thrown {cd%} faster', 'Kastes {cd%} raskere', { mul: { cd: .8, speed: 1.25 } }],
     ['{dmg%} more damage', '{dmg%} mer skade', { mul: { dmg: 1.5 } }],
     ['One more hammer', 'Én slegge til', { amount: 1 }]],
   evo: { with: 'clockwork', name: ['Stormwright', 'Stormsmeden'],
@@ -402,7 +402,7 @@ glo: W('glo', { hero: 'embla', rarity: 0, name: ['Glo', 'Glo'],
   steps: [
     ['{dmg%} more damage', '{dmg%} mer skade', { mul: { dmg: 1.3 } }],
     ['Bites one more at a time', 'Biter én til om gangen', { amount: 1 }],
-    ['Reaches {area%} further with its neck', 'Når {area%} lenger med halsen', { mul: { area: 1.25 } }],
+    ['Reaches {area%} further with its neck, and bites wider', 'Når {area%} lenger med halsen, og biter bredere', { mul: { area: 1.25 }, v: { wide: .425 } }],
     ['Every {breath}th bite is a whole breath of fire', 'Hvert {breath}. bitt er et helt pust med ild', { v: { breath: 5 } }],
     ['Chews {cd%} faster', 'Tygger {cd%} raskere', { mul: { cd: .8 } }],
     ['{dmg%} more damage', '{dmg%} mer skade', { mul: { dmg: 1.5 } }],
@@ -444,7 +444,7 @@ They are the Wardens' own and are dealt to others under the same rule as the six
 
 ### 7.1 `sledge`, second by second
 
-- Throw: nearest thick place within `area` (`thick(w, x, z, area, 1.6, 1)`), or the hand's point. Hammer i of n goes out at `first + i · 2π/n`. Shot kind `sledge`, r .9 × √(area stat) (never over 1.3), pierces everybody, hits each monster **once on the way out and once on the way home**.
+- Throw: nearest thick place within `area` (`thick(w, x, z, area, 1.6, 1)`), or the hand's point. Hammer i of n goes out at `first + i · 2π/n`. Shot kind `sledge`, r .9 × √(area stat) (never over 1.3), pierces everybody, hits each monster **once on the way out and once on the way home**. The flight is as much faster as haste and the hand make the pause shorter, at most 54 u/s.
 - At `area` (or at the hand's point) it turns. Home: steered every tick toward where she **is**, speed × 1.1. So one bends the way home by walking: that is the skill.
 - Caught within .5 u. When the last one is home, the next throw comes at `max(.05, cd − time out)`. A hammer that has not come home in 3 s is home anyway.
 - Knock only on the way out. `spark`: each hit gives .4 × to the nearest other within 3.4 u, quiet, at most 10 a step.
@@ -457,7 +457,7 @@ They are the Wardens' own and are dealt to others under the same rule as the six
 
 - Helper kind `glo`, `ttl` renewed every tick, flies over everything at `speed`. Height is the view's (1.1 over ground, 1.6 while flying more than 3 u).
 - Goal: chosen every .3 s: `thick(w, hero, reach, area, 1)`, or the hand's point cut to `reach`. None: 1.3 u behind her shoulder.
-- Bite every `cd`: the `amount` nearest within `area` of him: dmg each, `splash` × dmg to others within `wide` of each, and everybody touched burns `dur` s at `lit` × dmg a second and is slowed to 65 % for .9 s. Every `breath`th bite instead: cone 4.5 × √area, half angle .6, 1.8 × dmg, lit.
+- Bite every `cd`: the `amount` nearest within `area` of him: dmg each, `splash` × dmg to others within `wide` × √area of each, and everybody touched burns `dur` s at `lit` × dmg a second and is slowed to 65 % for .9 s. Every `breath`th bite instead: cone 4.5 × √area, half angle .6, 1.8 × dmg, lit.
 - Evolved: no bites. Every .22 s (× cd / .4) a cone 5.5 × √area, half angle .5 + .1 × amount, `stream` × dmg, lit.
 - Cannot be hurt. Monsters do not look at him. If the Warden falls he sits beside her.
 - `embla2`: when it goes off he circles her once in .5 s.

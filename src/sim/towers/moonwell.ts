@@ -26,8 +26,6 @@ const stuck = memory(() => ({ tick: -9, free: 0 }));
 /** The team: what Full Moon has given the Hearth in this wave, the last wave in which a well has seen it with half of its health or more, and the one in which a well has caught it. */
 const team = memory(() => ({ wave: -1, given: 0, above: -1, caught: -1 }));
 
-/** How much faster the dials of whoever stands near it run. An awakened well has a pace of its own (content wake.v), not that of a bell. */
-const paceOf = (x: TowerX): number => (x.t.level >= TOP_LEVEL ? TOWERS.moonwell[x.t.branch || 'a'].bow! * wakeOf('moonwell', x.t.branch).v.pace : x.st.bow);
 /** So much sooner ready again. A dial that runs out under somebody's hand hands out no charge (cast.ts gives one when it has run out by itself), so for those with more than one in store it stops a hair before the end, and the charge comes with the next step. */
 function sooner(h: HeroX, k: (typeof SLOTS)[number], sec: number): void { const c = `${k}Cd` as const, was = h.h[c]; if (was <= 0) return; hurry(h, k, sec); if (h.h[c] <= 0 && maxCharges(h, k) > 1) h.h[c] = WELL.last; }
 function drink(w: World, h: HeroX, G: ReturnType<typeof guest>): void {
@@ -58,7 +56,7 @@ export const sim: TowerSim = {
     if (s.lampHp >= s.lampMaxHp * V.under) T.above = s.wave; else if (T.above === s.wave && T.caught !== s.wave && s.lampHp > 0) { T.caught = s.wave; mendLamp(w, V.save); told(w, x, w.lampX, w.lampZ, 1.5); }
   },
   aid: (w, x) => {
-    const t = x.t, st = x.st, tick = w.state.tick, r2 = (x.range * stretch(w, x)) ** 2, ways = wayOf(t.craft), bow = paceOf(x);
+    const t = x.t, st = x.st, tick = w.state.tick, r2 = (x.range * stretch(w, x)) ** 2, ways = wayOf(t.craft), bow = st.bow;
     for (const h of w.heroes) {
       if (h.h.state !== 'alive') continue; const d2 = (h.h.x - t.x) ** 2 + (h.h.z - t.z) ** 2, G = guest(h); if (d2 > r2) continue; if (G.tick !== tick) { G.tick = tick; G.bow = 0; G.swift = false; }
       if (bow > G.bow) { for (const k of SLOTS) sooner(h, k, TICK * (bow - G.bow)); G.bow = bow; }

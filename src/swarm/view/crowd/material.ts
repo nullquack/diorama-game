@@ -1,10 +1,10 @@
 /**
  * The pest material for hundreds: the same drawing as in the tower game (PEST_GLSL), but every individual brings its own place and a handful of numbers, and picks its pose out of the library's texture.
- * Per individual (24 floats): iM0-2 the 3x4 matrix from the kind's own space to the world · iP pose texel, seed, flash, looks (bits) · iQ burning, poisoned, frost, inked · iR anger, mouth, shine, glow
+ * Per individual (24 floats): iM0-2 the 3x4 matrix from the kind's own space to the world · iP pose texel, seed, flash, looks (bits) · iQ burning, poisoned, frost, inked · iR anger, mouth, how far out of sight (the Shade), glow
  */
 import * as THREE from 'three';
 import { depthMaterialFor, patchMaterial, type Patch } from '@/render/patch';
-import { PEST_GLSL } from '@/view/pests/shader';
+import { PEST_GLSL, PEST_VEIL } from '@/view/pests/shader';
 import { PAT } from '@/view/pests/sculpt';
 import { SHEET_W } from './library';
 
@@ -46,7 +46,7 @@ const VPOS = /* glsl */`
 ${PEST_GLSL.COLOR}
   if (vS6.y > 0.5) { float l = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15)); diffuseColor.rgb = mix(diffuseColor.rgb, GOLD * (0.30 + 1.15 * l), 0.86 * (1.0 - face)); peGloss = max(peGloss, 0.9 * (1.0 - face)); peEm += GOLD * 0.10 * (1.0 - face); }
   if (vS6.x > 0.01) { /* marked by the quill: ink has run down over it and glows at its edge */ float d = q.y * 2.6 - 0.95 + 0.42 * sin(q.x * 7.0 + sd) + 0.30 * sin(q.z * 8.0 - sd), w = fwidth(d) + 0.02; float in_ = cv(-d, w) * vS6.x * (1.0 - face); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.030, 0.200), in_ * 0.88); peEm += vec3(0.42, 0.16, 1.0) * cv(abs(d) - 0.13, w) * vS6.x * (1.0 - face) * 0.8; }
-`;
+${PEST_VEIL('vS6.z')}`;
 const OUT = /* glsl */`
   { vec3 V = normalize(vViewPosition); float f = 1.0 - abs(dot(normalize(normal), V));
     outgoingLight += (diffuseColor.rgb * 0.62 + vec3(0.075, 0.115, 0.215)) * celStep(0.55, f, 0.03) * uNight * uEdge.x * step(0.001, gRim) + diffuseColor.rgb * uEdge.y; /* a cool edge of moon, and in the darkest hour a little light of their own: the crowd stands out from the ground */
@@ -58,6 +58,6 @@ const OUT = /* glsl */`
 export interface CrowdMaterials { body: THREE.MeshStandardMaterial; depth: THREE.MeshDepthMaterial; /** x the night's cool edge of light, y how much they glow of themselves */ edge: { value: THREE.Vector2 } }
 export function crowdMaterials(sheet: THREE.Texture): CrowdMaterials {
   const body = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 }), edge = { value: new THREE.Vector2(1, 0) }; body.name = 'swarm pest'; Object.assign(body.userData, { ink: 0.95, rim: 0.9, noCaustics: true });
-  const patch: Patch = { key: 'swarm-pest-3', uniforms: { tSheet: { value: sheet }, uEdge: edge }, vertexPars: VPARS, vertexNormal: VNORMAL, vertexPos: VPOS, fragPars: `${PEST_GLSL.FPARS}\nflat varying vec4 vS6; uniform vec2 uEdge;`, fragColor: COLOR, fragEmissive: /* glsl */`totalEmissiveRadiance += peEm;`, fragLight: PEST_GLSL.LIGHT, fragOut: OUT };
+  const patch: Patch = { key: 'swarm-pest-4', uniforms: { tSheet: { value: sheet }, uEdge: edge }, vertexPars: VPARS, vertexNormal: VNORMAL, vertexPos: VPOS, fragPars: `${PEST_GLSL.FPARS}\nflat varying vec4 vS6; uniform vec2 uEdge;`, fragColor: COLOR, fragEmissive: /* glsl */`totalEmissiveRadiance += peEm;`, fragLight: PEST_GLSL.LIGHT, fragOut: OUT };
   patchMaterial(body, patch); return { body, depth: depthMaterialFor(body), edge };
 }

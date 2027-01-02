@@ -7,7 +7,7 @@ export const hero: HeroDef = {
   id: 'linnea', name: l('Linnea', 'Linnea'), role: l('Archer', 'Skytter'), title: l('The Long Sight', 'Den langsynte'),
   desc: l('Grew up where the trees are older than the islands. Counts her arrows, out loud, when nervous.', 'Vokste opp der trærne er eldre enn øyene. Teller pilene sine høyt når hun er nervøs.'),
   bow: { name: l('Longbow', 'Langbue'), desc: l('Quick arrows with a long reach. The further away it is, the better she aims.', 'Raske piler med lang rekkevidde. Jo lenger unna det er, jo bedre sikter hun.') },
-  speed: 6.1, range: 11, dmg: 13.7, period: 0.6, arrow: 'arrow', arrowSpeed: 30, crit: 0.16, critMul: 2.2, pierce: 0, bounce: 0, bounceMul: 0, ap: 2, burn: 0, burnT: 0, knock: 0,
+  speed: 6.1, range: 11, dmg: 13.2, period: 0.6, arrow: 'arrow', arrowSpeed: 30, crit: 0.16, critMul: 2.2, pierce: 0, bounce: 0, bounceMul: 0, ap: 2, burn: 0, burnT: 0, knock: 0,
   element: '', melee: false, steady: true, air: true, echo: 'b',
   abilities: ['rootarrow', 'arrowrain', 'huntmark', 'hunt'],
   unlock: { kind: 'start' },

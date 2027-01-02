@@ -121,7 +121,7 @@ export const look: Look = {
   },
 
   each(c, v, x) {
-    const h = x as Hero, m = mem(c), a = v.alpha; if (h.shotT !== m.shot[h.id & 3]) { const first = m.shot[h.id & 3] === -1; m.shot[h.id & 3] = h.shotT; if (!first) release(c, v, h, LEAF, DEEP); if (!first && v.localSlots.includes(h.id)) { const t = tipOf(c, v, h.id); c.sprites.emit(RING, t.x, t.y, t.z, 0, 0, 0, 0.62, null, null, 0, 0.7); } }
+    const h = x as Hero, m = mem(c), a = v.alpha; if (h.shotT !== m.shot[h.id & 3]) { const first = m.shot[h.id & 3] === -1; m.shot[h.id & 3] = h.shotT; if (!first) release(c, v, h, LEAF, DEEP, '#ffffff', true); if (!first && v.localSlots.includes(h.id)) { const t = tipOf(c, v, h.id, 'hand'); c.sprites.emit(RING, t.x, t.y, t.z, 0, 0, 0, 0.62, null, null, 0, 0.7); } }
     if (m.frame === c.now) return; m.frame = c.now; // the rest is for all of her together, once a frame
     for (const e of v.state.enemies) {
       if (e.held === 1) { let q = m.roots.get(e.id); if (!q) { if (!m.hits.some((p) => c.now - p.t < 0.5 && (p.x - e.x) ** 2 + (p.z - e.z) ** 2 < 7)) continue; m.roots.set(e.id, q = { t: 0, gone: 0, x: 0, y: 0, z: 0, s: 1, air: 0, seen: 0 }); } const b = bodyOf(c, v, e); q.x = b.x; q.y = b.y; q.z = b.z; q.s = b.s; q.air = Math.max(0, e.alt); q.seen = c.now; }

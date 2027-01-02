@@ -10,7 +10,7 @@ import { lure } from '../states';
 import { EF, elCode, type Form, type ZoneKind } from '../types';
 import { Q, TICK, type HeroX, type Mob, type Shot, type World, type ZoneX } from '../world';
 import { bowDamage, T, talent } from './core';
-import { faster, formed, handed } from './dash';
+import { faster, formed } from './dash';
 import type { HeroSim } from './index';
 
 type Ab = 'flareup' | 'strike' | 'wisp' | 'bonfire';
@@ -135,7 +135,7 @@ function goUp(w: World, x: HeroX, m: Mob): void { if (m.tinderT <= w.time || m.t
 const SPILL = { r: 1.1, dur: 2, mul: 0.7 } as const;
 export const sim: HeroSim = {
   hit: arrow, cast: { a: flare, b: strike, c: candle, r: bonfire }, kill: goUp,
-  dash: (w, x, at) => { if (at === 'go' && handed(x)) w.addZone('fire', x.h.x, x.h.z, SPILL.r, SPILL.dur, x.h.id, { dps: bowDamage(w, x) * SPILL.mul, src: 'fire' }); },
+  dash: (w, x, at) => { if (at === 'go') w.addZone('fire', x.h.x, x.h.z, SPILL.r, SPILL.dur, x.h.id, { dps: bowDamage(w, x) * SPILL.mul, src: 'fire' }); },
   tick: (w, x) => { const M = mem(x); if (M.run) runOn(w, x); if (M.fire) bask(w, x); keepBook(w, x); },
   off: (_w, x) => { const M = mem(x); M.run = null; M.fire = M.hard = null; M.warm = -1; },
   zones: { wisp: { step: burnOn, end: burst } },

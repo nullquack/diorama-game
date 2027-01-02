@@ -219,7 +219,7 @@ Constants `BALLOON = { from: .3, to: .75, near: 18, far: 62, hover: 2, crew: 3, 
 2. It follows the route. When `s ≥` the chosen s it leaves it in a straight line for the road point (`mode 'raid'`, own branch), at most 5.5 u away.
 3. Above the point (in `plan`): stands still **2.0 s**. `act 'summon', 2`. `tell` circle r 1.3 on the road at once. After .5 s the first goblin slides down the rope, then one every .45 s: `spawn('beetle', road, sRoad + i · .5, { out: true, alt: 2.4, bounty: .6, hp: m.hpMul })`. They fall 4.5 u/s and walk as soon as they stand.
 4. Then it is light: back to the route at the nearest point ahead, speed ×1.35, alt + .6. It goes on to the Hearth and bites like any flyer (4).
-5. Shot down **with the crew aboard**: the basket falls. The three goblins are born at the nearest road point within 7 u (if there is none: at the chosen point), each with 60 % health and stunned 1.5 s. Shot down after: nothing. **Hauled down** by a Warden or a tower (`bringDown`) with the crew aboard: everybody tumbles out at once in the same way, and the balloon goes on empty.
+5. Shot down **with the crew aboard**: the basket falls. The three goblins are born at the nearest road point within 7 u that has at least 18 u of road left (if there is none: at the chosen point), each with 60 % health and stunned 1.5 s. Shot down after: nothing. **Hauled down** by a Warden or a tower (`bringDown`) with the crew aboard: everybody tumbles out at once in the same way, and the balloon goes on empty.
 6. Stunned or frozen over the road it sinks to alt .5 as others do, and the ground reaches it. The unloading clock stands still meanwhile.
 7. Crowned: **four** goblins, and one of them is crowned.
 Team: no change; count is scaled by the composer.
@@ -260,7 +260,7 @@ Every player always sees *something*: two pale eyes, a cold footprint every .5 s
 ### sapper
 Constants `FUSE = { touch: 1.2, warn: .9, r: 2.2, wall: 150, men: 60, dead: .25, dmg: 42, ap: 8, hot: 1.3 }`.
 1. Runs the road. Is never held by soldiers (they step aside). Does not queue behind others: pushes past at ×.8.
-2. Within 1.2 u of a wall, a soldier or the Hearth it stops: `act 'windup', .9`, `tell` circle r 2.2.
+2. Within 1.2 u of a wall, a soldier or the Hearth it stops: `act 'windup', .9`, `tell` circle r 2.2. Thrown 0.6 u or more back from there, lured away, stunned, frozen, asleep, lifted or a toad: the match is out and it begins again.
 3. Then it goes off: wall 150 · `biteMul`, soldiers 60 · `biteMul`, and the monsters as in 4. At the Hearth 6 · the difficulty's factor, once; it counts as having got through, pays nothing and is gone.
 4. **Felled before that**: .25 s later it goes off where it fell. Every *other* monster on the ground within 2.2 u takes `42 · m.hpMul`, ap 8, falling to 60 % at the rim. Credit to whoever felled it. Walls and soldiers are **not** hurt by this one. Several in a row set each other off.
 5. Felled by fire, or while burning: r and damage ×1.3.

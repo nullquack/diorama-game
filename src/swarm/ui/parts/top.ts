@@ -1,21 +1,23 @@
 /** Along the top edge: light gathered and level, the clock with the way to dawn, what the night is up to, and whoever is large enough to have a name. */
+import { elementIcon } from '@/ui/icons/towers';
 import { View, el, h, mmss, replay, setClass, setHidden, setHtml, setText, setVar, t } from '@/ui/dom';
 import { pestPic } from '@/ui/pictures';
 import { ENEMIES } from '@/content';
 import { BOSS_AT, EVENTS } from '../../content/nights';
+import { MARK_IDS, RESTING } from '../../content/elements';
 import { FF, type Foe } from '../../types';
 import { eventIcon, sign } from '../icons';
 import { N } from '../strings';
 import { move, type Ctx } from './ctx';
 
 class BossBar extends View {
-  private bar!: HTMLElement; private ghost!: HTMLElement; private was = 1; private lag = 1; id = -1;
+  private bar!: HTMLElement; private ghost!: HTMLElement; private was = 1; private lag = 1; private el!: HTMLElement; private worn = -1; id = -1;
   constructor(private f: Foe) { super('n-boss'); this.id = f.id; }
   protected build(): void {
-    const E = ENEMIES[this.f.type]; this.bar = h('i.g'); this.ghost = h('i.s');
-    this.root.append(h('span.n-bpic', { html: pestPic(this.f.type, false) }), h('div', null, h('p.n-bn', null, h('b', null, E ? t(E.name) : '')), h('div.n-bbar', null, this.ghost, this.bar)));
+    const E = ENEMIES[this.f.type]; this.bar = h('i.g'); this.ghost = h('i.s'); this.el = h('span.n-bel', { hidden: true });
+    this.root.append(h('span.n-bpic', { html: pestPic(this.f.type, false) }), h('div', null, h('p.n-bn', null, h('b', null, E ? t(E.name) : ''), this.el), h('div.n-bbar', null, this.ghost, this.bar)));
   }
-  update(f: Foe, dt: number): void { const v = Math.max(0, f.hp / f.maxHp); this.lag = v > this.lag ? v : Math.max(v, this.lag - dt * 0.35); move(this.bar, `scaleX(${v.toFixed(3)})`); move(this.ghost, `scaleX(${this.lag.toFixed(3)})`); if (v < this.was - 0.03) replay(this.root, 'hit'); this.was = v; setClass(this.root, 'shut', (f.flags & (FF.SHIELDED | FF.CURLED)) !== 0); }
+  update(f: Foe, dt: number): void { const w = f.mark ?? 0; if (w !== this.worn) { /* the element it wears; an empty ring while it takes none */ this.worn = w; const e = MARK_IDS[w]; setHidden(this.el, !w); setClass(this.el, 'rest', w === RESTING); setHtml(this.el, e ? elementIcon(e) : ''); } const v = Math.max(0, f.hp / f.maxHp); this.lag = v > this.lag ? v : Math.max(v, this.lag - dt * 0.35); move(this.bar, `scaleX(${v.toFixed(3)})`); move(this.ghost, `scaleX(${this.lag.toFixed(3)})`); if (v < this.was - 0.03) replay(this.root, 'hit'); this.was = v; setClass(this.root, 'shut', (f.flags & (FF.SHIELDED | FF.CURLED)) !== 0); }
 }
 export class TopEdge extends View {
   /** the middle column: clock, event, bosses; announcements hang under them */ mid!: HTMLElement;

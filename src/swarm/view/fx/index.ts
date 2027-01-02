@@ -4,12 +4,13 @@
  *   paint.ts   drawings on the ground (danger, light, circles)      flats.ts  flat shapes in the air (sweeps, cones, streaks, beams)
  *   glims.ts   the light one climbs by      numbers.ts  numbers
  *   shapes.ts  the batch of solid things, and their lists; the things themselves are made in forms/ (small: what flies, things: what lies, hangs or falls, places: what one walks to)
- *   shots, areas, drops, places, hung, blows, danger, shows              the systems
+ *   shots, areas, drops, places, hung, casts, blows, danger, shows              the systems
  * Pictures of it alone: `/?lab=swarmfx` (src/labs/swarmfx.ts).
  */
 import type { MakeSystem } from '../types';
 import { areas } from './areas';
 import { blows } from './blows';
+import { casts } from './casts';
 import { danger } from './danger';
 import { drops } from './drops';
 import { hung } from './hung';
@@ -23,4 +24,4 @@ const start: MakeSystem = (c) => { makeKit(c); return { update: (c) => kitOf(c)?
 const finish: MakeSystem = () => ({ update: (c) => kitOf(c)?.end(c.dt) });
 /** the kit is taken down last */
 const last: MakeSystem = (c0) => ({ update() {}, dispose: () => dropKit(c0) });
-export const FX: MakeSystem[] = [start, areas, shots, drops, places, hung, blows, danger, shows, finish, last];
+export const FX: MakeSystem[] = [start, areas, shots, drops, places, hung, casts, blows, danger, shows, finish, last];

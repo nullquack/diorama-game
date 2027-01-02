@@ -6,7 +6,8 @@ import { heroPic, pestPic } from '@/ui/pictures';
 import { button, keyEl, richText, uiBus } from '@/ui/widgets';
 import { EVENTS } from '../../content/nights';
 import { WEAPONS } from '../../content/weapons';
-import type { DropKind, EnemyId, SwarmEventId, WeaponId } from '../../types';
+import { CAST_EL, ELEMENT_OF } from '../../content/elements';
+import type { DropKind, EnemyId, SwarmEventId, SwarmHero, WeaponId } from '../../types';
 import { passiveName, pestName, playerName, weaponName } from '../book';
 import { dropIcon, eventIcon, passiveIcon, sign, weaponIcon } from '../icons';
 import { N } from '../strings';
@@ -34,7 +35,7 @@ export class Slips extends View {
   find(k: DropKind, v: number): void { const M: Partial<Record<DropKind, L>> = N.finds, x = M[k]; if (x) this.add(t(x, { n: Math.round(v) }), dropIcon(k, 'sm'), '', 2.2); }
 }
 /** Three at most, once in a lifetime each; the first one says what is different here. */
-type Hint = 'hurt' | 'auto' | 'dash' | 'aim';
+type Hint = 'hurt' | 'auto' | 'dash' | 'aim' | 'marks';
 export class Hints extends View {
   private step = 0; private cur: Hint | null = null; private age = 0; private wait = 2.5; private from = { x: 0, z: 0, set: false }; private p!: HTMLElement; covered = false;
   constructor(private c: Ctx) { super('n-hint pnl'); this.root.hidden = true; }
@@ -42,16 +43,18 @@ export class Hints extends View {
   protected build(): void { this.p = h('p'); this.root.append(this.p, h('button.hx', { tabindex: -1, on: { click: () => this.done() } }, t(N.hints.gotIt))); if (this.cur) this.write(); }
   private write(): void {
     const T = N.hints, touch = isTouch(this.c), k = this.cur!, i = this.c.input, keys = i && i.device(0) !== 'pad' ? (['up', 'left', 'down', 'right'] as const).map((a) => keyCap(this.c, a)).join('') : i ? '<span class="key pad wide">L</span>' : '';
-    const s = k === 'hurt' ? (touch ? T.hurtTouch : T.hurt) : k === 'auto' ? T.auto : k === 'aim' ? T.hordeAim : touch ? T.dashTouch : T.dash; const me = mine(this.c), line = me && abilityClock(me, 0) ? t(s) : t(s).replace(/ [^.]*\{a\}[^.]*\./, ''); this.p.replaceChildren(richText(line, { move: keys, dash: keyCap(this.c, 'dash'), a: keyCap(this.c, KEY_A), ult: keyCap(this.c, 'r'), attack: keyCap(this.c, KEY_HAND) }));
+    const s = k === 'hurt' ? (touch ? T.hurtTouch : T.hurt) : k === 'auto' ? T.auto : k === 'aim' ? T.hordeAim : k === 'marks' ? T.marks : touch ? T.dashTouch : T.dash; const me = mine(this.c), line = me && abilityClock(me, 0) ? t(s) : t(s).replace(/ [^.]*\{a\}[^.]*\./, ''); this.p.replaceChildren(richText(line, { move: keys, dash: keyCap(this.c, 'dash'), a: keyCap(this.c, KEY_A), ult: keyCap(this.c, 'r'), attack: keyCap(this.c, KEY_HAND) }));
   }
   private show(k: Hint): void { this.cur = k; this.age = 0; this.write(); this.root.hidden = false; replay(this.root, 'in'); }
   /** the player has done it, or says so */ done(k = this.cur): void { if (!k || k !== this.cur) return; this.c.ui?.store.once(`night:${k}`); this.cur = null; this.root.hidden = true; this.wait = 3; }
   update(dt: number): void {
     if (!this.on || this.covered || this.c.s.phase !== 'play') { if (this.cur) this.root.hidden = true; return; } const me = mine(this.c); if (!me) return;
     if (this.cur) { this.root.hidden = false; this.age += dt; if (!this.from.set) this.from = { x: me.x, z: me.z, set: true }; if (this.cur === 'hurt' && this.age > 3 && Math.hypot(me.x - this.from.x, me.z - this.from.z) > 5) this.done(); else if (this.cur === 'auto' && this.age > 6) this.done(); else if (this.cur === 'aim' && this.age > 2 && (me as { atk?: number }).atk === 2) this.done(); else if (this.age > 14) this.done(); return; }
-    if ((this.wait -= dt) > 0) return; const s = this.c.s; if (!this.seen('hurt') && s.time < 40) this.show('hurt'); else if (!this.seen('auto') && this.seen('hurt') && s.time < 90) this.show('auto'); else if (!this.seen('dash') && this.seen('auto') && s.time > 25) this.show('dash'); /* a thumb finds the other stick by itself */ else if (!this.seen('aim') && this.seen('dash') && s.time > 45 && !isTouch(this.c) && abilityClock(me, 0) && knows(this.c, KEY_HAND)) this.show('aim'); else this.wait = 1;
+    if ((this.wait -= dt) > 0) return; const s = this.c.s; if (!this.seen('hurt') && s.time < 40) this.show('hurt'); else if (!this.seen('auto') && this.seen('hurt') && s.time < 90) this.show('auto'); else if (!this.seen('dash') && this.seen('auto') && s.time > 25) this.show('dash'); /* a thumb finds the other stick by itself */ else if (!this.seen('marks') && s.foes.some((f) => (f.mark ?? 0) > 0) && twoOf(me)) this.show('marks'); else if (!this.seen('aim') && this.seen('dash') && s.time > 45 && !isTouch(this.c) && abilityClock(me, 0) && knows(this.c, KEY_HAND)) this.show('aim'); else this.wait = 1;
   }
 }
+/** whether this Warden has two elements to put together */
+const twoOf = (x: SwarmHero): boolean => { const s = new Set<number>(); for (const w of x.weapons) { const e = ELEMENT_OF[w.id]; if (e) s.add(e); } const a = CAST_EL[x.hero]; if (a) s.add(a); return s.size > 1; };
 /** A weapon becomes something else: what went in on the left, what came out on the right. Friends' evolutions are a slip on the right instead. */
 export class CutIn extends View {
   private t = 0; private box: HTMLElement | null = null; private wait: (() => void)[] = []; constructor(private c: Ctx) { super('n-cuts'); } protected build(): void { this.box = null; }

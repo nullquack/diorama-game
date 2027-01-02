@@ -7,7 +7,7 @@ vi.mock('../src/levels', () => ({
 }));
 vi.mock('../src/view/gameview', () => ({ setUp: () => 0, disposeArt: (e: { clearLevel(): void }, a: { id: string }) => { log.push('dispose ' + a.id); e.clearLevel(); } }));
 vi.mock('../src/view/figures', () => ({ buildHeroFigure: () => ({}) })); vi.mock('../src/render/engine', () => ({ DEFAULT_ATMO: {} }));
-vi.mock('../src/render/shared', () => ({ U: { uWaterY: { value: 0 }, uWind: { value: { set() { /* */ } } }, uWetness: { value: 0 } } }));
+vi.mock('../src/render/shared', () => ({ BLACK_TEX: {}, WHITE_TEX: {}, U: { uWaterY: { value: 0 }, uWind: { value: { set() { /* */ } } }, uWetness: { value: 0 } } }));
 const { Showcase } = await import('../src/game/showcase');
 const engine = { scene: { add: () => 0, remove: () => 0 }, camera: { clearViewOffset: () => 0 }, lights: { remove: () => 0 }, setContent: () => 0, setAtmosphere: () => 0, quality: {}, warmup: async () => { log.push('warm'); }, clearLevel: () => { log.push('clearLevel'); } };
 const soon = (): Promise<void> => new Promise((r) => setTimeout(r, 5)); const make = (): InstanceType<typeof Showcase> => { log.length = 0; gates.clear(); broken = ''; return new Showcase(engine as never); };

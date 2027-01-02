@@ -77,6 +77,6 @@ export class NightRun {
     if (this.net?.phase === 'ended' && this.net.error && !this.told) { this.told = true; h.lost(this.net.error); }
   }
   private note(): string { const n = this.net && this.h.note(this.net); return n ? this.h.tr(n) : ''; }
-  private dropHud(): void { this.off(); this.off = () => {}; this.unfit(); this.hud.dispose(); this.h.ui.lay(null); }
+  private dropHud(): void { this.off(); this.off = () => {}; this.unfit(); this.aimer.dispose(); this.hud.dispose(); this.h.ui.lay(null); }
   dispose(): void { showAim(null); if (!this.over) { this.bank(); this.dropHud(); } this.over = true; this.view.dispose(); this.session.dispose(); }
 }

@@ -12,7 +12,8 @@ import { capture, readCheckpoint, revive } from '@/net/revive';
 import { def } from '@/levels/testbed/def';
 import { Bot, COMPETENT } from '@/sim/bot';
 import { Sim } from '@/sim/sim';
-import { TOWER_IDS, type Command, type MoveInput, type PlayerSetup, type RunSetup } from '@/sim/types';
+import { makeTower } from '@/sim/towers/core';
+import { TOWER_IDS, type Command, type MoveInput, type PlayerSetup, type RunSetup, type TowerId } from '@/sim/types';
 import { runSetup } from './net-util';
 
 const wire = (v: unknown): unknown => JSON.parse(JSON.stringify(v));
@@ -31,6 +32,11 @@ describe('a run that outlives its machine', { timeout: 60000 }, () => {
     expect(b.towers.map((t) => [t.id, t.type, t.level, t.branch, t.plot, t.maxHp, t.range, t.kills, t.invested])).toEqual(a.towers.map((t) => [t.id, t.type, t.level, t.branch, t.plot, t.maxHp, t.range, t.kills, t.invested]));
     for (const k of ['hero', 'name', 'charms', 'range', 'shotPeriod', 'aCdMax', 'bCdMax', 'cCdMax', 'dashCdMax', 'aR', 'bR', 'cR', 'rR', 'hand', 'craft', 'dashD', 'rCharge', 'coins', 'state'] as const) expect(b.heroes.map((h) => h[k]), k).toEqual(a.heroes.map((h) => h[k]));
     expect(b.buildT).toBeGreaterThanOrEqual(12);
+  });
+  it('what the towers have saved up comes along, and is used and not only shown', () => {
+    const setup = { ...runSetup(2), unlockedTowers: ['souls', 'runes', 'moneybox', 'orrery', 'watch'] as TowerId[] }, sim = new Sim(setup, def), w = sim.w, std = def.plots.flatMap((p, i) => (p.kind === 'std' ? [i] : [])).slice(0, 5); setup.unlockedTowers.forEach((t, i) => { const x = makeTower(w, std[i], t, 100, 0, 1, 4); x.t.branch = 'a'; }); for (let i = 0; i < 5; i++) sim.step([], []);
+    const kept: Partial<Record<TowerId, number>> = { souls: 7, runes: 2, moneybox: 3, orrery: 1 }; for (const x of w.towers) if (kept[x.t.type] !== undefined) x.t.ramp = x.store = kept[x.t.type]!; const b = revive(readCheckpoint(wire(capture(sim, setup)))!, def); expect(b.w.towers.length).toBe(5);
+    for (const x of b.w.towers) { const k = kept[x.t.type] ?? 0; expect([x.store, x.t.ramp], x.t.type).toEqual([k, k]); } const wild = wire(capture(sim, setup)) as { state: { towers: { type: string; ramp: unknown }[] } }; for (const t of wild.state.towers) t.ramp = 1e9; expect(Math.max(...revive(readCheckpoint(wild)!, def).w.towers.map((x) => x.store))).toBeLessThanOrEqual(256);
   });
   it('can be played on to the end', () => { const { sim, setup, bots } = played(3), b = revive(readCheckpoint(wire(capture(sim, setup)))!, def), w = b.state.wave; run(b, bots, (s) => s.state.wave >= w + 2 || s.state.phase === 'defeat', 30 * 300); expect(b.state.wave).toBeGreaterThanOrEqual(w + 2); expect(b.state.stats.kills).toBeGreaterThan(sim.state.stats.kills); });
   it('every seat comes out of the setup, the box and the new world exactly as it went in', () => {

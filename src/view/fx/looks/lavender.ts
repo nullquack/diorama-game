@@ -42,7 +42,7 @@ function breaks(c: Core, v: ViewCtx, x: number, y: number, z: number, r: number)
 }
 
 const pulse = (c: Core, e: Ev<'pulse'>, v: ViewCtx): void => bursts(c, e.x, e.z, e.r, standing(v, e.tower)?.branch === 'b');
-export const look: Look & { /** see needs: vfx.ts asks for it as soon as it knows the word */ pulse?: typeof pulse } = {
+export const look: Look = {
   pulse,
   shots: {
     mothball: (c, _p, t) => { shade(c, t, 1, GREEN, 0.5); tail(c, t, 16, 0.2, 0.24, col(DEEP), 0, 0.9, RB.STREAK, 5); tail(c, t, 16, 0.15, 0.13, GREEN, 1, 1, RB.STREAK, 5); tumble(t.seed, t.age * 9 + t.seed * 6); c.light.push(FLASK, t.x, t.y, t.z, Q.x, Q.y, Q.z, Q.w, 0.95, 0.95, 0.95, GREEN, col(PALE), 0.9); for (let i = some(c, 14); i > 0; i--) c.sprites.emit(BUBBLE, t.x, t.y, t.z, rnd(-0.6, 0.6), 0.2, rnd(-0.6, 0.6), 0.8); },

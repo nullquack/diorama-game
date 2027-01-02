@@ -14,7 +14,7 @@ import { HF } from '../types';
 import { Q, TICK, type HeroX, type Mob, type Shot, type SoldierX, type World } from '../world';
 import { loose, type Attack } from './basic';
 import { T, talent } from './core';
-import { faster, formed, handed } from './dash';
+import { faster, formed } from './dash';
 import type { HeroSim } from './index';
 
 /** the next arrow is a well-aimed one (she has just dashed); those she has pointed out, whether the one great arrow has been spent on them, how much of the rest is still to be given back, and whether they end there */
@@ -52,11 +52,11 @@ function rootArrow(w: World, x: HeroX, c: Cast): void {
 }
 
 // ---------- Arrow Rain ----------
-/** The first fall comes so soon that there is room for ten of them, as it is written. Whoever has no hand has nine, as in round three. */
+/** The first fall comes so soon that there is room for ten of them, as it is written. */
 const FIRST = 0.2;
 function rain(w: World, x: HeroX, c: Cast): void {
   const [W, A] = [F('arrowrain', 0), F('arrowrain', 1)], wide = formed(x, c, 'cloudburst'), along = formed(x, c, 'followingrain');
-  w.addZone('rainarrows', c.l.x, c.l.z, c.n('r') * (wide ? W.r : 1), c.n('dur') * (wide ? 1 + W.dur : 1), x.h.id, { chase: along ? A.speed : 0, dps: c.B * c.n('mul') * (along ? 1 + A.dmg : 1), slow: c.n('slow'), tick: handed(x) ? FIRST : 0.35, mul: c.n('tick'), src: 'arrow' });
+  w.addZone('rainarrows', c.l.x, c.l.z, c.n('r') * (wide ? W.r : 1), c.n('dur') * (wide ? 1 + W.dur : 1) * (c.echo ? x.m.echo : 1), x.h.id, { chase: along ? A.speed : 0, dps: c.B * c.n('mul') * (along ? 1 + A.dmg : 1), slow: c.n('slow'), tick: FIRST, mul: c.n('tick'), src: 'arrow' });
 }
 
 // ---------- Hunter's Mark ----------
@@ -81,7 +81,7 @@ function jump(w: World, x: HeroX, m: Mob, left: number): boolean {
 const run = memory(() => ({ home: false, v: 15 }));
 /** One down the busiest road, or the whole herd. By hand the first takes the road that was pointed at. */
 function hunt(w: World, x: HeroX, c: Cast): void {
-  const h = x.h; let here = 0, hd = 1e9; w.paths.forEach((p, i) => { const q = p.nearest(h.x, h.z); if (q.d < hd) { hd = q.d; here = i; } }); const mine = handed(x) ? c.l.path : -1;
+  const h = x.h; let here = 0, hd = 1e9; w.paths.forEach((p, i) => { const q = p.nearest(h.x, h.z); if (q.d < hd) { hd = q.d; here = i; } }); const mine = c.l.path;
   const busy = w.paths.map((_, i) => ({ i, n: w.mobs.reduce((a, m) => a + (!m.dead && !w.safe(m) && !m.air && m.e.path === i ? m.d.cost : 0), 0) + (i === here ? 0.5 : 0) + (i === mine ? 1e6 : 0) })).sort((a, b) => b.n - a.n || a.i - b.i); const H = F('hunt', 0), herd = formed(x, c, 'herd'), rime = formed(x, c, 'frostriders'), width = shapeOf('hunt', 0, c.rank).r;
   for (let k = 0; k < (herd ? H.n : 1); k++) { const p = w.paths[busy[k % busy.length].i], q = p.at(p.length), s = addSoldier(w, 'stag', q.x, q.z, q.x, q.z, 1, { owner: h.id, by: h.id, dmg: c.B * c.n('mul') * (herd ? H.mul : 1), ttl: 20, src: x, run: { path: p, s: p.length, hits: new Set(), width, stun: c.n('stun'), wait: Math.floor(k / busy.length) * 0.7, rime } }); run(s).v = c.n('speed'); }
 }
@@ -90,11 +90,10 @@ function gallop(w: World, x: SoldierX): void {
   const s = x.s, r = x.run!, R = run(x), she = w.heroes[x.by]; if (r.wait > 0) { r.wait -= TICK; return; } r.s += (R.home ? R.v : -R.v) * TICK;
   if (!R.home && she && r.s <= r.path.gate && talent(she, 'linnea20a')) { R.home = true; r.s = r.path.gate; r.hits.clear(); x.dmg *= T('linnea20a').mul; } if (r.s <= 0 || r.s >= r.path.length) { s.hp = 0; return; }
   const p = r.path.at(r.s, 0); s.x = p.x; s.z = p.z; s.dir = R.home ? Math.atan2(p.tx, p.tz) : Math.atan2(-p.tx, -p.tz); s.moving = 1; if (she && talent(she, 'linnea20b')) riderless(w, she, s.x, s.z);
-  const hand = !!she && handed(she);   // only what is on the ground, as it is drawn; without a hand also what flies low, as in round three
-  for (const m of [...w.query(s.x, s.z, r.width, Q.heroes)]) { if (r.hits.has(m.e.id)) continue; if (w.isAir(m) && m.e.held !== 2 && (hand || (!m.boss && m.e.alt > 3.2))) continue; r.hits.add(m.e.id); s.shotT = w.time; w.stun(m, r.stun, 'stun'); w.knock(m, 2.5); w.damage(m, x.dmg, 'melee', x.by, 8); if (r.rime && !m.dead) chill(w, m, !!she?.h.charms.includes('frostriders')); }
+  for (const m of [...w.query(s.x, s.z, r.width, Q.heroes)]) { if (r.hits.has(m.e.id)) continue; if (w.isAir(m) && m.e.held !== 2) continue;   /* only what is on the ground, as it is drawn */ r.hits.add(m.e.id); s.shotT = w.time; w.stun(m, r.stun, 'stun'); w.knock(m, 2.5); w.damage(m, x.dmg, 'melee', x.by, 8); if (r.rime && !m.dead) chill(w, m); }
 }
-/** Rime Riders: a boss does not stand still for it, unless it is the card of round three. */
-function chill(w: World, m: Mob, card: boolean): void { const V = F('hunt', 1); if (m.boss && !card) root(w, m, V.dur); else w.stun(m, V.dur, 'freeze'); brittle(w, m, V.brittle, V.brittleT, card); }
+/** Rime Riders: a boss does not stand still for it. */
+function chill(w: World, m: Mob): void { const V = F('hunt', 1); if (m.boss) root(w, m, V.dur); else w.stun(m, V.dur, 'freeze'); brittle(w, m, V.brittle, V.brittleT); }
 function riderless(w: World, she: HeroX, x: number, z: number): void {
   const r2 = T('linnea20b').r ** 2; for (const t of w.towers) if (t.t.disabledT > 0 && (t.t.x - x) ** 2 + (t.t.z - z) ** 2 <= r2) shakeLoose(w, t);
   if (she.h.state === 'alive') for (const p of w.state.pickups) if (p.to < 0 && p.kind !== 'oil' && p.value > 0 && (p.x - x) ** 2 + (p.z - z) ** 2 <= r2) p.to = she.h.id;
@@ -102,13 +101,13 @@ function riderless(w: World, she: HeroX, x: number, z: number): void {
 
 export const sim: HeroSim = {
   basic: bow, hit, cast: { a: rootArrow, b: rain, c: point, r: hunt }, kill: fallen,
-  dash: (_w, x, at) => { if (at === 'end' && handed(x)) mem(x).sure = true; },
+  dash: (_w, x, at) => { if (at === 'end') mem(x).sure = true; },
   /** As good as standing still: until the first arrow after a dash, and half of it while she walks with Light on Her Feet. */
   tick: (w, x) => { if (x.h.flags & HF.STEADY) return; if (mem(x).sure) faster(w, x, x.m.steadyRate); else if (x.h.moving > 0.1 && talent(x, 'linnea4b')) faster(w, x, T('linnea4b').rate); },
   off: (w, x) => { const M = mem(x); for (const q of M.marks) forget(w, q.m, x.h.id); M.marks.length = 0; M.sure = false; },
   zones: {
     rainarrows: { step: (w, x) => {
-      if (x.tick > 0) return; const she = w.heroes[x.by], z = x.z; x.tick = x.mul + (she && handed(she) ? x.tick : 0);   // on the beat, or there would be one fall less
+      if (x.tick > 0) return; const z = x.z; x.tick += x.mul;   // on the beat, or there would be one fall less
       for (const m of [...w.query(z.x, z.z, z.r, Q.zones)]) { w.slow(m, x.slow, 0.6); w.damage(m, x.dps, 'arrow', x.by, 2); }
       for (let i = 0; i < 2; i++) { const a = w.rng.range(0, 6.283), d = Math.sqrt(w.rng.next()) * z.r, ix = z.x + Math.sin(a) * d, iz = z.z + Math.cos(a) * d; w.emit({ e: 'impact', kind: 'rainarrow', x: ix, y: w.ground(ix, iz), z: iz, r: 0 }); }
     } },

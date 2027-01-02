@@ -1,10 +1,11 @@
 /** What the Aimer has to know about the Night Horde. Its counterpart for the towers is game/aim-guard.ts. */
 import { FIGURES } from './content/figures';
+import { abilityOf } from '@/content/heroes';
 import type { AimerWorld, AimHero } from '@/game/aimer';
 import type { Aim, Ground } from '@/sim/landing';
 import { emptyArm, armStats } from './sim/stats';
 import { Grid } from './sim/grid';
-import { NIGHT_RANK, aimFoes, groundOf, leftBehind } from './sim/lands';
+import { NIGHT_RANK, aimFoes, groundOf, leftBehind, nightAuto, nightLanding, nightShape } from './sim/lands';
 import type { StageDef } from './stages/types';
 import type { SwarmHero, SwarmSession } from './types';
 
@@ -31,6 +32,8 @@ export function nightWorld(o: NightAim): AimerWorld {
     left: (k) => { const h = me(); return !h ? 99 : k === 'r' ? (h.ult >= 1 && h.ultT <= 0 ? 0 : 99) : k === 'a' ? left(h) : 99; },
     ready: (k) => { const h = me(); return !h ? 0 : k === 'r' ? Math.min(1, h.ult) : k === 'a' ? (h.aMax > 0 ? Math.max(0, 1 - left(h) / h.aMax) : 1) : 0; },
     rank: (k) => (k === 'a' || k === 'r' ? NIGHT_RANK : 0), form: () => 0, range: () => { const h = me(); return h ? ownReach(h) : 0; },
+    // drawn with the numbers of the night, by the rules that will land it
+    shape: (k) => nightShape(abilityOf(me()?.hero ?? who.hero, k).id), land: (k, at, mark) => nightLanding(ground, me() ?? who, k as 'a' | 'r', at, mark), auto: (k, foes) => { const h = me(); return h ? nightAuto(ground, h, foes, k as 'a' | 'r') : { x: who.x, z: who.z, id: 0 }; },
     foes: (sec) => { const s = o.session().state, h = s.heroes[o.session().slot]; return h ? aimFoes(s.foes, s.heroes, s.time, sec, h) : []; }, towers: () => [],
     friends: () => { const s = o.session(); return s.state.heroes.filter((h) => h.id !== s.slot && h.state === 'alive').map((h) => ({ slot: h.id, x: h.x, z: h.z })); },
     ground, aimPoint: o.point, rayAt: o.ray, blocked: o.blocked,

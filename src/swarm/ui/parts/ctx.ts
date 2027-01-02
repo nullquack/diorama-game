@@ -1,7 +1,7 @@
 /** What every part of the interface over a night is given. The HUD keeps it up to date; parts only read. */
 import type { Action, ActionHandler, InputManager } from '@/core/input';
 import type { UI } from '@/ui';
-import { glyphHtml } from '@/ui/widgets';
+import { capHtml } from '@/ui/hud/plate';
 import type { StageDef } from '../../stages/types';
 import type { SwarmCommand, SwarmHero, SwarmState } from '../../types';
 
@@ -18,7 +18,7 @@ export const KEY_A = 'a' as string as Action, KEY_HAND = 'attack' as string as A
 export const knows = (c: Ctx, a: Action): boolean => !c.input || a in c.input.binds.solo;
 /** the cap of the key for an action; nothing for fingers. Without an InputManager (development) the usual letters. */
 const PLAIN: Partial<Record<string, string>> = { a: 'Q', attack: 'LMB', dash: 'Space', r: 'R', interact: 'E', cancel: 'Esc', q: 'Q', sell: 'X' };
-export const keyCap = (c: Ctx, a: Action): string => (c.input ? (knows(c, a) ? glyphHtml(c.input.glyph(0, a)) : '') : PLAIN[a] ? `<kbd class="key">${PLAIN[a]}</kbd>` : '');
+export const keyCap = (c: Ctx, a: Action): string => (c.input ? (knows(c, a) ? capHtml(c.input.glyph(0, a)) : '') : PLAIN[a] ? `<kbd class="key">${PLAIN[a]}</kbd>` : '');
 export const numCap = (c: Ctx, n: number): string => (c.input ? c.input.number(0, n) : String(n));
 export const isTouch = (c: Ctx): boolean => c.input?.device(0) === 'touch';
 

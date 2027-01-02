@@ -36,7 +36,7 @@ export class DeskScreen extends Screen {
   private hero: HeroId; private color: number; private stage: StageId; private night: number; private mode: SwarmMode = 'night'; private vows: string[]; private date = today(); private day: Daily = daily(this.date);
   constructor(private f: MenuFlow, private room = false) {
     super(f.ui, `page nd-page nd-desk${room ? ' room' : ''}`); const d = f.ui.store.data, p = d.swarm, figs = openFigures(p), st = openStages(p), n = room && f.o.lobby ? f.o.lobby.state.night : { ...p.last, mode: 'night' as SwarmMode };
-    this.hero = figs.includes(d.hero) ? d.hero : figs[0]; this.color = d.color; this.stage = st.includes(n.stage) && hasStage(n.stage) ? n.stage : 'meadow'; /* the last one was won: the next is laid out */ this.night = Math.max(1, Math.min(!room && p.nights[n.stage] === n.night ? n.night + 1 : n.night, nightOpen(p, this.stage))); this.mode = n.mode === 'endless' ? 'endless' : 'night'; this.vows = [...n.vows]; tintNight(this.stage);
+    this.hero = figs.includes(p.last.hero) ? p.last.hero : figs.includes(d.hero) ? d.hero : figs[0]; this.color = d.color; this.stage = st.includes(n.stage) && hasStage(n.stage) ? n.stage : 'meadow'; /* the last one was won: the next is laid out */ this.night = Math.max(1, Math.min(!room && p.nights[n.stage] === n.night ? n.night + 1 : n.night, nightOpen(p, this.stage))); this.mode = n.mode === 'endless' ? 'endless' : 'night'; this.vows = [...n.vows]; tintNight(this.stage);
     void readStages().then(() => { if (!this.alive || this.root.hidden) return; const early = (document.activeElement as HTMLElement | null)?.dataset?.k === 'back'; this.rebuild(); if (early) this.ui.nav.focusFirst(); });
   }
   override onReturn(): void { this.rebuild(); }
@@ -44,7 +44,7 @@ export class DeskScreen extends Screen {
   private go(): void {
     const n = this.mode === 'daily' ? { stage: this.day.stage, night: this.day.night, mode: this.mode, vows: this.day.vows } : { stage: this.stage, night: this.night, mode: this.mode, vows: this.vows };
     if (this.room) { this.f.o.lobby?.setNight(n); this.keep(); this.close(); return; } this.keep(); this.f.setHero(this.hero, this.color); this.close();
-    this.f.beginSwarm({ ...n, ...(this.mode === 'daily' ? { seed: this.day.seed, date: this.date, hero: this.day.hero } : {}) });
+    this.f.beginSwarm({ ...n, ...(this.mode === 'daily' ? { seed: this.day.seed, date: this.date, hero: this.day.hero } : { hero: this.hero /* a figure can be open here and not in the tower defence: what the save says of it is set right behind us */ }) });
   }
   private keep(): void { if (this.mode !== 'daily') this.ui.store.update((d) => { d.swarm.last = { stage: this.stage, night: this.night, hero: this.hero, vows: [...this.vows] }; }); }
   protected build(): void {

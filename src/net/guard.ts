@@ -1,6 +1,6 @@
 /** Guard the Lamp, as the room sees it. */
 import type { LevelDef } from '@/levels/types';
-import { suggestHand } from '@/content/hand';
+import { handSize, rosterInfo, suggestHand } from '@/content/hand';
 import { seatFor } from '@/sim/setup';
 import type { Sim } from '@/sim/sim';
 import type { PlayerSetup, RunSetup } from '@/sim/types';
@@ -14,12 +14,12 @@ import { together } from './room';
 
 const R = (s: unknown): RunSetup => s as RunSetup, H = (s: unknown): NetHostSession => s as NetHostSession;
 /** Somebody whose card names no hand gets one that suits the island, out of what they have learned. */
-const withHand = (s: PlayerSetup, p: CleanProfile | undefined, mates: readonly PlayerSetup[]): PlayerSetup => (s.hand.length ? s : { ...s, hand: suggestHand([...BASICS, ...(p?.towers ?? [])], null, mates.flatMap((m) => m.hand)) });
+const withHand = (s: PlayerSetup, p: CleanProfile | undefined, mates: readonly PlayerSetup[], level: RunSetup['levelId']): PlayerSetup => (s.hand.length ? s : { ...s, hand: suggestHand([...BASICS, ...(p?.towers ?? [])], rosterInfo(level), mates.flatMap((m) => m.hand), [], handSize(s.perks)) });
 export const guard: RoomGame = {
   id: 'guard', sig: SIGNATURE,
-  seat: (id, p, color, run): PlayerSetup => { const s: PlayerSetup = { playerId: id, name: p.name, hero: p.hero, color, perks: p.perks, hand: p.hand, craft: p.craft, talents: p.talents, outfit: p.outfit, mastery: p.mastery }; return run && !R(run).unlockedTowers ? withHand(s, p, R(run).players) : s; },
+  seat: (id, p, color, run): PlayerSetup => { const s: PlayerSetup = { playerId: id, name: p.name, hero: p.hero, color, perks: p.perks, hand: p.hand, craft: p.craft, talents: p.talents, outfit: p.outfit, mastery: p.mastery }; return run && !R(run).unlockedTowers ? withHand(s, p, R(run).players, R(run).levelId) : s; },
   carry: (p, hero) => seatFor(p as PlayerSetup, hero),
-  setup: (c, seats, players, x: Partial<RunSetup>): RunSetup => ({ seed: Math.floor(Math.random() * 0x7fffffff), mutators: [], ...x, ...(x.unlockedTowers ? { unlockedTowers: together(players, x.unlockedTowers) } : {}), levelId: c.levelId, mode: c.mode, difficulty: c.difficulty, players: (seats as PlayerSetup[]).map((s, i, all) => (x.unlockedTowers ? s : withHand(s, players[i], all))) }),
+  setup: (c, seats, players, x: Partial<RunSetup>): RunSetup => ({ seed: Math.floor(Math.random() * 0x7fffffff), mutators: [], ...x, ...(x.unlockedTowers ? { unlockedTowers: together(players, x.unlockedTowers) } : {}), levelId: c.levelId, mode: c.mode, difficulty: c.difficulty, players: (seats as PlayerSetup[]).map((s, i, all) => (x.unlockedTowers ? s : withHand(s, players[i], all, c.levelId))) }),
   choice: (s) => ({ levelId: R(s).levelId, difficulty: R(s).difficulty, mode: R(s).mode }),
   readSetup: runSetup, place: (s) => R(s).levelId, placeOf: (d: LevelDef) => d.id, hash: defHash,
   host: (s, def: LevelDef, slot, o) => new NetHostSession(R(s), def, slot, o) as unknown as ReturnType<RoomGame['host']>, guest: (s, def: LevelDef, slot, o) => new NetClientSession(R(s), def, slot, o),

@@ -45,7 +45,7 @@ function crown(c: Core, v: ViewCtx, e: Ev<'pulse'>): void {
 
 const chain = (c: Core, e: Ev<'chain'>, v: ViewCtx): void => { if ((mem(c).storm.get(e.tower) ?? 0) > c.now && e.pts.length === 2 && e.pts[0][1] - e.pts[1][1] > HIGH) strikes(c, v, e.pts); else leap(c, e.pts, room(c, 0.8)); };
 const pulse = (c: Core, e: Ev<'pulse'>, v: ViewCtx): void => crown(c, v, e);
-export const look: Look & { /** see needs: vfx.ts asks for them as soon as it knows the words */ chain?: typeof chain; pulse?: typeof pulse } = {
+export const look: Look = {
   chain, pulse,
   zones: {
     static: (c, z) => { const on = clamp01(z.t / 0.1) * clamp01((z.dur - z.t) / 0.25); c.decals.push(D.STATIC, z.x, c.y(z.x, z.z), z.z, z.r, z.r, 0, V, on, 0.5, z.t, h1(z.id)); for (let i = some(c, 3 + z.r * 1.2); i > 0; i--) crawl(c, z.x, z.z, z.r * 0.92, 0.09); },

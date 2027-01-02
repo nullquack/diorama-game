@@ -70,7 +70,7 @@ export function makePets(ctx: SwarmCtx, crowd: CrowdView, figures: FiguresView):
   return {
     take(s, x, z, yaw, c) { const k: string = s.kind, h = c.state.heroes[s.owner]; if (k === 'glo') glo(s, h, x, z, yaw, c); else if (k === 'grim') grim(s, h, x, z, yaw, c); else if (k === 'copy') copy(s, h, x, z, yaw, c); else return false; return true; },
     /** before the helpers are gone through */
-    update() { frame++; flock.begin(); old.begin(); },
+    update(c) { frame++; const cam = c.engine.camera, H = c.engine.renderer.domElement.height; flock.begin(cam, H); old.begin(cam, H); for (const w of packs) w?.night(c.dark ?? 0); },
     /** … and after: who was not named goes away */
     finish(c) {
       for (const [id, d] of dragons) if (d.seen !== frame) { d.show -= c.dt * 4; if (d.show <= 0) { dragons.delete(id); continue; } d.in.breathT = -1; d.lift += c.dt * 6; d.glo.step(c.dt, d.in); d.glo.view.scale *= d.show * (d.grown ? GROWN : 1); (d.grown ? old : flock).put(d.glo); }

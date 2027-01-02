@@ -73,7 +73,7 @@ export class NightPause extends Screen {
     if (this.busy) return h('aside.pside.pinv', { role: 'status' }, h('h2', null, t(L.inviteOpening)), h('i.dotsrun', null, h('i'), h('i'), h('i')), h('p', null, t(L.patience)));
     if (this.err) return h('aside.pside.pinv', { role: 'alert' }, h('h2', null, t(S.errors[e])), h('p', null, t(S.help[e])), st?.advice ? h('p', null, t(st.advice)) : null, button(t(L.retry), { kind: 'brass', on: () => void this.invite() }));
     const seat = (id: string): number | undefined => this.o.state.heroes.find((x) => x.playerId === id)?.id, code = this.code || st?.code || '';
-    return h('aside.pside.pinv.scroll', null, h('h2', null, t(L.invite)), h('p', null, t(L.inviteSub)), inviteCard(code), st ? h('ul.inhere', null, st.players.map((p, i) => h('li', { style: { '--pc': `var(--p${p.color})` } }, h('span.mc', { html: heroPic(p.hero) }), h('b', null, el(playerSign(seat(p.id) ?? p.slot ?? i)), p.name)))) : null, st && st.players.length > 1 ? null : h('p.quiet', null, t(L.inviteWait)));
+    return h('aside.pside.pinv.scroll', null, h('h2', null, t(L.invite)), h('p', null, t(L.inviteSub)), inviteCard(code, false, this.ui.store.data.name), st ? h('ul.inhere', null, st.players.map((p, i) => h('li', { style: { '--pc': `var(--p${p.color})` } }, h('span.mc', { html: heroPic(p.hero) }), h('b', null, el(playerSign(seat(p.id) ?? p.slot ?? i)), p.name)))) : null, st && st.players.length > 1 ? null : h('p.quiet', null, t(L.inviteWait)));
   }
 }
 export { icon, heroName, setHtml };

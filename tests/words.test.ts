@@ -18,7 +18,7 @@ const ALLOWED: { at: RegExp; say: RegExp; why: string }[] = [
   { at: /[ .](cry|battle)\b/, say: /^!$/, why: 'a cry is a cry' },
 ];
 /** How many were left when the counting began, before the first package of round four. Lower a number when yours has fallen; nobody raises one. */
-const LEFT: Record<string, number> = { interface: 134, 'the door': 22, 'tables of the day': 209, islands: 33, 'interface of the night': 52, 'tables of the night': 170, 'islands of the night': 22 };
+const LEFT: Record<string, number> = { interface: 134, 'the door': 22, 'tables of the day': 1, islands: 33, 'interface of the night': 52, 'tables of the night': 0, 'islands of the night': 22 };
 
 type Files = Record<string, Record<string, unknown>>;
 interface Shelf { files: Files; night?: boolean; /** texts are pairs: the page that loads the game has no room for more */ pairs?: boolean }

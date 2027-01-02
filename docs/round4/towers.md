@@ -715,7 +715,7 @@ Damage shows in thirds: leaves go first, then branches, then the posts lean.
 | awake | 460 | as the branch | | | ×1.25 | ×1.25 | act every 18 s |
 
 **Does.** As today. Ground, std. No element.
-**Act.** Three riders (`soldier` kind `rider`, one at a time each .4 s) from 6 u on the Hearth's side of the hall's post, 30 u against the traffic at 13 u/s, half width 1.9: each hits everyone on the ground once: **230**, ap 10, stun .6, knock 1. Nobody can stop or bite them. Uses the stag's `run`.
+**Act.** Three riders (`soldier` kind `rider`, one at a time each .4 s) from 6 u on the Hearth's side of the hall's post, 30 u against the traffic at 13 u/s, half width 1.9: each hits everyone on the ground once: **230**, ap 10, stun .6, knock 1, but riders take one and the same monster back 6 u in all. Nobody can stop or bite them. Uses the stag's `run`.
 **Ways.** 1: `GRIP.hold` +1.5 s (`{t}`), dmg −15 %. 2: post 4 u (`{n}`) nearer the gate. **Signature**: where each ride ends, a knight as level 3, 10 s (`{t}`). **Regalia**: gold helmets, cloaks in the owner's colour.
 **Kinds.** soldiers `tin` → knight, `nutcracker` → champion, `drummer` keep ids; new `rider`.
 **Sound.** `toy_march` (mail and boots), soldier blows as today. Act `wake_toybox`: one horn, then hooves that pass from left to right.
@@ -890,7 +890,7 @@ On a road plot the same gate stands across the road: the posts go out to 1.9 on 
 | b | 220 | 13 | 2.2 | 78 | 6 | 1.6 | in turn, each every 4.4 s |
 | awake | 540 | as the branch | | ×1.25 | | | act every 20 s |
 
-**Does.** 1. When ready: looks at all roads **and flyers' lines** with somebody on them. For each of those who could be the first in the pass: stretch of `count` u behind them, middle within `range`. Value = Σ min(4, .5 + health / dmg), a little more near the Hearth. Best wins. 2. Takes off, .5 s. 3. From the Hearth's end of the stretch against the traffic at 9 u/s. Everyone within `radius`, on the ground and up to 2.6 in the air, takes `dmg` once, ap 6, and burns 6 % of it a second for 3 s. 4. Home again. It cannot be shot, and it does not turn round for anybody. Air and ground, std. Element **fire**. No mode: it takes the longest queue.
+**Does.** 1. When ready: looks at all roads **and flyers' lines** with somebody on them. For each of those who could be the first in the pass: stretch of `count` u behind them, middle within `range`. Value = Σ min(4, .5 + health / dmg), a little more near the Hearth. Best wins. 2. Takes off, .5 s. 3. From the Hearth's end of the stretch against the traffic at 9 u/s. Everyone within `radius`, on the ground and up to 2.6 in the air, takes `dmg` once, ap 6, and burns 6 % of it a second for 3 s. 4. Home again. It cannot be shot, and it does not turn round for anybody. One dragon fire on each monster: it does not pile up with other fires, and the hotter one goes on. The road burns 20 a second, however many patches lie over each other. Air and ground, std. Element **fire**. No mode: it takes the longest queue.
 **Act.** A dragon of 7 u between the wing tips flies the whole of the fullest road from the Hearth to the gate at 24 u/s, half width 2.4: **620**, ap 15, burns 30 a second for 3 s. Air too.
 **Ways.** 1: `bringDown` 1.2 s for flyers it hits, no more often than every 6 s on the same. 2: first hit −15 %, burning ×2.5 and 4.5 s. **Signature**: cooldown to 0 and the next pass is as long again. **Regalia**: gold in the hoard, a ribbon in the owner's colour round each neck.
 **Kinds.** **Zone** `drake` (moving): `{ kind, x, z, r, s, to, path, v, t }`; the host moves it along `path`, the picture draws a dragon at it (`poseDrake`) with `fly` 1 and fire from its mouth. Guests move it themselves between updates. `zones` get `path` and `v` (also used by `ball`, `flamewall`).
@@ -924,7 +924,7 @@ On a road plot the same gate stands across the road: the posts go out to 1.9 on 
 | b | 170 | 10.5 | 360° | 3.6 | 38 | 2.2 | always | flyers in range at 85 % speed besides |
 | awake | 430 | as the branch | | | ×1.25 | | | act every 18 s |
 
-**Does.** 1. Every `period` toward the first in range (the first **flyer**, if there is one). 2. Everyone in the cone: `dmg` (src `spark`, ap 2), `putBack(m, push)` along their own road (heavy ones ×.4, bosses ×.12 as `knock`), the same monster no more than once in 3 s by any shrine. 3. Flyers: `bringDown` for `stun` seconds: at .3 above the ground, on at 60 % speed in their own line (the 40 % of heroes.md is for abilities; a shrine is gentler because it comes back). Bosses at most 2 s, then 12 s rest. Air and ground, std. Element **storm**.
+**Does.** 1. Every `period` toward the first in range (the first **flyer**, if there is one). 2. Everyone in the cone: `dmg` (src `spark`, ap 2), `putBack(m, push)` along their own road (heavy ones ×.4, bosses ×.12 as `knock`), the same monster no more than once in 3 s by any shrine. A gust pushes in full until the same monster has been taken back 16 u in all, then 35 % until 24 u, then not at all. 3. Flyers: `bringDown` for `stun` seconds: at .3 above the ground, on at 60 % speed in their own line (the 40 % of heroes.md is for abilities; a shrine is gentler because it comes back). Bosses at most 2 s, then 12 s rest. Air and ground, std. Element **storm**.
 a: no cone. From the point of the road that the first one in range (the first flyer, if there is one: then from under it) is about to pass: `twister` zone, 11 u against the traffic at 7 u/s, half width 1.7, height 4. Each one it meets, once: `dmg`, `push`, flyers down. So it stands best where the road comes straight at it.
 b: flyers inside the range are down for as long as they are there. Presses down more than back.
 **Act.** Needs three in range × 2. All of them: **300**, ap 5, back 6 u (bosses .7), flyers down 3 s. Counts as one cast for the rule of 4 u.
@@ -1031,7 +1031,7 @@ b: trigger 1.6; only for a large one, a Crowned, a boss or 5 within its radius. 
 | 1 | 100 | 5.0 | 3 | 20 | .75 | 2.2 rad/s | |
 | 2 | 85 | 5.3 | 4 | 32 | .75 | 2.1 | |
 | 3 | 130 | 5.6 | 5 | 48 | .75 | 2.0 | |
-| a | 215 | 8.0 | 2 | 175 | 1.15 | 1.4 | ap 10, knock 1 |
+| a | 215 | 8.0 | 2 | 175 | 1.15 | 1.4 | ap 10, knock 1, at most 3 u in all for each monster (one book with gusts and riders) |
 | b | 210 | 2.0 to 6.5 | 8 | 76 | .75 | 1.7 | breathes in 10 s |
 | awake | 500 | as the branch | | ×1.25 | | | act every 16 s |
 
@@ -1074,7 +1074,7 @@ Moons are drawn outside the model, one instanced mesh for all orreries, `c.trail
 Fields: `hp` (percent), `income` (Hearth), `bow` (cooldowns), `rate` is **not** used (that is the bell's).
 **Does.** 1. Every 4 s of a wave: soldiers, guards, walls within range get `hp` % of their full health. Nothing that is down gets up. 2. Wardens within range: a, b, c count down faster by `bow`. Two wells: the better one. 3. After each wave: Hearth + `income`, never over full; a second well gives half, a third nothing. 4. Jams on towers in range run out faster. Std, no attack. No element (light). `light: true`.
 **Act.** All Wardens on the island: a, b, c −5 s. All walls and soldiers: full. All jams: gone. Hearth +2, at most +10 a wave.
-**Ways.** 1: within 3 u for 2 s: +15 % weapon damage for 8 s. 2: speed +10 % in range; walls +1 % a second. **Signature**: first time in a wave that the Hearth falls under 50 %: +5 at once. **Regalia**: gold rim, water lilies in the owner's colour.
+**Ways.** 1: within 3 u for 2 s: +15 % weapon damage for 8 s. 2: speed +10 % in range; walls +1 % a second. **Signature**: the first time in a wave that the Hearth falls under 50 % from above: +5 at once; one that is low when the wave comes in gets nothing. **Regalia**: gold rim, water lilies in the owner's colour.
 **Kinds.** event `{ e: 'tower', k: 'mend', x, z, r }`.
 **Sound.** `well` (two drops and a soft chord, each 4 s, `LIMIT` `[3, 1]`). Act `wake_moonwell`: all strings hold their breath and let go.
 **Icon.** A round well with the moon in the water.
@@ -1111,7 +1111,7 @@ Fields: `hp` (percent), `income` (Hearth), `bow` (cooldowns), `rate` is **not** 
 a: at 6, if there is room for a ghost and a road within reach: a ghost at the post instead (soldier `ghost`, holds one like a knight, needs no door).
 b: throws all it has: number × `dmg` × .8 within 3.2 of the strongest, flight .6 s, ap 20.
 **Act.** The 8 largest within range × 1.2: stand still 3 s (× cc for bosses) and take +50 % for 4 s (bosses +30 %). The lantern gets 20 lights.
-**Ways.** 1: +4 (`{n}`). 2: ×2 for large and Crowned, every third of the others gives none. **Signature**: +2 lights. **Regalia**: gold cage, ribbon in the owner's colour.
+**Ways.** 1: +4 (`{n}`). 2: ×2 for large and Crowned, every third of the others gives none. **Signature**: +2 lights; in b: 2 lights for each throw that fells somebody. **Regalia**: gold cage, ribbon in the owner's colour.
 **Kinds.** projectile `soul`; soldier `ghost`; event `{ e: 'tower', k: 'soul', id, x, z, x2, z2 }` (x2, z2 the lantern). Lights inside = `Tower.ramp`.
 **Sound.** `soul_in` (a breath, upwards, `LIMIT` `[.1, 2]`), `soul_out` (the same, downwards, `[.08, 3]`). Act `wake_souls`: a choir of four, far away, singing something cheerful too slowly.
 **Icon.** A lantern with a small face of light in it.
@@ -1251,7 +1251,7 @@ The four crystals are four joints (`e1` to `e4`): chosen = up and lit, others ha
 | awake | 420 | as the branch | | | ×1.25 | | | act every 16 s |
 
 **Does.** Every `period`: 1. The strongest in range (bosses first), rather one who is not cursed: takes `brittle` more from everybody for 5 s (bosses 60 % of it) and `dps` poison for 5 s. Does not add up with Brittle Ice, the Gyrfalcons or the titan: the highest counts. 2. The `count` dearest of the small ones in range, never a Crowned, never a boss, not the cursed one: **toad**. Toad: speed ×.3, armour and shield 0, does nothing but hop: no bite, throw, heal, thieving, digging, jumping. One that flies falls down. Shell-rollers stop rolling. It takes hits as itself, keeps its health and its coins, and becomes itself again. Not again until 4 s after. Air and ground, std. Element **wild** (curse, poison's first hit and the change).
-b: the cursed one falls: the curse goes on to the strongest within 6, with the time that is left plus 2 s.
+b: the cursed one falls: the curse goes on to the strongest within 6, with the time that is left plus 2 s, but a curse is over 8 s after it was laid, however often it has moved on.
 **Act.** Needs 4 in range × 1.25. All under cost 8, no Crowned: toads for 5 s, and take +50 %. All others there: curse of +35 % for 5 s and **450**.
 **Ways.** 1: within 2.0. 2: 10 (`{n}`). **Signature**: falls as a toad: 25 % of its full health within 1.6 to the others, at most 300, wild. **Regalia**: gold teeth, a feather in the owner's colour.
 **Kinds.** `Enemy.flags` `EF.TOAD = 1 << 27` (monsters.md has 22 to 24, heroes.md 25 and 26). Toads are one instanced mesh, 420 triangles, in the skin colour of the one it was, with its hat if it had one.

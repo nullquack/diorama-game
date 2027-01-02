@@ -19,6 +19,7 @@ export interface EndScene { start(won: boolean): void; update(dt: number): boole
 /** seconds before the report */ export const END_SHOW = { victory: 5.5, defeat: 6 } as const;
 /** the light leaves the Hearth, and is at the end of the longest road this much later */ const LEAVES = 0.4, RUNS = 2.4;
 /** units a second at which the dark runs outward */ const DARK = 14;
+/** the hour it is when an island goes under */ const DUSK = 0.5;
 const BLACK = new THREE.Color(0, 0, 0);
 const io = (u: number): number => smooth(0, 1, clamp01(u));
 interface Shot { x: number; y: number; z: number; yaw: number; pitch: number; dist: number }
@@ -29,13 +30,13 @@ export function createEndScene(ctx: ViewCtx, stage: { readonly cam: CameraRig; d
   const { engine, def } = ctx, lite = engine.quality.name === 'low', gates = gatesOf(engine, def, ctx.art).gates, heart = new THREE.Vector3(...Hearth.spot(def)), veins = new Veins(def, gates, heart, lite ? 0 : 10), back = engine.backdrop;
   engine.scene.add(veins.mesh);
   const b = def.bounds, hx = b.type === 'rect' ? b.hx : b.r, hz = b.type === 'rect' ? b.hz : b.r, pace = veins.length / RUNS;
-  let won = true, on = false, gone = false, t = 0, hurry = false, over = 0; let from!: Shot, near!: Shot, wide!: Shot;
+  let won = true, on = false, gone = false, t = 0, hurry = false, hour: number | null = null; let from!: Shot, near!: Shot, wide!: Shot;
   const towers = new Set<number>(), pos = new THREE.Vector3(), look = new THREE.Vector3();
 
   /** the camera at this moment: from where it stood to the Hearth, and from there out until the whole island is in the picture */
   const aim = (): void => {
     const T = won ? END_SHOW.victory : END_SHOW.defeat, a = won ? io((t - 0.1) / 1.9) : io((t - 0.1) / 1.3), c = won ? io((t - 2.4) / (T - 2.6)) : io((t - 0.8) / (T - 1)), s = mix(mix(from, near, a), wide, c);
-    const yaw = (s.yaw + 1.1 * over) * DEG, p = s.pitch * DEG, calm = vfxSettings.reduceFlashes || vfxSettings.shake <= 0, q = t - 0.3, sh = won || calm || q < 0 || q > 0.6 ? 0 : 0.25 * (1 - q / 0.6) * Math.min(1, vfxSettings.shake);
+    const yaw = s.yaw * DEG, p = s.pitch * DEG, calm = vfxSettings.reduceFlashes || vfxSettings.shake <= 0, q = t - 0.3, sh = won || calm || q < 0 || q > 0.6 ? 0 : 0.25 * (1 - q / 0.6) * Math.min(1, vfxSettings.shake);
     look.set(s.x + sh * Math.sin(q * 71), s.y + sh * Math.sin(q * 83 + 1), s.z); pos.set(look.x + Math.sin(yaw) * Math.cos(p) * s.dist, look.y + Math.sin(p) * s.dist, look.z + Math.cos(yaw) * Math.cos(p) * s.dist);
     const roll = won || calm ? 0 : 1.5 * DEG * Math.sin(Math.PI * clamp01((t - 0.6) / (T - 0.6))); engine.camera.up.set(Math.cos(yaw) * Math.sin(roll), Math.cos(roll), -Math.sin(yaw) * Math.sin(roll));
   };
@@ -49,16 +50,18 @@ export function createEndScene(ctx: ViewCtx, stage: { readonly cam: CameraRig; d
   };
   const sunk = (): void => {
     const S = veins.show; S.set(Math.max(0, t - 1) * DARK, 0, smooth(1, 1.3, t), 0.7 * smooth(4.6, 6, t)); blaze(-smooth(0.2, 2.2, t));
+    // the hour goes toward dusk with it, if it is still day, so that the island does not lie in full sun when the first shock is over
+    { const d = hour ?? ctx.state.day; if (d < DUSK) stage.dayOverride = lerp(d, DUSK, smooth(0.3, 3, t)); }
     // the clouds: to the lowest shore at three seconds, over the roads at four, and then only what stands tall is left of it
     back.rise = (3 - back.level) * io((t - 0.4) / 5.6);
   };
   const clear = (): void => {
-    if (!on) return; on = false; veins.show.set(0, 0, 0, 0); veins.more.x = 0; veins.mesh.visible = false; blaze(0); back.settle(0.8); engine.camera.up.set(0, 1, 0); if (stage.cam.free === free) stage.cam.free = null;
+    if (!on) return; on = false; stage.dayOverride = hour; veins.show.set(0, 0, 0, 0); veins.more.x = 0; veins.mesh.visible = false; blaze(0); back.settle(0.8); engine.camera.up.set(0, 1, 0); if (stage.cam.free === free) stage.cam.free = null;
   };
 
   return {
     start(w) {
-      if (on || gone) return; on = true; won = w; t = 0; over = 0; hurry = false; towers.clear(); veins.mesh.visible = true; const h = Hearth.near(def.lamp, 8); if (h) heart.copy(h.heart);
+      if (on || gone) return; on = true; won = w; t = 0; hour = stage.dayOverride; hurry = false; towers.clear(); veins.mesh.visible = true; const h = Hearth.near(def.lamp, 8); if (h) heart.copy(h.heart);
       const c = stage.cam, d = Math.max(def.camera.dist * 0.85, 18), narrow = Math.min(1.9, Math.max(1, 1.25 / engine.camera.aspect)), y0 = ctx.y(def.lamp.x, def.lamp.z), big = Math.max(hx, hz * 1.05);
       c.skipIntro(); from = { x: c.target.x, y: c.target.y, z: c.target.z, yaw: c.yaw, pitch: c.pitch, dist: c.dist };
       near = { x: lerp(heart.x, 0, 0.12), y: Math.max(y0 + 1.6, y0 * 0.4 + heart.y * 0.6), z: lerp(heart.z, 0, 0.12), yaw: c.yaw, pitch: def.camera.pitch, dist: d * 0.86 };

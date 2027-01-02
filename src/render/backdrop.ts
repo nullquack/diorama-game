@@ -37,7 +37,7 @@ vec4 broad(vec2 uv, float lod){
 float foot(vec2 p){ vec2 q = abs(p) - uFoot.xy + uFoot.z; return length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - uFoot.z; }
 `;
 const HEAD = /* glsl */`precision highp float; uniform float uTime; uniform sampler2D tNoise; uniform vec3 uCamPos;${CEL_GLSL}${PAINTED_SKY_GLSL}${SEA_GLSL}
-uniform vec4 uGlow; uniform vec3 uGlowCol;
+uniform vec4 uGlow; uniform vec3 uGlowCol; uniform float uFull;
 /** 1 in the sun, 0 where the island stands in front of it */
 float underSun(vec3 p){ vec2 q = p.xz - uCelDir.xz / max(uCelDir.y, 0.42) * p.y; return smoothstep(-15.0, 7.0, foot(q) + (textureLod(tBillow, seaA(q), 4.0).b - 0.3) * 9.0); }
 vec3 finish(vec3 c, vec3 p, float air){
@@ -63,8 +63,10 @@ void main(){
   float curl = (mix(texture2D(tBillow, ub, 1.0).b, texture2D(tBillow, ua, 1.0).b, k) - mix(b.b, a.b, k)) * (1.0 - steep) * smoothstep(260.0, 120.0, dist);   // from the side the edge of the light curls with the small heads
   float d = dot(n, L) * cov + 2.2 * curl - 0.5 * own + 0.34 * (h - 0.5) - 0.55 * (1.0 - sun) - 0.06 * steep, e = max(fwidth(d) * 0.8, 0.02), cut = mix(0.50, 0.40, steep), lit = smoothstep(cut - e, cut + e, d), soft = smoothstep(-0.2, 1.0, d), night = uPkAir.x;
   vec3 low = mix(mix(uPkMid, uPkTop, 0.34), uPkShade, 0.30 + 0.55 * smoothstep(0.05, 0.65, h) * cov) * mix(0.90, 1.0, sun), rim = mix(uPkShade, uPkLit, 0.48), hi = mix(rim, uPkLit, smoothstep(0.46, 1.02, d));   // the rims take the shade of the hour: fixed blue would be foreign under a pink sky
+  // while it rises the gaps fill: what an island sinks into is cloud, not blue air. Two tones remain, both of them bright
+  low = mix(low, mix(uPkShade, uPkLit, 0.40 + 0.25 * soft), uFull * 0.92);
   // under the board it holds back: half the contrast, a shade darker and bluer
-  hi = mix(hi, mix(low, mix(rim, uPkLit, 0.25), 0.40) * 0.94, steep);
+  hi = mix(hi, mix(low, mix(rim, uPkLit, mix(0.25, 1.0, uFull)), mix(0.40, 0.75, uFull)) * mix(0.94, 1.0, uFull), steep);
   gl_FragColor = vec4(max(finish(mix(low * mix(0.97, 1.03, soft), hi, lit), vW, 1.0), vec3(0.0)), 1.0);
 }`;
 const PUFF_VERT = /* glsl */`precision highp float; uniform float uTime; uniform sampler2D tNoise; uniform vec3 uCamPos;${PAINTED_SKY_PARS}
@@ -126,7 +128,7 @@ export class Backdrop {
   private u: Record<string, THREE.IUniform>; private puffs: THREE.WebGLRenderTarget | null = null; private billows: THREE.WebGLRenderTarget | null = null; private baked = false; private built = '';
   private sea: THREE.Mesh; private heads: THREE.Mesh; private light = { x: 0, y: -12, z: 0, r: 46, c: new THREE.Color(0.35, 0.95, 1.0), k: 0.9 };
   constructor() {
-    const u = this.u = { ...CEL_UNIFORMS, ...PAINTED_SKY_UNIFORMS, uCamPos: U.uCamPos, uSea: { value: this.level }, uDrift: { value: 0 }, uFoot: { value: new THREE.Vector4(30, 26, 3, 0) }, uGlow: { value: new THREE.Vector4(0, -12, 0, 46) }, uGlowCol: { value: new THREE.Color(0, 0, 0) } };
+    const u = this.u = { ...CEL_UNIFORMS, ...PAINTED_SKY_UNIFORMS, uCamPos: U.uCamPos, uSea: { value: this.level }, uDrift: { value: 0 }, uFoot: { value: new THREE.Vector4(30, 26, 3, 0) }, uGlow: { value: new THREE.Vector4(0, -12, 0, 46) }, uGlowCol: { value: new THREE.Color(0, 0, 0) }, uFull: { value: 0 } };
     const mat = (name: string, vertexShader: string, fragmentShader: string, side: THREE.Side): THREE.ShaderMaterial => new THREE.ShaderMaterial({ name, uniforms: u, vertexShader, fragmentShader, side, toneMapped: false });
     const sky = mat('sky', `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; gl_Position.z = gl_Position.w * 0.99999; }`, SKY_FRAG, THREE.BackSide); sky.depthWrite = false;
     this.sea = new THREE.Mesh(new THREE.BufferGeometry(), mat('cloud sea', SEA_VERT, SEA_FRAG, THREE.FrontSide)); this.heads = new THREE.Mesh(new THREE.InstancedBufferGeometry(), mat('cloud heads', PUFF_VERT, PUFF_FRAG, THREE.DoubleSide)); this.build();
@@ -151,7 +153,7 @@ export class Backdrop {
   sync(r: THREE.WebGLRenderer, a: AirState): void {
     if (!this.baked) { this.baked = true; this.puffs?.dispose(); this.billows?.dispose(); this.puffs = bakePuffs(r); this.billows = bakeBillows(r, TILE); PAINTED_SKY_UNIFORMS.tPuff.value = this.puffs.texture; PAINTED_SKY_UNIFORMS.tBillow.value = this.billows.texture; }
     if (this.fall) { const f = this.fall, k = 1 - ((U.uTime.value as number) - f.at) / f.dur; this.rise = k > 0 && k <= 1 ? f.from * k * k * (3 - 2 * k) : 0; if (this.rise === 0) this.fall = null; }
-    this.build(); syncPainted(a); const u = this.u, g = this.light; u.uSea.value = this.level + this.rise; u.uDrift.value = (U.uTime.value as number) * 0.42; (u.uGlow.value as THREE.Vector4).set(g.x, g.y, g.z, g.r); (u.uGlowCol.value as THREE.Color).copy(g.c).multiplyScalar(g.k * a.night);
+    this.build(); syncPainted(a); const u = this.u, g = this.light; u.uSea.value = this.level + this.rise; { const f = Math.min(1, Math.max(0, this.rise / 24 - 0.1)); u.uFull.value = f * f * (3 - 2 * f); } u.uDrift.value = (U.uTime.value as number) * 0.42; (u.uGlow.value as THREE.Vector4).set(g.x, g.y, g.z, g.r); (u.uGlowCol.value as THREE.Color).copy(g.c).multiplyScalar(g.k * a.night);
   }
   dispose(): void { this.puffs?.dispose(); this.billows?.dispose(); for (const c of this.group.children) { const m = c as THREE.Mesh; m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }
 }

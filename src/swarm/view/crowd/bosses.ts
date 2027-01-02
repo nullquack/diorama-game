@@ -1,4 +1,4 @@
-/** The four large ones (and anything else that is too big for the crowd): posed bone by bone with the whole rig of the tower game, so they keep every trick they know. One draw each; the marks around them share the crowd's layers. */
+/** The five large ones (and anything else that is too big for the crowd): posed bone by bone with the whole rig of the tower game, so they keep every trick they know. One draw each; the marks around them share the crowd's layers. */
 import { clamp, clamp01, damp, lerp, lerpAngle, wrapAngle } from '@/core/math';
 import type { Path, PathSample } from '@/sim/path';
 import type { EnemyAct, EnemyId } from '@/sim/types';
@@ -15,8 +15,9 @@ import { FF, type Foe, type FoeAct, type SwarmEvent } from '../../types';
 import { magpie } from '../magpie';
 import type { SwarmCtx, SwarmSystem } from '../types';
 import type { CrowdView } from './index';
+import { wearSign } from './sign';
 
-const FLASH = 0.055, CALM = 0.42, STAGGER = 0.30, BIG = ['spider', 'centipede', 'mouse', 'hawkmoth'] as const, large = (t: string): boolean => (BIG as readonly string[]).includes(t);
+const FLASH = 0.055, CALM = 0.42, STAGGER = 0.30, BIG = ['spider', 'centipede', 'mouse', 'hawkmoth', 'dragon'] as const, large = (t: string): boolean => (BIG as readonly string[]).includes(t);
 /** share of health at which it loses its temper: must follow sim/bosses.ts */ const RAGE = [0.67, 0.34];
 /** the models know the acts of the tower game */ const ACT: Record<FoeAct, EnemyAct> = { '': '', windup: 'windup', charge: 'charge', spit: 'spit', summon: 'roar', sweep: 'sweep', gust: 'sweep', dive: 'charge', curl: 'curl', roar: 'roar', burst: 'roar', burrow: 'windup' };
 
@@ -47,8 +48,8 @@ export function makeBosses(ctx: SwarmCtx, crowd: CrowdView): SwarmSystem {
     v.x = x; v.z = z; if (v.type === 'centipede') { let t = trails.get(v.id); if (!t) { t = new Trail(); trails.set(v.id, t); t.reset(x, z, s, q, 12 * v.scale); } t.go(x, z); v.road = t as unknown as Path; v.s = t.s + t.rest; v.lane = 0; } face(v, dt); v.fresh = false;
   }
   const shade = (v: PestView, k: number): void => { const m = v.model, s = v.scale; let a = 0.42 * k * clamp01(v.age * 3), rx = m.foot[0] * 1.12 * s, rz = m.foot[1] * 1.08 * s, y = v.y; if (m.flying || v.alt > 0) { y = env.ground(v.x, v.z); const h = Math.max(0, v.y - y); a *= 0.9 / (1 + h * 0.12); rx *= 0.85; rz *= 0.85; } const b = m.blobs?.(v); if (b) { for (let i = 4; i < b.length; i += 8) crowd.ground.add(b[i], b[i + 1], b[i + 2], b[i + 3], rx, rz, 0, a); return; } crowd.ground.add(v.x, y, v.z, v.yaw, rx, rz, m.flying ? 0 : Math.tan(v.pitch), a); };
-  function dress(v: PestView): void {
-    const m = v.model, s = v.scale, H = m.head, r = herd.rig.pt(H[0], H[1], H[2], H[3]), hx = r.px, hy = r.py, hz = r.pz, mid = v.y + (m.flying ? 0.05 : 0.34 * m.top) * s, girth = Math.max(m.foot[0], 0.5 * m.top) * s, M = crowd.marks, b = m.blobs?.(v);
+  function dress(v: PestView, mark?: number): void {
+    const m = v.model, s = v.scale, H = m.head, r = herd.rig.pt(H[0], H[1], H[2], H[3]), hx = r.px, hy = r.py, hz = r.pz, mid = v.y + (m.flying ? 0.05 : 0.34 * m.top) * s, girth = Math.max(m.foot[0], 0.5 * m.top) * s, M = crowd.marks, b = m.blobs?.(v); wearSign(M, ctx, mark, v.x, v.y + m.top * s + 0.55, v.z, true, v.seed);
     if (v.frozen > 0.02) { if (b) for (let i = 4; i < b.length; i += 12) crowd.ice.add(b[i], b[i + 1], b[i + 2], b[i + 3] + i, 0.95 * s, 0.75 * s, 0.75 * s, v.frozen); else crowd.ice.add(v.x, m.flying ? v.y - 0.5 * m.top * s : v.y, v.z, v.yaw + 0.3, (Math.min(m.foot[0], 0.9) + 0.16) * s * 1.12, (m.top * 0.5 + 0.05) * s, (m.foot[1] * 0.5 + 0.18) * s * 1.10, v.frozen); }
     if (v.sleep > 0.3) M.add(MK.bubble, hx, hy - 0.10 * s, hz, 0.68 * Math.sqrt(s), v.sleep, v.seed, 1.0 * s); else if (v.stun > 0.3) M.add(MK.stars, hx, hy + 0.10 * s, hz, clamp(m.half * 0.75, 0.34, 1.1) * s * 0.85, v.stun, v.seed, 0.7);
     if (v.burn > 0.05) for (let i = 0; i < 3; i++) { const o = (i - 1) * 0.55 * m.half * s; M.add(MK.flame, v.x + Math.sin(v.yaw) * o, mid + girth * 0.55, v.z + Math.cos(v.yaw) * o, girth * 0.6 * (0.6 + 0.4 * v.burn), v.burn, v.seed + i * 0.37, girth * 0.5, 1); } if (v.poison > 0.05) M.add(MK.poison, v.x, mid + girth * 0.55, v.z, girth * 0.8, v.poison, v.seed, girth * 1.2);
@@ -68,7 +69,7 @@ export function makeBosses(ctx: SwarmCtx, crowd: CrowdView): SwarmSystem {
   return {
     update(c) {
       frame++; now = c.now; dt = clamp(now - last, 0, 0.12); last = now; env.time = now; env.ground = c.y; const cam = c.engine.camera, S = c.seen; herd.eye.copy(cam.position); herd.px = c.engine.renderer.domElement.height / (2 * Math.tan((cam.fov * Math.PI) / 360)); herd.begin();
-      for (const f of c.state.foes) { if (!large(f.type)) continue; let v = views.get(f.id); if (v && v.type !== f.type) { views.delete(f.id); v = undefined; } v ??= make(f.id, f.type); if (v.death >= 0) continue; v.seen = frame; const x = f.px + (f.x - f.px) * c.alpha, z = f.pz + (f.z - f.pz) * c.alpha; sync(v, f, c, x, z); if (Math.abs(x - S.x) < S.hx + 9 * v.scale && Math.abs(z - S.z) < S.hz + 9 * v.scale) { herd.add(v, env); shade(v, 1); dress(v); } }
+      for (const f of c.state.foes) { if (!large(f.type)) continue; let v = views.get(f.id); if (v && v.type !== f.type) { views.delete(f.id); v = undefined; } v ??= make(f.id, f.type); if (v.death >= 0) continue; v.seen = frame; const x = f.px + (f.x - f.px) * c.alpha, z = f.pz + (f.z - f.pz) * c.alpha; sync(v, f, c, x, z); if (Math.abs(x - S.x) < S.hx + 9 * v.scale && Math.abs(z - S.z) < S.hz + 9 * v.scale) { herd.add(v, env); shade(v, 1); dress(v, f.mark); } }
       for (const [id, v] of views) if (v.seen !== frame) { if (v.death >= 0 ? dying(v) : (v.gate = 0, (v.stage += dt) < 0.25)) { if (v.death < 0) { v.scale *= Math.exp(-14 * dt); herd.add(v, env); } } else { views.delete(id); trails.delete(id); } } for (const s of c.state.shrines) if (s.kind === 'stall') bird(-1 - s.id, s.x + 1.7, s.z + 0.55, s.state === 'busy' || !!c.state.shop, c, null); for (const h of c.state.helpers) if (h.kind === 'magpie') bird(h.id, h.px + (h.x - h.px) * c.alpha, h.pz + (h.z - h.pz) * c.alpha, !!c.state.shop, c, h.moving > 0.1 ? h.dir : null); for (const [id, v] of birds) if (v.seen !== frame) birds.delete(id); herd.end();
     },
     onEvent(e: SwarmEvent, c) { if (e.e !== 'die' || !large(e.type)) return; let v = views.get(e.id); if (!v) { v = make(e.id, e.type); v.x = e.x; v.z = e.z; v.yaw = e.dir; v.y = c.y(e.x, e.z); v.scale = e.scale * pestScale(e.type); v.fresh = false; v.age = 9; } if (v.death < 0) { v.death = 0; v.stage = 0; v.age = Math.max(v.age, 9); } },

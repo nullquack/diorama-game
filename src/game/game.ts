@@ -112,7 +112,7 @@ export class Game {
   // ---------------------------------------------------------------- settings
   private applySettings(): void {
     const s = this.ui.store.settings; audio.setVolumes({ master: s.master, music: s.music, sfx: s.sfx, ambience: s.ambience });
-    vfxSettings.damageNumbers = s.damageNumbers ? 'all' : 'off'; vfxSettings.shake = this.ui.calm ? 0 : s.shake; vfxSettings.reduceFlashes = this.ui.calm; this.ui.input.mirror = s.touchSwap; this.auto.set(s.quality);
+    vfxSettings.damageNumbers = s.damageNumbers ? 'all' : 'off'; vfxSettings.shake = this.ui.calm ? 0 : s.shake; vfxSettings.reduceFlashes = this.ui.calm; /* the name of a reaction over the one it happens to: fx/react.ts, reactWord */ (vfxSettings as { words?: boolean }).words = s.words; this.ui.input.mirror = s.touchSwap; this.auto.set(s.quality);
   }
   /** The island behind the title: the same one the loading page has flown to. */
   private pickDisplay(): LevelId { const st = this.ui.store, id = homeOf(st.profile.levels, st.data.lastLevel) as LevelId; return hasLevel(id) ? id : 'cove'; }

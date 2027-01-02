@@ -17,7 +17,7 @@ import { clamp01, Flock, h1, out3, pop, room, standing, tail } from '../towerkit
 import type { ViewCtx } from '../../types';
 
 const SEA = '#3fe6d8', PALE = '#e6fff8', DEEP = '#12808c', NIGHT = '#10183c';
-const WISP = solid('wisp'), FLAME = { ...P.flame, life: [0.26, 0.45] as const, color: '#7ff5e4', color2: '#149aa6' }, MOTE = { ...P.firefly, color: PALE, color2: SEA }, HOOP = { ...P.pop, color: PALE, color2: SEA };
+const WISP = solid('sowisp'), FLAME = { ...P.flame, life: [0.26, 0.45] as const, color: '#7ff5e4', color2: '#149aa6' }, MOTE = { ...P.firefly, color: PALE, color2: SEA }, HOOP = { ...P.pop, color: PALE, color2: SEA };
 const flock = memo(() => new Flock(9, 0.03));
 /** the lantern itself: a little higher with every level */
 const lamp = (c: Core, t: Tower): number => c.y(t.x, t.z) + 1.35 + 0.32 * t.level;
@@ -61,7 +61,7 @@ export const look: Look = {
     const t = standing(v, e.id), g = c.y(e.x, e.z), y = t ? lamp(c, t) + 0.6 : g + 3; gather(c, e.x, y, e.z, 5, PALE, 12, e.t); c.overlay.tone(e.x, g, e.z, NIGHT, 0.5, e.t + 0.5, e.r * 0.7); for (let i = 0; i < 2; i++) c.decals.add(D.RIPPLE, e.x, e.z, e.r * (0.5 + 0.5 * i), col(SEA), 0.9, { p: 1, delay: i * e.t * 0.5 });
     c.later(e.t, () => { c.sprites.emit(HOOP, e.x, y, e.z, 0, 0, 0, 6); c.decals.add(D.RING, e.x, e.z, e.r / 0.94, col(SEA), 0.7, { p: 1 }); c.flash(e.x, y, e.z, SEA, 22, e.r + 5, 0.6); c.puff(MOTE, 16, e.x, y, e.z, 6, 4, 0.6, 1.6); quake(v, 0.2, e.x, e.z); });
   },
-  solids: { wisp: { tris: 76, make(b) { // a drop of light with its nose in front: two eyes, and a tail that goes up in a point
+  solids: { sowisp: { tris: 80, make(b) { // a drop of light with its nose in front: two eyes, and a tail that goes up in a point
     b.add(new THREE.SphereGeometry(0.26, 7, 4, 0, 6.2832, 0, 1.75).rotateX(Math.PI / 2), { tint: 1, rough: 0.5, glow: 1 }, [0, 0, 0.05], [0, 0, 0], 1, true).add(new THREE.ConeGeometry(0.255, 0.72, 7, 1, true).rotateX(-Math.PI / 2), { tint: 1, rough: 0.5, glow: 1 }, [0, 0.03, -0.34], [0.16, 0, 0], 1, true).add(new THREE.SphereGeometry(0.15, 5, 3), { tint: 2, rough: 0.4, glow: 1 }, [0, 0.14, 0.12]);
     for (const s of [-1, 1]) b.add(new THREE.PlaneGeometry(0.075, 0.13), { color: '#0c1a3a', rough: 1 }, [s * 0.1, 0.13, 0.285], [-0.5, s * 0.35, 0]);
   } } },

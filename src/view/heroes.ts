@@ -127,7 +127,7 @@ export function createHeroes(ctx: ViewCtx): ViewSystem {
     update(c) { for (const h of c.state.heroes) get(h, c).update(h, c, markers); if (c.state.heroes.length !== seen) { seen = c.state.heroes.length; for (const [id, a] of actors) if (!c.state.heroes.some((h) => h.id === id)) { a.dispose(c); actors.delete(id); markers.s[id % 4].show = 0; } } markers.sync(); },
     onEvent(e: SimEvent, c) {
       switch (e.e) {
-        case 'cast': actors.get(e.by)?.cast(e.slot, !!e.again, e.dir, c.state.heroes.find((h) => h.id === e.by)); break;
+        case 'cast': HANDS[e.by & 3].cast = c.now; actors.get(e.by)?.cast(e.slot, !!e.again, e.dir, c.state.heroes.find((h) => h.id === e.by)); break;
         case 'swing': { const a = actors.get(e.by); if (!a) break; if (a.hero === 'saga' && a.aloft && e.step === 2 && e.arc > 3) { a.play('b2', e.dir); break; } a.up = e.up; a.full = e.arc > 3; break; }
         case 'hit': if (e.src === 'blade') actors.forEach((a) => a.bite(e.x, e.z)); break;
         case 'burst': { if (e.kind !== 'shards' && e.kind !== 'seam') break; const a = actors.get(e.by); if (a?.hero !== 'saga') break; if (a.fig.broken) a.play('mend'); else a.answer(e.dir); break; }

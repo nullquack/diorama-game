@@ -214,7 +214,7 @@ export interface PlotState { want: TowerId | ''; branch: Branch; /** true when `
   /** -1..3: whose order it is, and so for whom this price is. select, build and upgrade set it; pouring sets it only while it is -1. Back to -1 when the work is finished, given up, or its owner leaves */ by: number }
 
 /** The Lamp as something to improve. Stand at it (`Hero.nearLamp`) and pour, or send `{ t: 'lamp' }`. Names, words and numbers of the steps: content/lamp.ts. */
-export interface LampState { level: number /* 0..3 */; poured: number; cost: number /* of the next step, 0 = finished */; r: number /* reach of the light that dazzles and burns, 0 = plain light */; spare: boolean /* step 3: it will flare up once instead of going out */; /** Not Yet (Naal) has happened: once an island */ yet?: boolean; /** in good health when this wave began, and no boss in it: the Lamp comes down to an ember instead of going out */ holds?: boolean; /** has been down to an ember since this moment (state.time), 0 = has not come to that */ ember?: number }
+export interface LampState { level: number /* 0..3 */; poured: number; cost: number /* of the next step, 0 = finished */; r: number /* reach of the light that dazzles and burns, 0 = plain light */; spare: boolean /* step 3: it will flare up once instead of going out */; /** Not Yet (Naal) has happened: once an island */ yet?: boolean; /** star flame6: what mending it costs right now, missing = nobody can */ mend?: number; /** in good health when this wave began, and no boss in it: the Lamp comes down to an ember instead of going out */ holds?: boolean; /** has been down to an ember since this moment (state.time), 0 = has not come to that */ ember?: number }
 /** One per road, then one per air route: gates[def.paths.length + i]. What is about to come out of it. */
 export interface Gate { next: EnemyId | ''; eta: number /* seconds until it steps into the light, -1 = nothing more this wave */; left: number /* still to come out of here this wave */; boss: boolean }
 
@@ -279,7 +279,7 @@ export type Command =
   | { t: 'build'; plot: number; tower: TowerId }       // instant build if affordable
   | { t: 'upgrade'; plot: number; branch?: Branch }
   | { t: 'sell'; plot: number }
-  | { t: 'lamp' }                                      // instant next step of the Lamp if affordable and a hero stands at it
+  | { t: 'lamp'; /** star flame6: coins for its health instead (LampState.mend is the price) */ mend?: true }   // instant next step of the Lamp if affordable and a hero stands at it
   | { t: 'dash' }
   /** Runs in the tick of its input, like dash. x, z: the point of the hand, and only for shape `path` the landing that was drawn; none = choose for me. id: monster or tower, -1 - slot = a friend */
   | { t: 'cast'; slot: AbilitySlot; x?: number; z?: number; id?: number }

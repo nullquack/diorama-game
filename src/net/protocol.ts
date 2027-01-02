@@ -66,7 +66,7 @@ export function cleanCommand(v: unknown, def: LevelDef): Command | null {
     case 'cast': { if (!slot) return null; const id = int(c.id, 1, 2 ** 30, int(c.id, -4, -1, 0)); return { t: 'cast', slot, ...(Number.isFinite(c.x) && Number.isFinite(c.z) ? { x: side(c.x as number), z: side(c.z as number) } : {}), ...(id ? { id } : {}) }; }
     case 'rank': return slot ? { t: 'rank', slot, ...(c.form === 1 || c.form === 2 ? { form: c.form } : {}) } : null;
     case 'mode': { const m = int(c.mode, 0, 3, -1); return plot >= 0 && m >= 0 ? { t: 'mode', plot, mode: m } : null; }
-    case 'lamp': return { t: 'lamp' };
+    case 'lamp': return c.mend === true ? { t: 'lamp', mend: true } : { t: 'lamp' };
     case 'mech': { const index = int(c.index, 0, def.mechs.length - 1, -1); return index >= 0 ? { t: 'mech', index } : null; }
     case 'ready': return typeof c.on === 'boolean' ? { t: 'ready', on: c.on } : null;
     case 'charm': case 'keep': return typeof c.id === 'string' && /^[\w:.-]{1,40}$/.test(c.id) ? { t: c.t, id: c.id } : null;

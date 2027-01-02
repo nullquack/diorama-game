@@ -188,6 +188,11 @@ describe('stars in a fight', () => {
     const r = at('linnea', [], ['flame4', 'flame5', 'flame6']), w = r.sim.w; expect(r.s.lamp.r).toBe(5); const m = r.dummy('beetle', 57); m.e.x = 27; rest(r); r.run(0.5); expect(m.slow).toBeCloseTo(0.85); bless.bite(w, m); r.run(0.1); expect(lost(m)).toBeGreaterThan(30); expect(m.e.mark).toBe(3); const l = lost(m); bless.bite(w, m); r.run(0.1); expect(lost(m)).toBeCloseTo(l); r.cmd({ t: 'cheat', what: 'lamp', v: 1 }); expect(r.s.lamp.r).not.toBe(5);
     expect(bless.feedPrice(w)).toBe(0); calm(r); r.s.lampHp = r.s.lampMaxHp - 25; expect(bless.feedPrice(w)).toBe(50); bless.feed(w, me(r)); expect(r.s.lampHp).toBe(r.s.lampMaxHp - 15); expect(bless.feedPrice(w)).toBe(65);
   });
+  it('by order or by holding the key where the Hearth has no step left, once for each press, and the plate says what it costs', () => {
+    const r = at('linnea', [], ['flame6']), w = r.sim.w, h = r.s.heroes[0], beside = (): void => { h.x = h.px = w.lampX + 2; h.z = h.pz = w.lampZ; }; calm(r); r.s.buildT = -1; r.s.gold = 500; r.s.lampHp = r.s.lampMaxHp - 45; h.x = h.px = 0; r.run(0.3); expect(r.s.lamp.mend).toBe(50); const hp = r.s.lampHp;
+    r.cmd({ t: 'lamp', mend: true }); expect(r.s.lampHp, 'from afar').toBe(hp); expect(r.s.gold).toBe(500); beside(); r.run(0.1); r.cmd({ t: 'lamp', mend: true }); expect(r.s.lampHp).toBe(hp + 10); expect(r.s.gold).toBe(450); expect(r.s.lamp.mend).toBe(65);
+    r.s.lamp.cost = 0; r.s.lamp.level = 3; r.input[0].pour = true; r.run(1); expect(r.s.lampHp, 'one for each press').toBe(hp + 20); expect(r.s.gold).toBe(385); r.input[0].pour = false; r.run(0.1); r.input[0].pour = true; r.run(0.5); expect(r.s.lampHp).toBe(hp + 30); r.input[0].pour = false; r.s.lampHp = r.s.lampMaxHp; r.run(0.3); expect(r.s.lamp.mend).toBeUndefined();
+  });
   it('and the first tower that is free is the first one that stands', () => { const r = at('linnea', [], ['ship5']), h = r.s.heroes[0]; expect(h.free0).toBe(true); r.tower(1, 'watch'); expect(h.free0).toBe(false); });
 });
 

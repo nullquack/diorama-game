@@ -1,4 +1,5 @@
 /** What every Warden has: how hard the weapon hits, how fast, what it carries, and the clock that runs beside it. Nothing can hurt a Warden. Walking is in move.ts, the attack in basic.ts. */
+import { heroGrowth } from '@/content/growth';
 import { DASH, HEROES, TALENTS } from '@/content/heroes';
 import { tickCasts } from '../cast';
 import { memory } from '../memory';
@@ -12,8 +13,8 @@ import { HERO_SIM } from './index';
 export const isNight = (day: number): boolean => day > 0.52 && day < 0.985;
 /** Weapon damage of one ordinary attack right now. Everything a Warden does is a multiple of it. */
 export function bowDamage(w: World, x: HeroX): number {
-  const m = x.m, s = w.state; let k = m.dmg + (isNight(s.day) ? m.night : 0); if (m.collectCap > 0) k += Math.min(m.collectCap, s.gold / m.collectPer / 100);
-  return HEROES[x.h.hero].dmg * k * (1 + 0.055 * (Math.min(s.wave, 40) - 1)) * w.mut.heroDmg * x.mul;
+  const m = x.m, s = w.state; let k = m.dmg; if (m.collectCap > 0) k += Math.min(m.collectCap, s.gold / m.collectPer / 100);
+  return HEROES[x.h.hero].dmg * k * heroGrowth(s.level, s.wave, s.waves) * w.mut.heroDmg * x.mul;
 }
 /** Code of what the weapon carries, 0 = nothing. */
 export const weaponEl = (_w: World, x: HeroX): number => { const e = HEROES[x.h.hero].element; return e ? elCode(e) : 0; };

@@ -2,8 +2,7 @@
  * The interface over a night. Mounted by the glue (src/swarm/run.ts, quickrun.ts): everything it needs comes in through the options, everything the player decides goes out through `send`.
  * Everything hugs the edges; the middle belongs to the Warden. `update` runs every frame and writes only what has changed: transforms, words, a few variables. It never measures the page.
  */
-import '@/ui/style/base.css';
-import '@/ui/style/hud.css';
+import '@/ui/style';
 import './icons/icons.css';
 import './style/hud.css';
 import './style/cards.css';

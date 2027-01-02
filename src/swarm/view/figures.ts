@@ -112,6 +112,7 @@ export function makeFigures(ctx: SwarmCtx): FiguresView {
       switch (e.e) {
         case 'hurt': { const h = c.state.heroes[e.by], a = actors[e.by & 3], q = e.from > 0 ? c.state.foes.find((f) => f.id === e.from) : undefined; if (h && a) a.hit(q ? Math.atan2(h.x - q.x, h.z - q.z) : h.dir + Math.PI, c.now); break; }
         case 'ult': actors[e.by & 3]?.play('r', e.dir); actors[e.by & 3]?.shine(1); break;
+        case 'cast': { const h = c.state.heroes[e.by], a = actors[e.by & 3]; if (e.slot !== 'a' || !h || !a) break; /* pressed a second time: the hammer is called, the copy changes places with him */ const again = (h.hero === 'tora' || h.hero === 'ravn') && h.againAt <= c.state.time; a.play(again ? 'a2' : 'a', e.dir); a.shine(0.35); break; }
         case 'evolve': case 'chest': actors[e.by & 3]?.play('cheer'); actors[e.by & 3]?.shine(1); break;
         case 'level': actors.forEach((a) => a?.shine(0.7)); break;
         case 'bossdown': actors.forEach((a) => a?.play('cheer')); break;

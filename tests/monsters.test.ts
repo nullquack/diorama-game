@@ -51,7 +51,7 @@ describe('the door', () => {
   });
   it('is no help against what comes from nowhere: smoke, flames on its skin, thorns, whatever is muted', () => {
     const { r, m } = knight(), w = r.sim.w; let was = m.e.hp; w.mute(() => w.damage(m, 100, 'smoke', -1)); expect(was - m.e.hp).toBeCloseTo(100, 3);
-    const t = r.tower(2, 'watch'); t.cd = 1e9; was = m.e.hp; w.burn(m, 10, 1, 100 + t.t.id); w.poison(m, 10, 1, 100 + t.t.id); r.run(1.2); const both = was - m.e.hp; expect(both).toBeGreaterThan(17); expect(both).toBeLessThan(21);
+    const t = r.tower(2, 'watch'); t.cd = 1e9; was = m.e.hp; w.burn(m, 10, 1, 100 + t.t.id); w.poison(m, 10, 1, 100 + t.t.id); r.run(1.2); const both = was - m.e.hp; /* the door is wood: poison is wild and bites it deeper */ expect(both).toBeGreaterThan(20); expect(both).toBeLessThan(24);
     const q = rig(), wall = q.tower(3, 'pins', 3), k = q.spawn('knight', 27); k.e.hp = k.e.maxHp = 1e6; wall.t.hp = wall.t.maxHp = 1e6; const pricks = of(q.run(5), 'hit').filter((e) => e.src === 'thorn'); expect(pricks.length).toBeGreaterThan(2); expect(pricks.every((e) => !e.g)).toBe(true);
   });
   it('drops when its mind is elsewhere, and is up again .8 s later', () => {

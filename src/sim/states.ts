@@ -36,7 +36,7 @@ const mem = memory(() => ({
   left: 0, cast: null as object | null, castT: -9, whole: true,
   // and if it is off its road: straight to this place, and if `ts` is not -1, on from there along its road
   to: false, tx: 0, tz: 0, ts: -1,
-  blindOf: null as object | null, blindAt: -9, halt: 1, more: [] as More[], /** until then its brittle armour comes from a card of round three, which knows no roof */ old: -9,
+  blindOf: null as object | null, blindAt: -9, halt: 1, more: [] as More[],
 }));
 
 /** Nobody can touch these. */
@@ -128,13 +128,13 @@ export function hunt(w: World, m: Mob, by: number, k: number, dur: number): void
 export function forget(w: World, m: Mob, by: number): void { if (m.huntBy === by && m.huntT > w.time) m.huntT = w.time; }
 /** Takes more from everybody, by k, for a reason that has no field of its own: the thread, the dark, up in the air, a curse. One of each name. */
 export function weaken(w: World, m: Mob, of: string, k: number, dur: number): void { const L = mem(m).more, t = w.time + dur; for (const q of L) if (q.of === of) { if (q.t <= w.time || k >= q.k) { q.k = k; q.t = t; } return; } L.push({ of, k, t }); }
-/** Its armour turns brittle: it takes more, by k, from everybody. The larger counts as long as it lasts. card: from the card of round three, which goes over the roof as it did then. */
-export function brittle(w: World, m: Mob, k: number, dur: number, card = false): void { const t = w.time; m.brittle = Math.max(m.brittleT > t ? m.brittle : 0, k); m.brittleT = t + dur; if (card) mem(m).old = t + dur; }
+/** Its armour turns brittle: it takes more, by k, from everybody. The larger counts as long as it lasts. */
+export function brittle(w: World, m: Mob, k: number, dur: number): void { const t = w.time; m.brittle = Math.max(m.brittleT > t ? m.brittle : 0, k); m.brittleT = t + dur; }
 /** One number for everything that makes a monster take more: the largest in full, half of each of the others, and never over ×1.8, on a boss ×1.5. Nobody else multiplies damage for a state of the monster. */
 export function taken(w: World, m: Mob): number {
   const t = w.time; let top = 0, sum = 0; if (m.brittleT > t) { sum += m.brittle; top = m.brittle; } if (m.huntT > t) { sum += m.huntK; if (m.huntK > top) top = m.huntK; }
   const q = mem(m); for (const o of q.more) if (o.t > t) { sum += o.k; if (o.k > top) top = o.k; } if (!sum) return 1; const roof = m.boss ? STATE.bossCap : STATE.cap;
-  return 1 + Math.min(q.old > t ? Math.max(roof, m.brittle) : roof, top + (sum - top) * STATE.others);
+  return 1 + Math.min(roof, top + (sum - top) * STATE.others);
 }
 /** At most this share of its speed in the next tick: a line on the ground, a wall. Called again every tick for as long as it holds. */
 export function halt(m: Mob, mul: number): void { const q = mem(m); if (mul < q.halt) q.halt = mul; }
@@ -164,7 +164,7 @@ export function shakeLoose(w: World, x: TowerX): void { for (const m of w.mobs) 
 /** Called by enemies.ts before its own steps: the speed to walk at, or null when the state moves it itself (lifted, lured, down). */
 export function stepStates(w: World, m: Mob, speed: number): number | null {
   const t = w.time, e = m.e, q = mem(m), cap = q.halt; q.halt = 1; if (m.seat && e.act === 'jam' && shut(w, m.seat)) shakeOff(w, m); if (cap < 1) speed = Math.min(speed, m.base * cap);
-  if (q.up) { if (m.liftT > t) { e.held = 2; m.held = null; hang(w, m); if (q.to) haul(w, m); else if (q.left > 0) { e.s -= shove(q); if (m.mode === 'road' || m.mode === 'lamp') { m.mode = 'road'; const p = m.path.at(e.s, e.lane, ps); e.x = p.x; e.z = p.z; } } return null; } land(w, m); if (m.dead) return null; }
+  if (q.up) { if (m.liftT > t) { e.held = 2; m.held = null; hang(w, m); if (q.to) haul(w, m); else if (q.left > 0 && !(m.air && m.mode === 'lamp')) { e.s -= shove(q); if (m.mode === 'road' || m.mode === 'lamp') { m.mode = 'road'; const p = m.path.at(e.s, e.lane, ps); e.x = p.x; e.z = p.z; } } return null; } land(w, m); if (m.dead) return null; }
   const rooted = m.rootT > t; if (rooted) { speed = 0; if (m.d.id === 'woodworm' || m.d.id === 'pillbug') m.ab = Math.max(m.ab, 0.1); }   // neither digs nor rolls
   if (q.away) { e.held = rooted ? 1 : m.lureT > t ? 4 : 0; return stray(w, m, speed), null; }
   if (q.to) { if (m.downT > t) { e.held = rooted ? 1 : 3; hang(w, m); } else e.held = rooted ? 1 : 0; haul(w, m); return null; }

@@ -126,7 +126,7 @@ export class Sim {
       case 'upgrade': plots.instant(w, x, c.plot, { branch: c.branch }); return;
       case 'sell': plots.sell(w, x, c.plot); return;
       case 'mode': plots.setMode(w, x, c.plot, c.mode); return;
-      case 'lamp': plots.buyLamp(w, x, this.atLamp(h)); return;
+      case 'lamp': if (c.mend) plots.feedLamp(w, x, this.atLamp(h)); else plots.buyLamp(w, x, this.atLamp(h)); return;
       case 'dash': if (h.state !== 'alive') return; if (startDash(h, x.input)) { w.emit({ e: 'dash', by: slot, x: h.x, z: h.z, dir: h.dashDir }); bless.dash(w, x, 'go'); dashed(w, x, 'go'); HERO_SIM[h.hero].dash?.(w, x, 'go'); } return;
       case 'cast': if (!over) castCommand(w, x, c); return;
       case 'rank': if (!over) xp.addRank(w, x, c.slot, c.form); return;
@@ -154,8 +154,9 @@ export class Sim {
   // ---------- phases ----------
   private setPhase(p: Phase): void { this.state.phase = p; this.w.emit({ e: 'phase', phase: p }); }
   /** Compose (or re-compose, when somebody joins) the coming wave and its preview. */
+  /** What is coming, as long as it has not begun. Asked again whenever something may have changed it: somebody came or went, a card was taken. */
   private prepare(): void {
-    const s = this.state; if (s.phase !== 'build') return; const n = Math.max(1, this.active().length); const key = `${s.wave}:${n}`; if (key === this.planKey) return; this.planKey = key; this.plan = this.planFor(s.wave);
+    const s = this.state, w = this.w; if (s.phase !== 'build') return; const n = Math.max(1, this.active().length); const key = `${s.wave}:${n}:${w.mut.count}`; if (key === this.planKey) return; this.planKey = key; this.plan = this.planFor(s.wave);
     s.nextWave = previewOf(this.plan.groups); s.nextTheme = this.plan.theme; s.waveSize = this.plan.groups.reduce((a, g) => a + g.count, 0); this.coming = this.line(this.plan);
   }
   private planFor(wave: number): WavePlan {
@@ -168,7 +169,7 @@ export class Sim {
     const q: Spawn[] = []; for (const g of p.groups) for (let i = 0; i < g.count; i++) q.push({ t: g.at + i * g.every + (g.enemy === 'ant' && i === g.count - 1 && g.count > 5 ? 1.8 : 0), enemy: g.enemy, path: g.path, hp: g.hp ?? 1, elite: i < (g.elite ?? 0), lane: g.lane }); return q.sort((a, b) => a.t - b.t);
   }
   private startWave(): void {
-    const s = this.state, w = this.w; if (!this.plan) this.prepare(); const p = this.plan!; if (s.buildT >= 5) xp.boon(w, 'rung'); const early = earlyBonus(s); if (early > 0) { s.gold += early; s.goldEarned += early; s.stats.early++; s.score += early * 5; w.emit({ e: 'pickup', kind: 'bigcoin', x: w.heroes[0]?.h.x ?? 0, z: w.heroes[0]?.h.z ?? 0, value: early, by: -1 }); }
+    const s = this.state, w = this.w; this.prepare(); const p = this.plan!; if (s.buildT >= 5) xp.boon(w, 'rung'); const early = earlyBonus(s); if (early > 0) { s.gold += early; s.goldEarned += early; s.stats.early++; s.score += early * 5; w.emit({ e: 'pickup', kind: 'bigcoin', x: w.heroes[0]?.h.x ?? 0, z: w.heroes[0]?.h.z ?? 0, value: early, by: -1 }); }
     w.hpMul = p.hp; w.pay = p.pay; w.shell = shellAt(s.wave, this.def.waveCount); w.biteMul = w.diff.bite * (0.85 + 0.045 * Math.min(s.wave, 30)) * (1 + 0.03 * (this.def.roster.threat - 1)); this.queue = [...this.coming]; this.gates.plan(this.queue); xp.waveStart(w, p); bless.wave(w);
     s.canCall = false; s.waveSize = this.queue.length + w.mobs.length; s.waveLeft = s.waveSize; this.waveT = 0; this.lampAtStart = s.stats.lampDmg; s.buildT = 0; s.ready = s.ready.map(() => false); this.waited = s.mechs.map(() => 0); s.lamp.holds = s.mode !== 'endless' && s.lampHp > s.lampMaxHp * EMBER.from && !this.queue.some((q) => ENEMIES[q.enemy].boss); s.lamp.ember = 0; this.setPhase('wave'); w.emit({ e: 'wave', wave: s.wave, boss: p.boss });
   }
@@ -177,7 +178,7 @@ export class Sim {
     const s = this.state, w = this.w;
     if (this.zoo) { if (s.phase === 'build') { s.phase = 'wave'; w.hpMul = 1; } if (s.tick % 21 === 0 && w.mobs.length < 80) { const all = enemiesBuilt(), t = all[(s.tick / 21) % all.length]; w.spawn(t, w.rng.int(0, 3) % (ENEMIES[t].alt > 0 ? this.airPaths.length : this.paths.length), 0, { hp: this.zoo }); } s.lampHp = Math.max(s.lampHp, 1); return; }
     if (s.phase === 'build') {
-      if (s.draft) { draft.draftTick(w); return; } if (draft.due(w)) return; if (s.tick % 6 === 0) this.gates.show(this.coming, -Math.max(0, s.buildT));
+      if (s.draft) { draft.draftTick(w); return; } if (draft.due(w)) return; if (s.tick % 6 === 0) { this.prepare(); this.gates.show(this.coming, -Math.max(0, s.buildT)); }
       const act = this.active(); const allReady = act.length > 0 && act.every((x) => s.ready[x.h.id]); if (s.buildT > 0) s.buildT = Math.max(0, s.buildT - TICK); if (allReady || s.buildT === 0) this.startWave(); return;
     }
     if (s.phase !== 'wave') return; if (w.mobs.length < RULES.crowd) this.waveT += TICK;
@@ -197,17 +198,17 @@ export class Sim {
   /** `call`: the next wave is wanted while the last few of this one are still walking. */
   private waveClear(call = false): void {
     const s = this.state, w = this.w, W = s.wave; const perfect = s.stats.lampDmg <= this.lampAtStart + 1e-6; if (perfect) s.stats.perfect++;
-    const bonus = Math.round((RULES.clearBase + RULES.clearPer * Math.min(W, 20) + (perfect ? RULES.perfect + w.team.stakes : 0)) * (w.team.stakes > 0 && !perfect ? 0 : 1) * w.diff.gold * (1 + 0.25 * (this.active().length - 1))); s.gold += bonus; s.goldEarned += bonus; s.score += (40 * W + (perfect ? 100 : 0)) * w.diff.score; if (s.lamp.ember) mendLamp(w, s.lampMaxHp * EMBER.back - s.lampHp); w.emit({ e: 'waveclear', wave: W, bonus, perfect });
+    const bonus = Math.round((RULES.clearBase + RULES.clearPer * Math.min(W, 20) + (perfect ? RULES.perfect : 0)) * w.diff.gold * (1 + 0.25 * (this.active().length - 1))); s.gold += bonus; s.goldEarned += bonus; s.score += (40 * W + (perfect ? 100 : 0)) * w.diff.score; if (s.lamp.ember) mendLamp(w, s.lampMaxHp * EMBER.back - s.lampHp); w.emit({ e: 'waveclear', wave: W, bonus, perfect });
     for (const { tower, value } of boxIncome(s)) { s.gold += value; s.goldEarned += value; w.emit({ e: 'income', tower: tower.id, value }); }
     xp.waveDone(w); bless.calm(w); for (const t of w.towers) TOWER_SIM[t.t.type].calm?.(w, t); if (!call) for (const z of w.zones) if (z.z.dur < 1e5) z.z.dur = Math.min(z.z.dur, z.z.t + 1.5); w.dimT = -1; s.lampShield = 0;
     if (s.mode !== 'endless' && W >= s.waves) { this.finish(true); return; }
-    s.wave++; this.toBuild(RULES.build * (w.diff.build / 25) * w.mut.buildTime); if (draftAfter(W, s.waves, w.mut.draftEvery || RULES.draftEvery)) draft.owe(w); if (this.bonus) { this.bonus = false; draft.owe(w); } if (call) this.startWave();
+    s.wave++; this.toBuild(RULES.build * (w.diff.build / 25) * w.mut.buildTime); if (draftAfter(W, s.waves, w.mut.draftEvery || RULES.draftEvery)) draft.owe(w); if (call) this.startWave();
   }
   private finish(won: boolean): void {
     const s = this.state, w = this.w; if (s.phase === 'victory' || s.phase === 'defeat') return; s.draft = null; this.queue = []; s.bossId = 0; s.waveLeft = 0; s.canCall = false;
     if (won) { s.stars = starsFor(s.lampHp, s.lampMaxHp); s.score += (500 + 10 * s.lampHp + 250 * s.stars) * w.diff.score; } else s.stars = 0; s.score = Math.round(s.score); this.setPhase(won ? 'victory' : 'defeat');
   }
-  private lamp(): void { const s = this.state; if (this.zoo) return; if (s.lampHp <= 0 && s.phase === 'wave') { if (flare(this.w) || notYet(this.w)) return; s.lampHp = 0; this.finish(false); } else if (s.phase === 'build' && s.lampHp <= 0) this.finish(false); }
+  private lamp(): void { const s = this.state; plots.quote(this.w); if (this.zoo) return; if (s.lampHp <= 0 && s.phase === 'wave') { if (flare(this.w) || notYet(this.w)) return; s.lampHp = 0; this.finish(false); } else if (s.phase === 'build' && s.lampHp <= 0) this.finish(false); }
 
   // ---------- mechanisms ----------
   private trigger(i: number, by: number): void { const d = this.def.mechs[i], m = this.state.mechs[i]; m.warnT = Math.max(TICK, d.warn); this.mechBy[i] = by; this.w.emit({ e: 'mechwarn', index: i, dur: d.warn }); }
@@ -245,22 +246,19 @@ export class Sim {
   private onKill(m: Mob, by: number): void {
     const s = this.state, w = this.w, e = m.e; w.flushDot(m); w.emit({ e: 'die', id: e.id, type: e.type, x: e.x, y: w.ground(e.x, e.z) + Math.max(0, e.alt), z: e.z, dir: e.dir, scale: e.scale, by });
     s.stats.kills++; s.stats.byType[e.type] = (s.stats.byType[e.type] ?? 0) + 1; if (m.elite) s.stats.elites++; if (w.killer === 'keg') s.stats.kegs++; s.score += m.d.cost * 10 * (m.elite ? 3 : 1) * w.diff.score; if (by >= 0 && by < 100) { const h = w.heroes[by]; if (h) h.h.kills++; } else { const t = w.towerOf(by); if (t) t.t.kills++; }
-    bless.streak(w, by); xp.felled(w, m); const v = m.bounty * w.diff.gold * w.mut.bounty * w.team.bounty * bless.toll(w, m) * (1 + boxShare(w, m));
+    bless.streak(w, by); xp.felled(w, m); const v = m.bounty * w.diff.gold * w.mut.bounty * (1 + boxShare(w, m));
     // part of it goes straight into the purse, the rest has to be fetched before a thief does
-    const atOnce = RULES.atOnce * w.team.atOnce; this.coinHalf += v * atOnce; const now = Math.floor(this.coinHalf); this.coinHalf -= now; w.bank(now, e.x, e.z, 'coin', -1); w.dropCoins(e.x, e.z, v * (1 - atOnce) + m.bag, m.boss ? 3.2 : m.elite ? 1.6 : 0.7);
+    this.coinHalf += v * RULES.atOnce; const now = Math.floor(this.coinHalf); this.coinHalf -= now; w.bank(now, e.x, e.z, 'coin', -1); w.dropCoins(e.x, e.z, v * (1 - RULES.atOnce) + m.bag, m.boss ? 3.2 : m.elite ? 1.6 : 0.7);
     for (const x of w.heroes) { if (x.h.state !== 'alive') continue; const near = (x.h.x - e.x) ** 2 + (x.h.z - e.z) ** 2 < 15 * 15; if (near || by === x.h.id) x.h.rCharge = Math.min(x.m.rMax, x.h.rCharge + Math.min(0.08, 0.0042 * m.d.cost) * x.m.ult); }
     bless.kill(w, by, m); for (const x of w.heroes) HERO_SIM[x.h.hero].kill?.(w, x, m, by); for (const t of w.towers) { const f = TOWER_SIM[t.t.type].kill; if (f && (t.t.x - e.x) ** 2 + (t.t.z - e.z) ** 2 < t.t.range ** 2) f(w, t, m, by); }
     if (m.boss) xp.boon(w, 'boss'); else if (m.elite) xp.boon(w, 'crowned'); MONSTER_SIM[m.d.id]?.felled?.(w, m, by);
     if (m.elite || m.boss) w.pickup('spark', e.x, e.z, 1, 1); if ((s.lampHp < s.lampMaxHp || w.team.oilAlways) && (m.elite || m.boss || w.rng.chance(RULES.oilOdds * w.team.oilOdds * m.d.cost))) w.pickup('oil', e.x, e.z, m.boss ? RULES.oil * 5 : m.elite ? RULES.oil * 2 : RULES.oil, 0.8);
     if (m.d.id === 'dustbunny') { w.emit({ e: 'split', x: e.x, z: e.z }); for (let i = 0; i < 3; i++) { const k = w.spawn('dustling', e.path, Math.max(0.1, e.s + (i - 1) * 0.5), { hp: m.hpMul * (m.elite ? 1.6 : 1), lane: e.lane, out: true }); k.laneT = clamp(e.lane + (i - 1) * 1.1, -1.4, 1.4); k.kb = 0.4 * i; } }
     if (m.d.id === 'mold') w.addZone('spore', e.x, e.z, 2.8 * e.scale, 5.5, -1);
-    if (m.boss) { s.stats.bosses++; s.score += 500 * w.diff.score; w.dimT = Math.min(w.dimT, w.time); if (!w.mobs.some((o) => o !== m && !o.dead && o.boss) && s.phase === 'wave' && s.wave % this.def.waveCount !== 0) this.bonus = true; }
-    // the large ones halfway through count as well when they are no boss by nature (stags, hornets): the last of them pays
-    else if (e.type === this.plan?.boss && s.phase === 'wave' && !this.queue.some((q) => q.enemy === e.type) && !w.mobs.some((o) => o !== m && !o.dead && o.d.id === e.type)) this.bonus = true;
+    if (m.boss) { s.stats.bosses++; s.score += 500 * w.diff.score; w.dimT = Math.min(w.dimT, w.time); }
   }
-  private bonus = false;
   private pickups(): void {
-    const s = this.state, w = this.w; const calm = s.phase !== 'wave'; if (this.bonus && s.phase === 'build') { this.bonus = false; draft.owe(w); } let gone = false;
+    const s = this.state, w = this.w; const calm = s.phase !== 'wave'; let gone = false;
     for (const p of s.pickups) {
       p.px = p.x; p.pz = p.z; if (p.value <= 0) { gone = true; continue; } const age = w.time - p.bornT; if (age < 0.35) continue;
       if (p.to < 0) { let b: HeroX | null = null, bd = 1e9; for (const x of w.heroes) { if (x.h.state !== 'alive') continue; const d = (x.h.x - p.x) ** 2 + (x.h.z - p.z) ** 2, r = x.m.pickup; if ((d < r * r || (calm && p.kind !== 'oil' && age > 0.6)) && d < bd) { bd = d; b = x; } } if (b) p.to = b.h.id; else { if (p.kind === 'oil' && age > RULES.oilT) p.value = 0; continue; } }
@@ -269,10 +267,9 @@ export class Sim {
     }
     if (gone) s.pickups = s.pickups.filter((p) => p.value > 0);
   }
-  private coinBits: number[] = [];
   private collect(x: HeroX, kind: GameState['pickups'][0]['kind'], value: number, px: number, pz: number): void {
     const w = this.w, h = x.h; if (kind === 'oil') { const v = mendLamp(w, value, h.id); h.oil += v; w.state.stats.oil += v; if (x.m.oil > 0) h.rCharge = Math.min(x.m.rMax, h.rCharge + x.m.oil); w.emit({ e: 'pickup', kind, x: px, z: pz, value: Math.round(v), by: h.id }); return; } if (kind === 'spark') { h.rCharge = Math.min(x.m.rMax, h.rCharge + 0.12); w.emit({ e: 'pickup', kind, x: px, z: pz, value: 1, by: h.id }); return; }
-    const extra = (this.coinBits[h.id] ?? 0) + value * x.m.coin, k = Math.floor(extra); this.coinBits[h.id] = extra - k; w.bank(value + k, px, pz, kind, h.id); bless.coin(w, x, value);
+    w.bank(value, px, pz, kind, h.id); bless.coin(w, x, value);
   }
   private sweep(): void { const s = this.state, w = this.w; if (!w.mobs.some((m) => m.dead)) return; for (const m of w.mobs) if (m.dead) w.byId.delete(m.e.id); w.mobs = w.mobs.filter((m) => !m.dead); s.enemies = w.mobs.map((m) => m.e); }
 

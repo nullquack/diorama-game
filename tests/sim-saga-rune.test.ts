@@ -54,10 +54,10 @@ describe('Rune', () => {
     const q = charm(at('rune', 6), 'ellipsis'); q.q(0, 0); q.run(1.3); expect(q.s.zones.filter((z) => z.kind === 'blot').length).toBe(3); const x = charm(at('rune', 6), 'exclamation'); x.sim.w.heroes[0].cd = 99; const m = x.dummy('beetle', 30); x.q(0, 0); x.run(2.4); expect(m.e.flags & EF.STUNNED).toBeTruthy();
   });
   it('The Last Chapter: announced, one after another, where they stand thickest', () => {
-    const go = (...c: string[]): SimEvent[] => { const r = charm(at('rune', 20), ...c); [29, 30, 31].forEach((s) => r.dummy('beetle', s)); r.dummy('beetle', 10); r.cmd({ t: 'cheat', what: 'ult' }); return [...r.cast('r'), ...r.run(7)]; };
+    const go = (...c: string[]): SimEvent[] => { const r = charm(at('rune', 12), ...c); [29, 30, 31].forEach((s) => r.dummy('beetle', s)); r.dummy('beetle', 10); r.cmd({ t: 'cheat', what: 'ult' }); return [...r.cast('r'), ...r.run(7)]; };
     const ev = go(), signs = of(ev, 'sign'), landed = of(ev, 'burst').filter((e) => e.kind === 'sign'); expect(signs.length).toBe(abilityOf('rune', 'r').n.n[1]); expect(landed.length).toBe(signs.length); expect(Math.abs(signs[0].x)).toBeLessThan(1.5); expect(signs[signs.length - 1].last).toBe(true); expect(signs.filter((s) => Math.abs(s.x) < 3).length).toBeGreaterThan(4);
-    const r = charm(at('rune', 20), 'epilogue'); r.dummy('beetle', 30); r.cmd({ t: 'cheat', what: 'ult' }); r.cast('r'); r.run(3); expect(r.s.zones.some((z) => z.kind === 'ink')).toBe(true);
-    const e = charm(at('rune', 20), 'errata'); for (let i = 0; i < 40; i++) { e.dummy('beetle', 12 + i, 60); e.dummy('beetle', 12 + i, 125); e.dummy('beetle', 12 + i, 190); }; e.cmd({ t: 'cheat', what: 'ult' }); expect(of([...e.cast('r'), ...e.run(9)], 'sign').length).toBe(abilityOf('rune', 'r').n.n[1] + CHARMS.errata.v.n);
+    const r = charm(at('rune', 12), 'epilogue'); r.dummy('beetle', 30); r.cmd({ t: 'cheat', what: 'ult' }); r.cast('r'); r.run(3); expect(r.s.zones.some((z) => z.kind === 'ink')).toBe(true);
+    const e = charm(at('rune', 12), 'errata'); for (let i = 0; i < 40; i++) { e.dummy('beetle', 12 + i, 60); e.dummy('beetle', 12 + i, 125); e.dummy('beetle', 12 + i, 190); }; e.cmd({ t: 'cheat', what: 'ult' }); expect(of([...e.cast('r'), ...e.run(9)], 'sign').length).toBe(abilityOf('rune', 'r').n.n[1] + CHARMS.errata.v.n);
   });
 });
 

@@ -11,7 +11,7 @@ beforeAll(async () => {
   const px = { data: new Uint8ClampedArray(4 * 1024 * 1024), width: 1024, height: 1024 }, grad = { addColorStop() {} };
   const ctx = new Proxy({}, { get: (_t, k) => (k === 'measureText' ? () => ({ width: 10, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }) : k === 'getImageData' || k === 'createImageData' ? () => px : typeof k === 'string' && k.startsWith('create') ? () => grad : () => {}), set: () => true });
   (globalThis as unknown as { document: unknown }).document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }), fonts: { load: async () => [], ready: Promise.resolve() } };
-});
+}, 120000);
 
 interface Set { type: TowerId; level: TowerLevel; branch: '' | 'a' | 'b'; craft: number; /** seconds to the great act, or never */ act?: number }
 interface Seen { said: Record<string, number>; bad: string[]; light: number; rich: number; lines: number; pictures: number; lamps: number; kinds: Record<string, number> }

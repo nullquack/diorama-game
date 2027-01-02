@@ -20,8 +20,6 @@ export function dashed(w: World, x: HeroX, at: 'go' | 'end'): void {
   for (const p of w.state.pickups) if (p.kind !== 'oil' && p.to < 0 && p.value > 0 && (p.x - h.x) ** 2 + (p.z - h.z) ** 2 <= O.r ** 2) p.to = h.id;
   if (at === 'go') return; let b: TowerX | null = null, bd = O.tower ** 2; for (const t of w.towers) { if (t.t.disabledT <= 0) continue; const d = (t.t.x - h.x) ** 2 + (t.t.z - h.z) ** 2; if (d <= bd) { bd = d; b = t; } } if (b) shakeLoose(w, b);
 }
-/** Is there a hand on the keys at all? Whoever never sent MoveInput.atk (old bots, tests/golden) plays as in round three, and has no use for what a dash gives the next attack. */
-export const handed = (x: HeroX): boolean => x.input?.atk !== undefined;
 /** Has the ability this form? By the choice at its second rank, or by the card of round three that did the same. */
 export const formed = (x: HeroX, c: { form: string }, id: string): boolean => c.form === id || x.h.charms.includes(id);
 /** The weapon is so much faster in this tick, on top of what the cards say: added to them, not multiplied. */

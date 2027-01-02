@@ -7,6 +7,7 @@ import type { Engine } from '@/render/engine';
 import { Rng } from '@/core/rng';
 import { clamp01, DEG } from '@/core/math';
 import { U } from '@/render/shared';
+import { createNightAim } from '@/view/aim';
 import { breathe, disposeArt } from '@/view/gameview';
 import { loadStageArt, type StageDef } from '../stages';
 import type { StageArt } from '../stages/types';
@@ -32,7 +33,7 @@ export class SwarmView {
     if (art.wind) U.uWind.value.set(Math.sin(art.wind.dir * DEG), Math.cos(art.wind.dir * DEG), art.wind.strength, art.wind.gust); U.uWaterY.value = stage.land.waterY ?? -1000;
     const ctx: SwarmCtx = { engine, stage, art, y: stage.land.height, state, alpha: 1, now: state.time, dt: 0, slot, dark: 0, seen: { x: 0, z: 0, hx: 24, hz: 18 } };
     const crowd = makeCrowd(ctx); progress(0.68); await breathe(); const bosses = makeBosses(ctx, crowd); progress(0.74); await breathe(); const figures = makeFigures(ctx); progress(0.8); await breathe(); const helpers = makeHelpers(ctx, crowd, figures); await breathe();
-    const systems: SwarmSystem[] = [crowd, bosses, figures, helpers]; for (const f of fx.FX) { systems.push(f(ctx)); await breathe(); } progress(0.92); return new SwarmView(ctx, systems, crowd, figures);
+    const systems: SwarmSystem[] = [crowd, bosses, figures, helpers]; for (const f of fx.FX) { systems.push(f(ctx)); await breathe(); } systems.push(createNightAim(ctx)); progress(0.92); return new SwarmView(ctx, systems, crowd, figures);
   }
   get zoom(): number { return this.cam.zoom; } set zoom(v: number) { this.cam.zoom = v; } get yawOff(): number { return this.cam.yawOff; } set yawOff(v: number) { this.cam.yawOff = v; }
   /** degrees, for the keys and the ears */ get yaw(): number { return (this.ctx.stage.camera?.yaw ?? 0) + this.cam.yawOff; } /** distance of the eye now */ get dist(): number { return this.cam.dist; }

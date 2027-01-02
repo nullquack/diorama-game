@@ -23,7 +23,7 @@ const owner = (v: ViewCtx, t: Tower | undefined): string | null => (t && inGold(
 export const look: Look = {
   shots: {
     pixie: (c, p, t, v) => {
-      const w = standing(v, p.owner - 100), K = kind(w), M = mem(c).few, all = !!w && (mem(c).out.get(w.id) ?? 0) > c.now, big = all ? 1.55 : 1, f = M.see(c, p, t), crowd = v.state.projectiles.length > 48, wave = (w?.branch === 'a' ? 0.05 : 0.2) * Math.sin(t.age * 27 + t.seed * 9), l = len3(t.vx, t.vy, t.vz) || 1, x = t.x + t.vz / l * wave, y = t.y + 0.12 * Math.sin(t.age * 31 + t.seed * 5), z = t.z - t.vx / l * wave; f.x = x; f.y = y; f.z = z;
+      const w = standing(v, p.owner - 100), K = kind(w), M = mem(c).few, all = !!w && (mem(c).out.get(w.id) ?? 0) > c.now, big = all ? 1.9 : 1, f = M.see(c, p, t), crowd = v.state.projectiles.length > 48, wave = (w?.branch === 'a' ? 0.05 : 0.2) * Math.sin(t.age * 27 + t.seed * 9), l = len3(t.vx, t.vy, t.vz) || 1, x = t.x + t.vz / l * wave, y = t.y + 0.12 * Math.sin(t.age * 31 + t.seed * 5), z = t.z - t.vx / l * wave; f.x = x; f.y = y; f.z = z;
       if (!crowd) M.draw(c, f, K.w * 1.9 * big, col(DEEP), 0, 0.7, K.n); M.draw(c, f, K.w * big, col(all ? GOLD : K.c2), 1, 1, K.n + (all ? 2 : 0));
       const own = owner(v, w), s = K.s * big * (0.9 + 0.12 * Math.sin(c.now * 24 + t.seed * 20)); // the light itself: a drop, white at the front
       c.ribbons.begin(RB.STREAK, 0.17 * s, col(K.c1), 1, 1); const long = w?.branch === 'a' ? 0.72 : 0.34; c.ribbons.pt(x - t.vx / l * long, y - t.vy / l * long, z - t.vz / l * long, 1, 0.1); c.ribbons.pt(x, y, z, 1, 1); c.ribbons.pt(x + t.vx / l * 0.16 * s, y + t.vy / l * 0.16 * s, z + t.vz / l * 0.16 * s, 1, 0.3);

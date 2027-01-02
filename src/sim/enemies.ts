@@ -105,7 +105,7 @@ function queue(w: World): void {
   }
 }
 /** how much faster a flyer gets back to its route than it is flying or being thrown */ const DRIFT = 5;
-/** Whoever was thrown out of its round about the Hearth, or comes from anywhere else, is not on its route yet: it gets there through the air, not in one leap. Only the new ones: the old flyers leap as they did in round three, as long as the golden runs stand for it. */
+/** Whoever was thrown out of its round about the Hearth, or comes from anywhere else, is not on its route yet: it gets there through the air, not in one leap. */
 function drift(m: Mob, v: number): void { const e = m.e, dx = e.x - e.px, dz = e.z - e.pz, d = Math.hypot(dx, dz), lim = (Math.abs(v) + DRIFT) * TICK; if (d > lim) { e.x = e.px + (dx * lim) / d; e.z = e.pz + (dz * lim) / d; } }
 function roadStep(w: World, m: Mob, v: number, conf: boolean): void {
   const e = m.e, L = m.path.length, mouth = m.path.gate + m.r; const lim = m.inside ? Math.max(0.05, m.path.gateW * 0.5 - m.r) : Math.max(0.1, m.path.width * 0.5 - m.r * 0.7); m.block = -1;
@@ -116,7 +116,7 @@ function roadStep(w: World, m: Mob, v: number, conf: boolean): void {
   }
   if (s >= L - 1.2 - m.tie * 1.6 && v > 0) { m.mode = 'lamp'; m.atk = 0.7; if (!m.fed) { w.state.stats.leaked++; lost(w, m); } m.burrow = 0; m.roll = 0; }
   e.s = Math.min(L, s); e.lane += clamp(clamp(m.laneT, -lim, lim) - e.lane, -1.1 * TICK, 1.1 * TICK);
-  const p = m.path.at(e.s, e.lane, ps); e.x = p.x; e.z = p.z; if (m.air && MONSTER_SIM[m.d.id]) drift(m, v); const want = m.held && m.d.id === 'knight' ? Math.atan2(m.held.x - e.x, m.held.z - e.z) : Math.atan2(p.tx, p.tz) + (conf && v < 0 ? Math.PI : 0); e.dir = wrapAngle(lerpAngle(e.dir, want, Math.min(1, TICK * 9)));
+  const p = m.path.at(e.s, e.lane, ps); e.x = p.x; e.z = p.z; if (m.air) drift(m, v); const want = m.held && m.d.id === 'knight' ? Math.atan2(m.held.x - e.x, m.held.z - e.z) : Math.atan2(p.tx, p.tz) + (conf && v < 0 ? Math.PI : 0); e.dir = wrapAngle(lerpAngle(e.dir, want, Math.min(1, TICK * 9)));
 }
 function atBarricade(w: World, m: Mob, b: TowerX): void {
   if (m.roll > 0) { m.roll = 0; m.ab = 5; damageBarricade(w, b, 34 * w.biteMul, m); w.stun(m, 0.6, 'stun'); return; }
@@ -222,7 +222,7 @@ function saboteur(w: World, m: Mob, speed: number): number {
   if (m.mode === 'raid') {
     const x = m.seat; if (!x || !w.towers.includes(x)) { m.seat = null; m.mode = 'return'; m.leash = 2; if (e.act === 'jam') e.act = ''; return speed; } if (!isFree(m)) { letGo(w, m); m.leash = SABOTEUR.rest; return speed; } const d = Math.hypot(x.t.x - e.x, x.t.z - e.z);
     if (e.act !== 'jam') { if (d < 1.2) { m.timer = SABOTEUR.sit; w.act(m, 'jam', 1e4); jamTower(w, x, 1.2, 'sting'); } return speed * 1.15; }
-    if (heroNear(w, x, SABOTEUR.near) >= 0) m.timer -= TICK * (SABOTEUR.shake - 1); x.t.disabledT = Math.max(x.t.disabledT, 0.6); if (m.timer <= 0) { e.act = ''; m.seat = null; m.mode = 'return'; m.leash = SABOTEUR.rest; m.kb = 0; releaseTower(w, x); } return speed;
+    if (heroNear(w, x, SABOTEUR.near) >= 0) m.timer -= TICK * (SABOTEUR.shake - 1); x.t.jam ||= 'sting'; x.t.disabledT = Math.max(x.t.disabledT, 0.6); if (m.timer <= 0) { e.act = ''; m.seat = null; m.mode = 'return'; m.leash = SABOTEUR.rest; m.kb = 0; releaseTower(w, x); } return speed;
   }
   if (m.mode !== 'road' || !isFree(m)) return speed; if (m.leash > 0) { m.leash -= TICK; return speed; }
   if (w.state.tick % 8 === e.id % 8) { let b: TowerX | null = null, bs = 0; for (const x of w.towers) { if (x.t.type === 'pins' || x.t.type === 'moneybox' || x.t.disabledT > 0 || x.free > w.time || (x.line && x.line.t > w.time)) continue; const d = Math.hypot(x.t.x - e.x, x.t.z - e.z); if (d > SABOTEUR.see || w.mobs.some((o) => o.seat === x)) continue; const v = x.t.invested / (6 + d); if (v > bs) { bs = v; b = x; } } if (b) { m.mode = 'raid'; m.seat = b; w.emit({ e: 'tell', id: e.id, x: b.t.x, z: b.t.z, r: 1.6, dir: 0, len: 0, dur: Math.max(0.5, Math.hypot(b.t.x - e.x, b.t.z - e.z) / (m.base * 1.15)), towers: [b.t.id] }); } } return speed;

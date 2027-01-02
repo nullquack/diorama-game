@@ -161,7 +161,7 @@ export class World {
     if (m.dead || m.inside || m.fresh || (m.burrow > 0 && src !== 'mech') || !(amt > 0)) return 0; const t = this.time, e = m.e, D = this.deal, el = dot && src === 'fire' ? 1 : dot && src === 'smoke' ? 4 : D.el >= 0 ? D.el : this.elOf(by);   // burning is fire and poison is wild, whoever lit it
     if (el > 0 && !dot && !shared && src !== 'react' && src !== 'mech' && src !== 'keg') mark(this, m, el, by, D.great);
     amt *= taken(this, m); if (m.sleepT > t) amt *= 1.4;
-    amt = pairs(this, m, amt, src, by); if (by >= 100 && bare(this, m, src)) ap = 99;
+    amt = pairs(this, m, amt, src, by, crit); if (by >= 100 && bare(this, m, src)) ap = 99;
     let door = 1; if (!this.muted) { door = doorMul(this, m, by); amt *= door; }
     let shell = m.armour; if (m.crackT > t) shell *= m.boss ? 0.6 : 0.3; if (e.type === 'wyvern' && !this.isAir(m)) shell *= 0.5; shell = shell + (m.roll > 0 ? 8 : 0) + (e.act === 'curl' ? 25 : 0);
     const a = src === 'smoke' || e.act === 'pant' ? 0 : Math.max(0, shell - ap);

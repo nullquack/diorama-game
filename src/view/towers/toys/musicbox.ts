@@ -116,7 +116,7 @@ export const musicbox: Build = (b, v) => {
   }
   if (t === 4) { // ---- Lullaby: the great bell of the evening has lain down on the roof and sleeps in a cloud
     let y1 = 0, y2 = 0; b.drop(1, () => { y1 = room(b, v, y0, MOON); }); b.drop(2, () => { y2 = temple(b, { y: y1 - 0.02, l: 1.46, d: 1.0, h: 0.84, rl: 0.66, up: 0.34, n: 12, ends: false, night: true }); });
-    b.drop(3, () => b.at([0.46, y2 + 0.06, 0.06], () => cloud(b, 1.06, true))); b.drop(4, () => b.at([-0.78, y2 + 1.56, 0.06], () => b.part('bell0', [0, 0, 0], () => { b.at([0, 0, 0], () => b.at([0, 0, 0], () => { bell(b, 0.85, 1.5, MOON, 3, DREAM, '#3a36a8', '#eaf4ff', DREAM2); b.anchor('b0', 0, -1.0, 0.7); b.anchor('mouth', 0, -1.6, 0); }, [0, 0, 1.13]), [0, -0.42, 0]); b.at([-0.12, 0.3, -0.05], () => b.part('moon', [0, 0, 0], () => crescent(b, 0.45, 0.46, 0.16, 0.5))); })));
+    b.drop(3, () => b.at([0.46, y2 + 0.06, 0.06], () => cloud(b, 1.06, true))); b.drop(4, () => b.at([-0.78, y2 + 1.64, 0.06], () => b.part('bell0', [0, 0, 0], () => { b.at([0, 0, 0], () => b.at([0, 0, 0], () => { bell(b, 0.85, 1.5, MOON, 3, DREAM, '#3a36a8', '#eaf4ff', DREAM2); b.anchor('b0', 0, -1.0, 0.7); b.anchor('mouth', 0, -1.6, 0); }, [0, 0, 1.13]), [0, -0.42, 0]); b.at([-0.12, 0.3, -0.05], () => b.part('moon', [0, 0, 0], () => crescent(b, 0.48, 0.5, 0.17, 0.5))); })));
     b.drop(5, () => { for (const [x, z, i] of [[-1.46, 0.98, 0], [1.46, 0.98, 1]]) b.at([x, y1 + 0.26, z], () => lantern(b, i, MOON, 1.0)); });
     b.light = { anchor: 'b0', color: MOON.lamp, intensity: 5, radius: 6, night: 0.9 }; return (r, f, fx) => { breathe(r, f); lanterns(r, f, 2); lullaby(r, f, fx); glow(r, f, fx, 'b0', MOON, 2.0); };
   }

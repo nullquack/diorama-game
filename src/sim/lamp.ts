@@ -24,8 +24,8 @@ export function improveLamp(w: World, by: number): void {
 }
 /** Dazzle and burn whatever is in the light. */
 export function lampLight(w: World): void {
-  const s = w.state, st = LAMP_STEPS[s.lamp.level - 1]; if (!st || s.phase !== 'wave' || s.tick % 6) return; const burn = lampBurn(w) * w.team.lampBurn, slow = 1 - Math.min(0.75, st.dazzle * w.team.lampDazzle);
-  for (const m of [...w.query(w.lampX, w.lampZ, s.lamp.r, Q.zones)]) { m.dazzleT = w.time + 0.3; w.slow(m, slow, 0.3); if (w.team.lampExpose > 0) { m.brittle = Math.max(m.brittleT > w.time ? m.brittle : 0, w.team.lampExpose); m.brittleT = Math.max(m.brittleT, w.time + 0.3); } if (burn > 0) w.lampDealt += w.damage(m, burn * 0.2, 'beam', -1, 0, false, true); }
+  const s = w.state, st = LAMP_STEPS[s.lamp.level - 1]; if (!st || s.phase !== 'wave' || s.tick % 6) return; const burn = lampBurn(w) * w.team.lampBurn, slow = 1 - Math.min(0.75, st.dazzle * w.team.lampDazzle), ex = st.expose + w.team.lampExpose;
+  for (const m of [...w.query(w.lampX, w.lampZ, s.lamp.r, Q.zones)]) { m.dazzleT = w.time + 0.3; w.slow(m, slow, 0.3); if (ex > 0) { m.brittle = Math.max(m.brittleT > w.time ? m.brittle : 0, ex); m.brittleT = Math.max(m.brittleT, w.time + 0.3); } if (burn > 0) w.lampDealt += w.damage(m, burn * 0.2, 'beam', -1, 0, false, true); }
 }
 /** Instead of going out: once. True when it happened. */
 export function flare(w: World): boolean {

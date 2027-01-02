@@ -29,7 +29,7 @@ export interface TowerLevelDef extends Partial<TowerStats> { cost: number }
 export interface BranchDef extends TowerLevelDef { name: L; desc: L; /** where this branch reaches another height than the tower it grew from */ air?: boolean; ground?: boolean }
 /** The fifth level: the branch, woken. */
 export interface Wake { name: L; /** {n} = every */ desc: L; cost: number; /** seconds of wave time between two great moments */ every: number;
-  /** × on dmg, dps, hp and income of the branch; rate and bow get WAKE_PACE */ power: number; v: Readonly<Record<string, number>> }
+  /** × on dmg, dps, hp and income of the branch; rate and bow get WAKE_PACE (the Moonwell its own `pace`) */ power: number; v: Readonly<Record<string, number>> }
 /** One of two ways to build it. A key of `v` or `less` that is a field of TowerStats multiplies that field, with a + in front (`+count`) it is added to it; every other key is read by the tower's own rules. */
 export interface Way { name: L; desc: L; v: Readonly<Record<string, number>>; /** what it costs; gone at step 5 */ less?: Readonly<Record<string, number>> }
 export interface TowerDef {

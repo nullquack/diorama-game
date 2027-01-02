@@ -47,7 +47,7 @@ function winter(c: Core, v: ViewCtx, x: number, z: number, r: number, t0: number
 }
 
 const pulse = (c: Core, e: Ev<'pulse'>, v: ViewCtx): void => breath(c, e.x, e.z, e.r, v.state.towers.find((t) => t.id === e.tower)?.branch === 'a');
-export const look: Look & { /** see needs: vfx.ts asks for it as soon as it knows the word */ pulse?: typeof pulse } = {
+export const look: Look = {
   pulse,
   zones: {
     frost: (c, z, _k) => {

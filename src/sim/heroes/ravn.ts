@@ -136,12 +136,12 @@ function trade(w: World, x: HeroX, c: Cast): void { w.after(shapeOf('tradeplaces
 const night = memory(() => ({ x: null as HeroX | null, k: 0, wait: 0, left: 0, owed: 0, moon: false, met: new Set<Mob>(), next: null as (() => void) | null }));
 /** what is written on them in one tick holds so long: until the next one, and a little */
 const HOLDS = 0.15;
-function dark(w: World, x: HeroX, c: Cast): void { const q = mem(x).darks.at(-1); if (c.echo && q && q.z.t < q.z.dur) after(w, x, c, q); else w.after(shapeOf('blackout', formOf(x, 'c'), c.rank).delay, () => { fall(w, x, c, c.n('dur') * (c.echo ? c.mul : 1)); }); }
+function dark(w: World, x: HeroX, c: Cast): void { const q = mem(x).darks.at(-1); if (c.echo && q && q.z.t < q.z.dur) after(w, x, c, q); else w.after(shapeOf('blackout', formOf(x, 'c'), c.rank).delay, () => { fall(w, x, c, c.n('dur') * (c.echo ? x.m.echo : 1)); }); }
 /** nothing that lasts is there for more than this share of the time (heroes.md 2.2, rule 7; cast.ts, STANDS); shorter than this it is not worth it */
 const STANDS = 0.75, WINK = 0.4;
 /** The echo. Inside the first dark a second one would change nothing, so it comes when that one is over: weaker and shorter, as the card says, and no longer than the rest allows, which from now on nobody hurries further than that. */
 function after(w: World, x: HeroX, c: Cast, q: ZoneX): void {
-  const h = x.h, first = c.n('dur'), dur = Math.min(first * c.mul, h.cCdMax * STANDS - first), deal = w.deal; if (dur < WINK) return; x.least[2] = Math.max(x.least[2], (first + dur) / STANDS - (h.cCdMax - h.cCd));
+  const h = x.h, first = c.n('dur'), dur = Math.min(first * x.m.echo, h.cCdMax * STANDS - first), deal = w.deal; if (dur < WINK) return; x.least[2] = Math.max(x.least[2], (first + dur) / STANDS - (h.cCdMax - h.cCd));
   const N = night(q); N.next = () => { if (h.state === 'alive') w.with(deal, () => { const E = night(fall(w, x, c, dur)); E.left = N.left; E.owed = N.owed; }); };
 }
 function fall(w: World, x: HeroX, c: Cast, dur: number): ZoneX {

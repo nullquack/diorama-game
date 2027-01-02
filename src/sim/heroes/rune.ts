@@ -12,7 +12,7 @@ import { Q, TICK, type HeroX, type Mob, type Shot, type World, type ZoneX } from
 import { inZone } from '../zones';
 import { loose, prey, type Attack } from './basic';
 import { bowDamage, T, talent } from './core';
-import { formed, handed } from './dash';
+import { formed } from './dash';
 import type { HeroSim } from './index';
 
 const F = (ab: 'inkline' | 'fullstop' | 'strikeout' | 'chapter', i: 0 | 1): Readonly<Record<string, number>> => ABILITIES[ab].forms[i].v;
@@ -88,7 +88,7 @@ function fullStop(w: World, x: HeroX, c: Cast): void {
 }
 function blot(w: World, x: HeroX, c: Cast, cx: number, cz: number, dmg: number, size: number): void {
   const by = x.h.id, r = c.n('r') * size, mid = (l: typeof w.paths): number[] => l.map((p) => { const q = p.nearest(cx, cz); return q.d < r + 1 ? q.s : -1; }), loud = formed(x, c, 'exclamation'), X = F('fullstop', 1);
-  w.addZone('blot', cx, cz, r, c.n('dur'), by, { src: 'ink', mul: c.n('pull'), slow: c.n('slow'), pull: { road: mid(w.paths), air: mid(w.airPaths) }, onEnd: () => { const R = c.n('endR') * size; w.emit({ e: 'burst', kind: 'blot', x: cx, z: cz, r: R, dir: 0, by }); for (const m of [...w.query(cx, cz, R, Q.zones)]) { if (loud) w.stun(m, X.stun, 'stun'); wet(w, m, spillOf(w, x), by); w.damage(m, dmg * c.n('mul') * (loud ? 1 + X.dmg : 1), 'ink', by, 99); } } });
+  w.addZone('blot', cx, cz, r, c.n('dur') * (c.echo ? x.m.echo : 1), by, { src: 'ink', mul: c.n('pull'), slow: c.n('slow'), pull: { road: mid(w.paths), air: mid(w.airPaths) }, onEnd: () => { const R = c.n('endR') * size; w.emit({ e: 'burst', kind: 'blot', x: cx, z: cz, r: R, dir: 0, by }); for (const m of [...w.query(cx, cz, R, Q.zones)]) { if (loud) w.stun(m, X.stun, 'stun'); wet(w, m, spillOf(w, x), by); w.damage(m, dmg * c.n('mul') * (loud ? 1 + X.dmg : 1), 'ink', by, 99); } } });
 }
 /** Everything around is drawn to the middle: those ahead go back, those behind come along. */
 function drawIn(w: World, x: ZoneX): void {
@@ -133,7 +133,7 @@ function keepSore(w: World, x: HeroX): void { const M = mem(x); if (!M.sore.leng
 // ---------- The Last Chapter ----------
 function chapter(w: World, x: HeroX, c: Cast): void {
   const h = x.h, by = h.id, open: { x: number; z: number; t: number }[] = [], E = F('chapter', 0), N = F('chapter', 1), again = formed(x, c, 'errata'), hard = c.n('mul') * (again ? 1 + N.dmg : 1), pools = formed(x, c, 'epilogue'), R = c.n('r'), gap = c.n('gap'), warn = c.n('warn'); let left = c.n('n'), extra = again ? N.n : 0, n = 0, idle = 0, note = talent(x, 'rune20a');
-  const reach = handed(x) ? shapeOf('chapter', formOf(x, 'r'), c.rank).reach ** 2 : Infinity;   // in round three he wrote over the whole island, and whoever has no hand still does
+  const reach = shapeOf('chapter', formOf(x, 'r'), c.rank).reach ** 2;
   const write = (): void => {
     if (left <= 0) return; const t = w.time, foot = note && left === 1; let b: Mob | null = null, bv = 0; const L = w.mobs.filter((m) => !m.dead && !w.safe(m) && m.burrow <= 0);
     if (foot) { for (const m of L) if (m.e.hp + m.e.shield > bv) { bv = m.e.hp + m.e.shield; b = m; } }

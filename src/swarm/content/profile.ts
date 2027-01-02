@@ -13,8 +13,11 @@ export interface SwarmProfile {
   /** the album: what has been seen or done */ seenRelics: RelicId[]; evolved: WeaponId[]; kills: Partial<Record<EnemyId, number>>; secrets: StageId[];
   runs: number; dawns: number; time: number;
   last: { stage: StageId; night: number; hero: HeroId; vows: string[] };
+  /** nights with friends that have paid already and may not be over, the newest last: whoever is thrown over to another host, or leaves and comes back, is paid only for what is new */ paid: PaidNight[];
 }
-export const emptySwarm = (): SwarmProfile => ({ v: 1, gold: 0, earned: 0, meta: {}, heroes: {}, nights: {}, best: {}, endless: {}, daily: {}, errands: {}, done: [], weapons: [], passives: [], relics: [], figures: [], stages: [], seenRelics: [], evolved: [], kills: {}, secrets: [], runs: 0, dawns: 0, time: 0, last: { stage: 'meadow', night: 1, hero: 'linnea', vows: [] } });
+/** What a night has paid so far, in all. */
+export interface PaidNight { /** arena and seed */ run: string; hero: HeroId; gold: number; xp: number; won: boolean; time: number; kills: Partial<Record<EnemyId, number>>; /** errands that are added up over all nights */ errands: Record<string, number> }
+export const emptySwarm = (): SwarmProfile => ({ v: 1, gold: 0, earned: 0, meta: {}, heroes: {}, nights: {}, best: {}, endless: {}, daily: {}, errands: {}, done: [], weapons: [], passives: [], relics: [], figures: [], stages: [], seenRelics: [], evolved: [], kills: {}, secrets: [], runs: 0, dawns: 0, time: 0, last: { stage: 'meadow', night: 1, hero: 'linnea', vows: [] }, paid: [] });
 
 /** What one night gave: computed by `settle` (content/settle.ts, core) and shown by the report. */
 export interface NightReport { stage: StageId; night: number; mode: SwarmMode; won: boolean; time: number; score: number; hero: HeroId; gold: number; mastery: { before: number; after: number; xp: number }; errands: string[] /* done now */; unlocked: { kind: 'weapon' | 'passive' | 'relic' | 'figure' | 'stage' | 'night' | 'trait'; id: string }[]; best: boolean }

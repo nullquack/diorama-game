@@ -4,7 +4,7 @@ import { lampCost } from '@/content/lamp';
 import { priceOf, sellValue, TOWERS } from '@/content/towers';
 import { holds } from '@/content/hand';
 import { clamp } from '@/core/math';
-import { order } from './bless';
+import * as bless from './bless';
 import { improveLamp } from './lamp';
 import { memory } from './memory';
 import { signOf } from './setup';
@@ -81,7 +81,7 @@ function complete(w: World, i: number, x: HeroX): void {
   if (q.up && t) {
     const v = t.t; if (v.level >= TOP_LEVEL) return; const br: Branch = v.level >= BRANCH_LEVEL - 1 ? q.branch || 'a' : ''; v.level = (v.level + 1) as TowerLevel; v.branch = br; if (v.level >= TOP_LEVEL) { v.by = owner.h.id; v.craft = signOf(owner.h.craft, v.type); woke(owner.h, v.type); } v.invested += cost; v.builtT = s.time; q.branch = '';
     if (v.level === BRANCH_LEVEL && v.mode === 0) v.mode = firstMode(v.type, br); refresh(w, t, true); if (v.level >= TOP_LEVEL) awaken(t); w.emit({ e: 'upgrade', plot: i, tower: v.type, level: v.level, branch: br, by: x.h.id });
-  } else if (!t && q.want) { const level = order(w, owner, q.want); makeTower(w, i, q.want, cost, owner.h.id, signOf(owner.h.craft, q.want), level); x.h.built++; s.stats.built++; w.emit({ e: 'build', plot: i, tower: q.want, by: x.h.id }); }
+  } else if (!t && q.want) { const level = bless.order(w, owner, q.want); makeTower(w, i, q.want, cost, owner.h.id, signOf(owner.h.craft, q.want), level); x.h.built++; s.stats.built++; w.emit({ e: 'build', plot: i, tower: q.want, by: x.h.id }); }
   free(w, i); reprice(w); plotCosts(w);
 }
 /** Which kinds this player has woken in this run: a first time that was free is used up by it, and only by it. */
@@ -111,11 +111,17 @@ export function leave(w: World, slot: number): void { w.state.plots.forEach((q, 
 // ---------- the Hearth ----------
 /** One tick of coins running into its next step. */
 export function pourLamp(w: World, x: HeroX): void {
-  const s = w.state, l = s.lamp, M = mem(w); if (over(s) || l.cost <= 0) return; const left = l.cost - l.poured; if (left > 0 && s.gold <= 0) { deny(w, x, 'gold'); return; }
+  const s = w.state, l = s.lamp, M = mem(w); if (over(s)) return; if (l.cost <= 0) { if (bless.feedPrice(w) > 0) { x.latch = true; feedLamp(w, x, true); } return; } const left = l.cost - l.poured; if (left > 0 && s.gold <= 0) { deny(w, x, 'gold'); return; }
   x.h.flags |= HF.POURING; M.lamp += Math.max(RULES.pourMin, l.cost * RULES.pourShare) * TICK; const n = Math.min(Math.floor(M.lamp), left, s.gold);
   if (n > 0) { M.lamp = Math.min(1, M.lamp - n); l.poured += n; s.gold -= n; s.stats.spent += n; coin(w, x, n, -1, l.cost); }
   if (l.poured >= l.cost) { improveLamp(w, x.h.id); reprice(w); for (const o of w.heroes) if (o.h.nearLamp) o.latch = true; }
 }
+/** Coins for its health (star flame6): one mending for each press, whoever in the team has the star. */
+export function feedLamp(w: World, x: HeroX, near: boolean): void {
+  const s = w.state, price = near && x.h.state === 'alive' ? bless.feedPrice(w) : 0; if (over(s)) return; if (!price) { deny(w, x, 'locked'); return; } if (s.gold < price) { deny(w, x, 'gold'); return; } s.gold -= price; s.stats.spent += price; bless.feed(w, x); quote(w);
+}
+/** Writes down what mending costs now, for the plate beside the Hearth and for guests. */
+export function quote(w: World): void { const p = bless.feedPrice(w), l = w.state.lamp; if (p > 0) l.mend = p; else if (l.mend !== undefined) delete l.mend; }
 export function buyLamp(w: World, x: HeroX, near: boolean): void {
   const s = w.state, l = s.lamp; if (over(s) || x.h.state !== 'alive') return; if (l.cost <= 0 || !near) { deny(w, x, 'locked'); return; } const left = Math.max(0, l.cost - l.poured); if (s.gold < left) { deny(w, x, 'gold'); return; } s.gold -= left; s.stats.spent += left; improveLamp(w, x.h.id); reprice(w);
 }

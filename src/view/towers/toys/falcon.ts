@@ -1,7 +1,7 @@
 /**
  * Falcon loft (`falcon`): it throws no stone, it lets go of a bird. Timber on a foot of pale stone, always thinner below than above: a mast, and a small house or a wide perch on top. The roof of the house is a gable with crossed horns, which no other tower has; everything else is the birds.
- * 1 a mast with one arm, a basket, one brown falcon · 2 a loft with an open front and a teal hat, a ladder, a second perch, a long streamer · 3 an open loft round a light, three perches, the hat has come loose and floats; feathers sink
- * 4a The White Pair: one broad perch like an altar between two wings of stone, two gyrfalcons as large as a child · 4b Four Eyes: four thin masts, each with a glass eye that turns to whatever flies, each with its own bird · 5 awakened: the Sky Queen herself has come down to sit here, and her mate beside her.
+ * 1 a mast with one arm, a basket, one brown falcon · 2 a loft with an open front and a teal hat, a ladder, and a large one on the ridge with its wings out · 3 an open loft round a light, three perches, the hat has come loose and floats; feathers sink
+ * 4a The White Pair: one broad perch like an altar between two wings of stone, two gyrfalcons as large as a child · 4b Four Eyes: four thin masts, each with a glass eye that turns to whatever flies, each with its own bird · 5 awakened: the Sky Queen herself has come down to sit here, and her mate beside her: on a she wears her wings like a cloak under a crown, on b she stands on the crown itself, wings high.
  *
  * Birds are made of joints of the tower's own mesh (no draw call more): see `bird` and `sit`. Wings are modelled spread in the plane of the back, so a raised wing is a turn in that plane, a beat is a turn out of it; folded wings are a second, sculpted pair that takes their place.
  */

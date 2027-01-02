@@ -24,7 +24,6 @@ export interface HeroMods {
   /** × the rest of a alone, extra charges on a, how full the great ability can be (1 or 2), extra points at the start, × the time between great moments of towers */ a: number; charges: number; rMax: number; points: number; act: number;
   /** how much faster than others this one shakes towers free */ free: number; startCharge: number; options: number; freeRerolls: number; luck: number; /** stars owl3, owl5, owl6: coins for no card */ keep: boolean; twice: boolean; pass: number;
   /** what the stars say about prices (Hero.buy): 1 hammer7, 2 hammer5, 4 hammer6; and the first tower is free (ship5) */ buy: number; freeFirst: boolean;
-  /** No card gives these any more; they stay at nothing until their last readers are gone. */ night: number; coin: number; baton: number; batonR: number; /** forms of abilities from when they were cards */ qe: string; re: string;
 }
 const v = (id: string): Record<string, number> => CHARMS[id].v;
 const pv = (id: string): Record<string, number> => PERKS[id].v;
@@ -32,7 +31,7 @@ export function heroMods(hero: HeroId, charms: readonly string[], perks: readonl
   const d = HEROES[hero], n = (id: string): number => charmCount(charms, id), lit = (id: string, k: string): number => (perks.includes(id) ? pv(id)[k] : 0), has = (id: string): boolean => perks.includes(id);
   const stack = (id: string, k: string): number => n(id) * v(id)[k];
   const less = (id: string, k: string): number => Math.pow(1 - v(id)[k], n(id));   // each one takes from what is left
-  const evo = (k: 'q' | 'r'): string => charms.find((id) => CHARMS[id]?.evo === k) ?? '', L = v('longshot'), P = v('pointblank'), S = v('skypiercer'), big = n('bigbuttons');
+  const L = v('longshot'), P = v('pointblank'), S = v('skypiercer'), big = n('bigbuttons');
   return {
     speed: d.speed * (1 + stack('feltsoles', 'speed') + lit('wolf1', 'speed')), range: d.range * (1 + lit('bow2', 'range')),
     dmg: 1 + stack('brasstip', 'dmg') + lit('bow1', 'dmg'), rate: stack('waxstring', 'rate'), crit: d.crit + stack('sharpeye', 'crit') + stack('snowbead', 'crit') + lit('bow3', 'crit'), critMul: d.critMul, ap: d.ap,
@@ -56,7 +55,7 @@ export function heroMods(hero: HeroId, charms: readonly string[], perks: readonl
     stubborn: lit('bow7', 'step'), stubbornCap: pv('bow7').cap, ripe: lit('bow5', 'react'), borrow: has('bow6') ? 1 : 0, shave: lit('wolf5', 's'), shaveN: pv('wolf5').n, safe: lit('wolf4', 'safe'),
     rising: lit('crown1', 'charge'), miss: has('crown5') ? pv('crown5').miss : 1, a: 1 - lit('crown3', 'a'), charges: lit('crown6', 'charges'), rMax: has('crown7') ? pv('crown7').max : 1, points: lit('crown2', 'points'), act: n('oldmagic') ? 1 - v('oldmagic').haste : 1,
     free: 1 + lit('wolf4', 'free') * 1.5, startCharge: 0, options: 3 + lit('owl4', 'n'), freeRerolls: lit('owl1', 'free'), luck: lit('owl2', 'luck'), keep: has('owl3'), twice: has('owl5'), pass: lit('owl6', 'gold'),
-    buy: (has('hammer7') ? 1 : 0) | (has('hammer5') ? 2 : 0) | (has('hammer6') ? 4 : 0), freeFirst: has('ship5'), night: 0, coin: 0, baton: 0, batonR: 8, qe: evo('q'), re: evo('r'),
+    buy: (has('hammer7') ? 1 : 0) | (has('hammer5') ? 2 : 0) | (has('hammer6') ? 4 : 0), freeFirst: has('ship5'),
   };
 }
 export interface TeamMods {
@@ -70,7 +69,6 @@ export interface TeamMods {
   /** star ship4: coins on top of what a thief carried; star ship6: share of the gold after a wave, and the most of it */ finders: number; interest: number; interestCap: number;
   /** a star comes down for every so many that fall: how many, × B, how wide; whose */ starN: number; starMul: number; starR: number;
   /** bargains: × the Hearth's full health, × what Wardens do, × how many come */ glass: number; glassDmg: number; crowd: number;
-  /** No card gives these any more; they stay at nothing until their last readers are gone. */ bounty: number; atOnce: number; stakes: number; perfume: number; perfumeR: number; perfumeIcd: number; perfumeSplash: number; thermal: number; fuse: number; toll: number; tollR: number;
 }
 /** Steam: radius and share for the others. Blast: × radius and damage. Wildfire: more bodies, × time. Cracked armour: ×. Ice roots: longer, and so near the next is held too. Seeds: more of them, and do they mark. chain: links of the chain reaction. coins: for each reaction. */
 export interface ReactMods { steamR: number; steamMul: number; blastR: number; blastDmg: number; fireN: number; fireT: number; crackMul: number; holdT: number; holdNext: number; seedN: number; seedMark: boolean; chain: number; coins: number }
@@ -93,6 +91,5 @@ export function teamMods(heroes: readonly { charms: readonly string[]; perks: re
     },
     glow: lit('flame4', 'r'), glowSlow: lit('flame4', 'slow'), wrath: lit('flame5', 'dmg'), wrathIcd: pv('flame5').icd, feed: any('flame6'), finders: lit('ship4', 'gold'), interest: lit('ship6', 'share'), interestCap: pv('ship6').cap,
     starN: on('starfall', 'n'), starMul: v('starfall').mul, starR: v('starfall').r, glass: glass ? 1 - v('glasshearth').hp : 1, glassDmg: glass ? 1 + v('glasshearth').dmg : 1, crowd: crowd ? 1 + v('comeandgetit').more : 1,
-    bounty: 1, atOnce: 1, stakes: 0, perfume: 0, perfumeR: 0, perfumeIcd: 5, perfumeSplash: 0, thermal: 0, fuse: 0, toll: 0, tollR: 0,
   };
 }

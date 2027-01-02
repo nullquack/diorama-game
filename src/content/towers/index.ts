@@ -79,7 +79,7 @@ export function towerStats(type: TowerId, level: number, branch: Branch = '', cr
   if (!s) {
     const q = lvl(type, level, branch), n = (s = { ...ZERO }) as unknown as Record<string, number>;
     for (const key in ZERO) { const v = (q as unknown as Record<string, number | undefined>)[key]; if (v !== undefined) n[key] = v; }
-    if (level >= TOP_LEVEL) { const p = wakeOf(type, branch).power; s.dmg *= p; s.dps *= p; s.hp *= p; s.income *= p; s.rate *= WAKE_PACE; s.bow *= WAKE_PACE; }
+    if (level >= TOP_LEVEL) { const W = wakeOf(type, branch), p = W.power; s.dmg *= p; s.dps *= p; s.hp *= p; s.income *= p; s.rate *= WAKE_PACE; s.bow *= type === 'moonwell' ? W.v.pace : WAKE_PACE; }
     for (const i of [1, 2] as const) if (way & i) { const w = TOWERS[type].ways[i - 1]; for (const part of way === 3 ? [w.v] : [w.v, w.less ?? {}]) for (const key in part) { const f = key[0] === '+' ? key.slice(1) : key; if (f in ZERO) n[f] = key === f ? n[f] * part[key] : n[f] + part[key]; } }
     cache.set(k, s);
   }
@@ -97,9 +97,8 @@ export const upgradeListCost = (type: TowerId, level: number, branch: Branch = '
 /** The more of a kind, the dearer the next: every tower that stands adds this share to the price of another of the same kind, and every specialist (a branch) to that of another one just like it. A board of many kinds is cheaper than a row of the same. Barricades keep their price. */
 export const SAME = { build: 0.3, expert: 0.45 };
 export const sameKind = (s: Pick<GameState, 'towers'>, type: TowerId, branch: Branch = ''): number => (type === 'pins' ? 0 : s.towers.reduce((n, t) => n + (t.type === type && (!branch || t.branch === branch) ? 1 : 0), 0));
-/** What the first step of mastery takes off the price of a new one. 1 = nothing: until steps can be bought, everybody pays what everybody paid.
- * OPEN: becomes .92 (contracts.md A2.3) when the armoury is in. The Ballista has its first step from the start (CRAFT0), so its price falls for everybody: in the same change the price tests and tests/golden/round3.json. */
-const FIRST_STEP = 1;
+/** What the first step of mastery takes off the price of a new one (contracts.md A2.3). The Ballista has its first step from the start (CRAFT0), so it is cheaper for everybody. */
+const FIRST_STEP = 0.92;
 /** What the next level costs the one who orders it: `level` is the one it will have. From GameState and its Hero alone, so the ring, the host and the bot say the same. slot -1 = nobody in particular. Everything is multiplied first and rounded once. */
 export function priceOf(s: GameState, slot: number, type: TowerId, level: TowerLevel, branch: Branch): number {
   const h = s.heroes[slot], buy = h?.buy ?? 0, mul = costMul(s, level > 1); let c: number, off = 0;
@@ -156,7 +155,7 @@ const ROWS: Record<TowerId, Row[]> = {
   lens: [{ ...R.dps, label: l('Damage per second, cold', 'Skade per sekund, kald') }, { key: 'hot', label: l('Damage per second, hot', 'Skade per sekund, varm'), v: (s) => s.dps * LENS_RAMP.max, fmt: whole }, count('Beams', 'Stråler'), R.range],
   leyden: [R.dmg, R.every, count('Monsters per bolt', 'Monstre per lyn'), R.stun, R.range],
   lavender: [{ ...R.dps, label: l('Poison per second', 'Gift per sekund') }, { ...R.dmg, label: l('Bottle', 'Flaske') }, R.area, { ...R.stun, label: l('Confusion', 'Forvirring') }, R.range],
-  toybox: [count('Knights', 'Riddere'), R.hp, R.dmg, { key: 'rate', label: l('Speed for towers', 'Fart til tårn'), v: (s) => s.rate, fmt: plus }],
+  toybox: [count('Knights', 'Riddere'), R.hp, R.dmg, { key: 'rate', label: l('Speed for neighbours', 'Fart til naboer'), v: (s) => s.rate, fmt: plus }],
   musicbox: [{ key: 'rate', label: l('Speed for towers', 'Fart til tårn'), v: (s) => s.rate, fmt: plus }, { key: 'bow', label: l('Speed for Wardens', 'Fart til voktere'), v: (s) => s.bow, fmt: plus }, { ...R.stun, label: l('Sleep', 'Søvn') }, R.range],
   moneybox: [{ key: 'income', label: l('Coins per wave', 'Mynter per bølge'), v: (s) => s.income, fmt: whole }, { key: 'bonus', label: l('Bonus', 'Bonus'), v: (s) => s.bonus, fmt: plus }, R.range],
   pins: [R.hp, { ...R.dmg, label: l('Thorns', 'Torner') }, R.slow],

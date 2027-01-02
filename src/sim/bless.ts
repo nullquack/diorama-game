@@ -201,8 +201,6 @@ export function coin(w: World, x: HeroX, _value: number): void {
 }
 
 // ---------- somebody falls, a wave ends ----------
-/** × what this one pays. No card changes it any more. */
-export const toll = (_w: World, _m: Mob): number => 1;
 /** Second Wind starts over with every kill. */
 export function streak(w: World, by: number): void { const h = warden(w, by); if (h && h.m.afterDash > 0 && h.dashEnd + h.m.afterDashT > w.time) h.dashEnd = w.time; }
 /** It is down and has paid. */

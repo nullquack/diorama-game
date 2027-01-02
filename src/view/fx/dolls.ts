@@ -45,9 +45,9 @@ export function act(c: Core, dur: number, f: (k: number, t: number) => void, del
 function runActs(c: Core, dt: number): void { const l = acts(c); if (!l.length) return; let w = 0; for (let i = 0; i < l.length; i++) { const a = l[i]; a.t += dt; if (a.t >= a.dur) continue; l[w++] = a; if (a.t >= 0) a.f(a.t / a.dur, a.t); } l.length = w; }
 
 /** Where a Warden's hands and weapon are in this frame, in the world: view/heroes.ts writes it once the figure has moved, so that everything starts where the figure really is. */
-export interface Hand { live: boolean; /** arrow head, muzzle, point of the blade, wet end of the staff */ tip: THREE.Vector3; /** the other end of the blade */ butt: THREE.Vector3; /** the free hand: what it throws, snaps or lets go of */ hand: THREE.Vector3; head: THREE.Vector3; /** how high the figure hangs over its place, units */ up: number }
+export interface Hand { live: boolean; /** arrow head, muzzle, point of the blade, wet end of the staff */ tip: THREE.Vector3; /** the other end of the blade */ butt: THREE.Vector3; /** the free hand: what it throws, snaps or lets go of */ hand: THREE.Vector3; head: THREE.Vector3; /** how high the figure hangs over its place, units */ up: number; /** when this one last cast something */ cast: number; }
 const V3 = (): THREE.Vector3 => new THREE.Vector3();
-export const HANDS: readonly Hand[] = [0, 1, 2, 3].map(() => ({ live: false, tip: V3(), butt: V3(), hand: V3(), head: V3(), up: 0 }));
+export const HANDS: readonly Hand[] = [0, 1, 2, 3].map(() => ({ live: false, tip: V3(), butt: V3(), hand: V3(), head: V3(), up: 0, cast: -9 }));
 /** what Saga's guard has caught and nobody has drawn yet: put in by view/heroes.ts, taken out by her look */
 export const CAUGHT: { by: number; x: number; z: number }[] = [];
 export const AT = { x: 0, y: 0, z: 0 };
@@ -73,8 +73,9 @@ export function line(c: Core, f: (u: number) => void, n: number, a: number, b: n
 /** the last tenth of a second before something happens: lines of light run together in a point */
 export function gather(c: Core, x: number, y: number, z: number, r: number, color: string, n: number, dur: number): void { const s = Math.random() * 9; act(c, dur, (k) => { const q = k * k; for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + j1(i + s) * 1.2, e = 0.5 - j1(i * 3.1 + s), l = r * (0.7 + 0.5 * j1(i * 5.3 + s)), d0 = l * (1 - q), d1 = Math.min(l, d0 + 0.5 * r * (1 - 0.4 * q)); c.ribbons.begin(RB.STREAK, 0.055, col(color), 1, 1); for (let p = 0; p < 3; p++) { const d = d1 + (d0 - d1) * p / 2; c.ribbons.pt(x + Math.sin(a) * d, y + e * d * 1.3, z + Math.cos(a) * d, 1, p === 0 ? 0.1 : p === 1 ? 1 : 0.7); } } }); }
 /** a shot leaves: one short needle of the Warden's own colour out of the point of the weapon. At arm's length the shot itself flies for a frame or two, and this is all one sees of it */
-export function release(c: Core, v: ViewCtx, h: Hero, color: string, ink: string, heart = '#ffffff'): void {
-  const t = tipOf(c, v, h.id), x = t.x, y = t.y, z = t.z, sx = Math.sin(h.aim), sz = Math.cos(h.aim), k = v.localSlots.includes(h.id) ? 1 : 0.55, L = 1.2 + 0.9 * k, f = (u: number): void => { AT.x = x + sx * (u * L - 0.15); AT.y = y - 0.12 * u; AT.z = z + sz * (u * L - 0.15); };
+export function release(c: Core, v: ViewCtx, h: Hero, color: string, ink: string, heart = '#ffffff', /** an archer's arrow is gone at that moment, and its point with it: from where the bow is held out */ bow = false): void {
+  const ago = v.now - HANDS[h.id & 3].cast; if (ago >= 0 && ago < 0.3) return; // an ability counts as a shot too, and has a beginning of its own
+  const t = tipOf(c, v, h.id), sx = Math.sin(h.aim), sz = Math.cos(h.aim), a = v.alpha, x = bow ? h.px + (h.x - h.px) * a + sx * 0.75 : t.x, z = bow ? h.pz + (h.z - h.pz) * a + sz * 0.75 : t.z, y = bow ? c.y(x, z) + 1.3 : t.y, k = v.localSlots.includes(h.id) ? 1 : 0.55, L = 1.2 + 0.9 * k, f = (u: number): void => { AT.x = x + sx * (u * L - 0.15); AT.y = y - 0.12 * u; AT.z = z + sz * (u * L - 0.15); };
   act(c, 0.15, (q) => { const hd = Math.min(1, 0.45 + q * 2.2), tl = Math.pow(Math.max(0, (q - 0.2) / 0.8), 1.4); brush(c, f, 6, tl * 0.96, hd, 0.25 * k * (1 - 0.5 * q), color, 1, heart, ink); for (const s of [1, -1]) line(c, (u) => { const d = 0.05 + u * 0.55 * (0.6 + q), w = s * (0.06 + u * 0.42); AT.x = x + sx * d + sz * w; AT.y = y + 0.06 * u; AT.z = z + sz * d - sx * w; }, 3, q * 0.9, Math.min(1, 0.4 + q * 3), 0.055 * k, color, 1); });
 }
 /** balls of dust thrown out to one side of a line from a to b */

@@ -46,7 +46,7 @@ void main(){
   float d = length(q), r = d / R, an = atan(q.y, q.x), tw = floor(age * 12. + .001); vec3 C1 = v2.rgb, C2 = v4.rgb; float al = v2.a, p0 = v4.w, p1 = v5.x; vec4 o = vec4(0.);
   if (ty == ${PK.TELL} || ty == ${PK.LANE}) { // flat red-orange, hatched, between two lines of ink; the ground under it is darkened, more the brighter it is, so that it reads on snow and on sand. Paint rises until it is full, then it strikes
     float ed, lead, pat; bool lane = ty == ${PK.LANE};
-    if (lane) { float len = v1.z * 2. - .6, s = q.y + len * .5, hw = R; ed = min(hw - abs(q.x), min(s, len - s)); lead = s - len * k; pat = step(fract((s - abs(q.x) * .85 - age * 7.) / 2.5), .36); }
+    if (lane) { float len = v1.z * 2. - .6, s = q.y + len * .5, hw = R; ed = min(hw - abs(q.x), min(s, len - s)); lead = s - len * k; pat = step(fract((s + abs(q.x) * .85 - age * 7.) / 2.5), .36); }
     else { ed = R - d; lead = d - R * sqrt(k); pat = I((.5 - abs(fract((P.x + P.z) * .5) - .5) * 2.) * .5); }
     float wo = min(max(.13, px * 2.2), .26), day = 1. - uNight, br = smoothstep(.16, .5, dot(seen(), vec3(.3, .55, .15)) / uInvExp); if (ed < -wo - px) discard; float ins = body > .5 ? 0. : mix(1., .28, thru), in_ = I(ed) * step(.01, ins), fill = I(-lead), born = smoothstep(0., .05, k), hot = smoothstep(.86, .9, k) * (1. - .5 * uCalm);
     float a = in_ * (.20 + .10 * pat + fill * (.24 + .14 * pat)); a = mix(a, in_ * .78, hot) * ins; vec3 red = mix(C1, vec3(1., .16, .035), hot);

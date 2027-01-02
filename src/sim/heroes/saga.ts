@@ -15,7 +15,7 @@ import { Q, TICK, type HeroX, type Mob, type TowerX, type World, type ZoneX } fr
 import { inZone } from '../zones';
 import { onHit, type Attack } from './basic';
 import { bowDamage, rateOf, T, talent } from './core';
-import { formed, handed } from './dash';
+import { formed } from './dash';
 import type { HeroSim } from './index';
 
 /** On her way through the queue. */
@@ -156,7 +156,7 @@ function undertow(w: World, h: { x: number; z: number }, r: number): void { cons
 
 export const sim: HeroSim = {
   basic: swing, cast: { a: seam, b: rise, c: answer, r: shatter }, again: back,
-  dash: (w, x, at) => { const M = mem(x); if (at === 'go') M.ran = true; else if (M.ran) { M.ran = false; if (handed(x)) M.heavy = w.time + OUT; } },
+  dash: (w, x, at) => { const M = mem(x); if (at === 'go') M.ran = true; else if (M.ran) { M.ran = false; M.heavy = w.time + OUT; } },
   tick: (w, x) => {
     const h = x.h, M = mem(x); if (w.time - h.shotT > S.lapse && h.step) h.step = 0; if (talent(x, 'saga4b')) h.range *= T('saga4b').reach; if (x.up > 0) { h.range += UP.reach; h.speed *= UP.pace; }
     if (M.dart) dartTick(w, x); if (M.shards) shardsTick(w, x); if (M.guard) guardTick(w, x); for (const t of w.towers) if (lee(t).t > 0) stretch(w, t);
