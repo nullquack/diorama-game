@@ -121,7 +121,8 @@ function heads(lite: boolean): THREE.InstancedBufferGeometry {
 
 export class Backdrop {
   readonly group = new THREE.Group();
-  /** height of the sea of clouds */ level = -40; /** how far it has come up from there */ rise = 0;
+  /** height of the sea of clouds */ level = -40; /** how far it has come up from there */ rise = 0; private fall: { from: number; at: number; dur: number } | null = null;
+  /** the sea goes back to where it belongs, in so many seconds: an island that has sunk is asked for once more */ settle(sec = 0.8): void { if (this.rise !== 0) this.fall = { from: this.rise, at: U.uTime.value as number, dur: sec }; }
   private u: Record<string, THREE.IUniform>; private puffs: THREE.WebGLRenderTarget | null = null; private billows: THREE.WebGLRenderTarget | null = null; private baked = false; private built = '';
   private sea: THREE.Mesh; private heads: THREE.Mesh; private light = { x: 0, y: -12, z: 0, r: 46, c: new THREE.Color(0.35, 0.95, 1.0), k: 0.9 };
   constructor() {
@@ -149,6 +150,7 @@ export class Backdrop {
   rebake(): void { this.baked = false; }
   sync(r: THREE.WebGLRenderer, a: AirState): void {
     if (!this.baked) { this.baked = true; this.puffs?.dispose(); this.billows?.dispose(); this.puffs = bakePuffs(r); this.billows = bakeBillows(r, TILE); PAINTED_SKY_UNIFORMS.tPuff.value = this.puffs.texture; PAINTED_SKY_UNIFORMS.tBillow.value = this.billows.texture; }
+    if (this.fall) { const f = this.fall, k = 1 - ((U.uTime.value as number) - f.at) / f.dur; this.rise = k > 0 && k <= 1 ? f.from * k * k * (3 - 2 * k) : 0; if (this.rise === 0) this.fall = null; }
     this.build(); syncPainted(a); const u = this.u, g = this.light; u.uSea.value = this.level + this.rise; u.uDrift.value = (U.uTime.value as number) * 0.42; (u.uGlow.value as THREE.Vector4).set(g.x, g.y, g.z, g.r); (u.uGlowCol.value as THREE.Color).copy(g.c).multiplyScalar(g.k * a.night);
   }
   dispose(): void { this.puffs?.dispose(); this.billows?.dispose(); for (const c of this.group.children) { const m = c as THREE.Mesh; m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }

@@ -15,7 +15,7 @@ export interface GateLook {
   /** which side the sign stands on, seen from outside: 1 right, −1 left, 0 none */ sign: 1 | 0 | -1; /** move the sign, units: to the right, up, outward */ signAt?: V3;
   /** roads: how much wider and taller than the opening the mass is, units */ bulk?: [number, number];
   /** air gates: false = hangs on something the level has built (a gable, a branch), no post; 'roof' = sits on a roof as a dormer (loft): body and gable, no post */ stand: boolean | 'roof';
-  /** the dark behind the mouth, where it must stay lower than a thin wall in front of it */ tube?: { z1?: number; taper?: number; bend?: [number, number] };
+  /** the dark behind the mouth, where it must stay lower than a thin wall in front of it */ tube?: Partial<DarkTube>;
   /** a lantern that burns at night */ lamp: boolean;
   seed: number;
 }

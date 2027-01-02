@@ -461,7 +461,7 @@ World += {
 
 | field | from | read by |
 |---|---|---|
-| `signal: { x; z; t; rate: 1.25 } \| null` | Tinn, On My Mark. The only pace a Warden gives | `pick.ts`, rate in `core.ts` |
+| `signal: { x; z; r; t; rate; far } \| null` | Tinn, On My Mark. The only pace a Warden gives | `pick.ts`, rate in `core.ts` |
 | `hard: { k; t }` | Light over the Land, Beacon, Defiance, `lasthope`. A new one counts only if its `k` is larger or the old one is over | `Bench.D` = … × (1 + k) |
 | `temper: { n; t; mul; form; by } \| null` | Tora. A new one replaces the old one | `w.blow` |
 | `line: { t; far }` | Naal, Lifeline: ignores armour, range × (1 + far), no jam | `core.ts` range, `ap` |

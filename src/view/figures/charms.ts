@@ -63,7 +63,7 @@ export class CharmRack {
   /** where its star is, in the world: for the card that turns to light and goes there */
   where(id: string, f: HeroFigure, out: THREE.Vector3): THREE.Vector3 { const s = this.stars.find((q) => q.id === id); return f.pivot.localToWorld(s?.live ? out.copy(s.p) : out.set(0, f.d.hipY, 0)); }
   update(f: HeroFigure, dt: number): void {
-    const n = this.stars.length; if (!n) { if (this.mesh) this.mesh.visible = false; this.lamp = 0; return; } const m = this.mesh ?? this.make(f); m.visible = true; if (m.parent !== f.pivot) f.pivot.add(m);
+    const n = this.stars.length; if (!n) { (this.mesh ?? this.make(f)).visible = false; this.lamp = 0; return; /* there from the start, hidden: so its program is made behind the loading page and not at the first blessing */ } const m = this.mesh ?? this.make(f); m.visible = true; if (m.parent !== f.pivot) f.pivot.add(m);
     const hip = f.rig.pos[f.bi.hips], tele = f.frame.teleport, ring = this.stars.filter((s) => !s.b.free && !s.going), R = Math.max(0.44, f.d.hipW * 2 + 0.34); this.turn = (this.turn + dt * (0.50 + 0.5 * f.mv)) % TAU; let lamp = 0;
     this.stars.forEach((s, i) => {
       s.g = damp(s.g, s.going ? 0 : 1, s.going ? 12 : 5, dt); s.hit += dt; const big = s.b.gold ? 1.5 : 1, fl = Math.exp(-s.hit * 7) * (1 - Math.exp(-s.hit * 90)) * 1.25;

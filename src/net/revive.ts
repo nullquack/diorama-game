@@ -2,6 +2,7 @@
  * A run can outlive the machine it was played on. While the pests are away the host keeps a picture of the world; when its page goes away, by mistake or for good,
  * that picture becomes a new Sim, on the same machine or on a friend's, at the beginning of the wave. Pests, arrows and coins on the ground are not part of it.
  */
+import { clamp } from '@/core/math';
 import type { LevelDef } from '@/levels/types';
 import { startCd } from '@/sim/cast';
 import { reteam } from '@/sim/draft';
@@ -37,6 +38,8 @@ function take<T extends object>(to: T, from: Partial<T> | undefined, but: readon
 const MOMENT = ['id', 'playerId', 'name', 'color', 'hero', 'state', 'flags', 'targetId', 'dashT', 'dashV', 'again', 'againT', 'againX', 'againZ', 'petX', 'petZ', 'petDir', 'petS', 'dashN', 'over', 'hold'] as const;
 /** What belongs to the player and not to the figure (Sim.reseat): in the seat it is right, in the picture it may still be that of somebody who has left. */
 const BROUGHT = ['hand', 'craft', 'buy', 'since', 'woke'] as const;
+/** What these have saved up (TowerX.store: lights, charges, runes, waves, where the moons are) travels as Tower.ramp. The others show something else with it. */
+const KEEPS: ReadonlySet<string> = new Set(['souls', 'portal', 'runes', 'moneybox', 'orrery']);
 export function revive(c: Checkpoint, def: LevelDef): Sim {
   const a = c.state, sim = new Sim(structuredClone(c.setup), def), s = sim.state, w = sim.w;
   take(s, a, ['levelId', 'mode', 'difficulty', 'seed', 'mutators', 'phase', 'heroes', 'towers', 'enemies', 'projectiles', 'pickups', 'soldiers', 'zones', 'mechs', 'plots', 'ready', 'nextWave', 'gates', 'draft', 'prices', 'speed', 'unlocked']);
@@ -51,7 +54,7 @@ export function revive(c: Checkpoint, def: LevelDef): Sim {
   reteam(w); let top = 1;
   for (const was of a.towers) {
     if (!def.plots[was?.plot] || sim.towerAt(was.plot) || !s.unlocked.includes(was.type)) continue; const x = makeTower(w, was.plot, was.type, was.invested, was.by ?? -1, was.craft ?? 0, was.level), t = x.t; t.branch = was.branch; t.mode = was.mode ?? 0; t.lent = was.lent ?? 0; refresh(w, x, true);
-    t.aim = was.aim; t.builtT = was.builtT; t.kills = was.kills; t.damage = was.damage; t.id = was.id; t.act = was.act ?? 0; resumeAct(x); top = Math.max(top, was.id);
+    t.aim = was.aim; t.builtT = was.builtT; t.kills = was.kills; t.damage = was.damage; t.id = was.id; t.act = was.act ?? 0; resumeAct(x); if (KEEPS.has(t.type)) t.ramp = x.store = clamp(Number(was.ramp) || 0, 0, 256); top = Math.max(top, was.id);
   }
   w.nextId = Math.max(w.nextId, top + 1); sim.recall(a, c.more); return sim;
 }

@@ -133,7 +133,7 @@ export function createHeroes(ctx: ViewCtx): ViewSystem {
         case 'burst': { if (e.kind !== 'shards' && e.kind !== 'seam') break; const a = actors.get(e.by); if (a?.hero !== 'saga') break; if (a.fig.broken) a.play('mend'); else a.answer(e.dir); break; }
         case 'charmfx': actors.get(e.by)?.rack.flare(e.id); if (e.id === 'answer') CAUGHT.push({ by: e.by, x: e.x, z: e.z }); if (CAUGHT.length > 12) CAUGHT.shift(); break;
         case 'build': case 'upgrade': actors.get(e.by)?.play('build'); break;
-        case 'charm': actors.get(e.by)?.cheer(0.15); break;
+        case 'charm': { const a = actors.get(e.by), h = c.state.heroes.find((q) => q.id === e.by); if (!a) break; a.cheer(0.15); if (h) a.rack.set(h.charms ?? []); a.rack.flare(e.id); break; } // the new star lights up when it takes its place
         case 'waveclear': actors.forEach((a) => a.cheer(0.15 + a.slot * 0.13)); break;
         case 'lampup': case 'free': actors.get(e.by)?.cheer(0.1); break;
         case 'lamp': if (e.dmg > 0) actors.forEach((a) => { const o = a.fig.object.position, L = c.def.lamp; a.startle(Math.atan2(L.x - o.x, L.z - o.z), c.now); }); break;

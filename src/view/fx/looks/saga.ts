@@ -60,7 +60,7 @@ export const look: Look = {
     /** whole again, or Mirror Steel: the answer in every direction */
     shards(c, e, v, loud) {
       const m = mem(c), i = e.by & 3; if (c.now - m.broke[i] < 0.5) { mended(c, e.x, e.z, e.r, loud); quake(v, 0.5 * loud, e.x, e.z); return; }
-      const { x, z, r } = e, y = c.y(x, z); c.arcs.add(ARC.ROUND, -1, x, y + 1, z, e.dir, r, Math.PI * 1.02, 1, 0.44, col(GOLD), col(GLAZE), 0.5 + 0.5 * loud); c.decals.add(D.BURST, x, z, r * 1.1, col(LIGHT), 0.42, { p: 1 }); c.decals.add(D.RING, x, z, r, col(GOLD), 0.5, { p: 1 }); c.sprites.emit(EDGE, x, y + 1, z, 0, 1, 0, 2.6); c.sprites.emit(P.rays, x, y + 1, z, 0, 0, 0, 2.6, col(LIGHT));
+      const { x, z, r } = e, y = c.y(x, z); c.arcs.add(ARC.ROUND, -1, x, y + 1, z, e.dir, r, Math.PI * 1.02, 1, 0.44, col(GOLD), col(STEEL), 0.5 + 0.5 * loud); c.decals.add(D.BURST, x, z, r * 1.1, col(LIGHT), 0.42, { p: 1 }); c.decals.add(D.RING, x, z, r, col(GOLD), 0.5, { p: 1 }); c.sprites.emit(EDGE, x, y + 1, z, 0, 1, 0, 2.6); c.sprites.emit(P.rays, x, y + 1, z, 0, 0, 0, 2.6, col(LIGHT));
       for (let k = 0; k < 12; k++) { const a = k / 12 * 6.2832 + e.dir, v0 = 12; if (loud < 0.9 && k % 2) continue; c.streak(x + Math.sin(a) * 1.2, y + 0.9, z + Math.cos(a) * 1.2, x + Math.sin(a) * r, y + 0.9, z + Math.cos(a) * r, 0.11, col(k % 3 ? LIGHT : STEEL), 0.26); if (k % 2 === 0) c.debris.spawn(SHARD, x, y + 1, z, Math.sin(a) * v0, 2, Math.cos(a) * v0, col(STEEL), col(GOLD), 0.8); } c.wheel(P.skirt, 9 * loud, x, z, 1, 0.15, 5, 0.5, 0, 1.2, c.dust); c.flash(x, y + 1.5, z, '#ffd880', 18 * loud, r + 5, 0.3); quake(v, 0.34 * loud, x, z);
     },
     /** something leaves the ground. Under hers there is gold; anybody else's is dust */

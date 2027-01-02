@@ -42,7 +42,7 @@ function lay(c: Core, v: ViewCtx, T: Totem, ax: number, ay: number, az: number, 
 }
 /** Not what it was any more. */
 function toad(c: Core, x: number, z: number, r: number): void {
-  const y = c.y(x, z), k = room(c, 0.6), s = 0.75 + r; c.puff(PUFF, 5 * k, x, y + 0.45, z, 3.4 * s, 2, 0.2, s); c.puff(PLUMP, 2 * k, x, y + 0.5, z, 2.6 * s, 2.4, 0.2, s); c.sprites.emit(STAR, x, y + 0.5, z, 0, 0, 0, 2.4 * s * (0.6 + 0.4 * k)); c.sprites.emit(P.rays, x, y + 0.5, z, 0, 0, 0, 1.3 * s, col(PALE)); c.decals.add(D.RIPPLE, x, z, 1.25 * s, col(LEAFLIGHT), 0.5, { p: 1 }); c.puff(BUBBLE, 3, x, y + 0.3, z, 1.5, 2.4, 0.2, 1.2);
+  const y = c.y(x, z), k = room(c, 0.6), s = (0.75 + r) * (0.55 + 0.45 * k); c.puff(PUFF, 5 * k * k, x, y + 0.45, z, 3.4 * s, 2, 0.2, s); c.puff(PLUMP, 2 * k * k, x, y + 0.5, z, 2.6 * s, 2.4, 0.2, s); c.sprites.emit(STAR, x, y + 0.5, z, 0, 0, 0, 2.4 * s * (0.6 + 0.4 * k)); c.sprites.emit(P.rays, x, y + 0.5, z, 0, 0, 0, 1.3 * s, col(PALE)); c.decals.add(D.RIPPLE, x, z, 1.25 * s, col(LEAFLIGHT), 0.5, { p: 1 }); c.puff(BUBBLE, 3, x, y + 0.3, z, 1.5, 2.4, 0.2, 1.2);
 }
 /** a toad has burst, and everybody round it knows */
 function splat(c: Core, x: number, z: number, r: number): void { const y = c.y(x, z); c.decals.add(D.BLOTCH, x, z, r, col(BILE), 1.4, { color2: col(PALE) }); c.decals.add(D.RING, x, z, r, col(LEAFLIGHT), 0.3, { p: 1 }); c.puff(PUFF, 4, x, y + 0.4, z, 4.5, 2.5, 0.2, 1.1); c.puff({ ...P.drop, size: [0.1, 0.2] as const }, 9, x, y + 0.5, z, 4.5, 5, 0.1, 1, col(LEAFLIGHT), col(PALE)); }

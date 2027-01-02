@@ -37,7 +37,7 @@ export function updateSoldiers(w: World): void {
     if (d > 0.15) s.dir = wrapAngle(lerpAngle(s.dir, Math.atan2(dx, dz), 0.25));
     if (m && d < stop + 0.35) { const dmg = x.dmg * drill(w, x).dmg;
       if (holdable(m, s, t)) m.held = s;
-      if (x.cd <= 0) { x.cd = x.period; s.shotT = t; if (x.cleave > 0) w.blast(m.e.x, m.e.z, x.cleave, dmg, 'melee', x.by, { ap: x.ap, ground: true, flat: true }); else w.damage(m, dmg, 'melee', x.by, x.ap); }
+      if (x.cd <= 0) { const o = m, T = x.src && 't' in x.src ? x.src : null, ap = T?.line && T.line.t > t ? 99 : x.ap, hit = (k: number): void => { if (x.cleave > 0) w.blast(o.e.x, o.e.z, x.cleave, dmg * k, 'melee', x.by, { ap, ground: true, flat: true }); else w.damage(o, dmg * k, 'melee', x.by, ap); }; x.cd = x.period; s.shotT = t; if (T) w.blow(T, hit); else hit(1); }   // a swing of somebody a tower has sent out is a blow of that tower
     } else if (m && m.held === s) m.held = null;
   }
   w.deal = was; for (const x of w.soldiers) if (x.s.hp > 0 && !x.run) for (const y of w.soldiers) { if (y === x || y.s.hp <= 0 || y.run) continue; const dx = x.s.x - y.s.x, dz = x.s.z - y.s.z, d2 = dx * dx + dz * dz; if (d2 < 0.55 && d2 > 1e-6) { const d = Math.sqrt(d2), k = (0.74 - d) * 0.2; x.s.x += (dx / d) * k; x.s.z += (dz / d) * k; } }

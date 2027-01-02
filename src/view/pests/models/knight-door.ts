@@ -4,26 +4,26 @@
  * In front there is nothing to hit. From behind: bare back, straps, and the key he also took. Whatever takes his mind off the door (stun, sleep, frost, confusion, a flash in the eyes) makes it sink and tip aside, and there is his head.
  */
 import { clamp01, lerp } from '@/core/math';
-import { blow, ease, flinch } from '../anim';
+import { blow, ease, flinch, pulse } from '../anim';
 import { B, feet, folk, legs, stride, tunic } from '../folk';
 import { crystal, fade, SKIN, SKY } from '../kit';
 import type { Rig } from '../rig';
 import { DETAIL, far, hex, PAT, prof, Sculpt, ss, type Skin, type V3 } from '../sculpt';
 import type { PestModel, PestView } from '../types';
-import { armOf, GFREE, GOB, gobArms, gobEars, gobHead, plank, reach, royal, sash, type GobHead } from './goblins';
+import { armOf, crowned, GFREE, GOB, gobArms, gobEars, gobHead, plank, reach, royal, sash, WOUND, type GobHead } from './goblins';
 import { crown } from './parts';
 
 /** 1 = the door is between him and the world, 0 = it is not. The same signs the rules go by; when the view passes on EF.GUARD itself as `guard`, that decides. */
 export const guardUp = (v: PestView & { guard?: number }): number => v.guard ?? 1 - clamp01(1.4 * Math.max(v.stun, v.sleep, v.frozen, v.confuse, v.dazzle));
 export function knight(): PestModel {
-  const DOOR = B.TOOL, RING = GFREE, KEY = GFREE + 1, BONES = GFREE + 2, s = new Sculpt(), { green, red, wine, cream, moss } = GOB;
+  const DOOR = B.TOOL, RING = GFREE, KEY = GFREE + 1, STAR = GFREE + 2, BONES = GFREE + 4, s = new Sculpt(), { green, red, wine, cream, moss } = GOB;
   const F = folk({ hip: [0.115, 0.300, 0], knee: [0.155, 0.185, 0.045], ankle: [0.150, 0.064, -0.01], shoulder: [0.205, 0.540, 0], elbow: [0.330, 0.430, 0.02], hand: [0.340, 0.330, 0.14], neck: [0, 0.575, 0.03] }), L = armOf(F, 1), R = armOf(F, -1);
   const H: GobHead = { at: [0, 0.775, 0.020], k: [1.02, 1, 0.96], ear: [1.0, -0.6], nose: [0.55, 0.8], eye: [1, 0.85] }; gobHead(s, H);
   // a pot-bellied strong one: leather harness, red loincloth, a red band round the brow
   sash(s, [0, 0.868, 0.020], 0.219, 0.184, 0.030, { col: red, gloss: -1 }, B.HEAD, 11); s.loft({ path: [[0, 0.225, 0], [0, 0.330, 0.014], [0, 0.460, 0.006], [0, 0.600, 0.01]], up: [0, 0, 1], sec: (t) => { const q = prof([[0, 0.130], [0.35, 0.190], [0.72, 0.186], [1, 0.085]])(t); return [q, q * 0.86]; }, n: 10, m: 5, ts: 'lin' }, { col: fade(green, GOB.lime, 0.28, 0.60), bone: (p) => [B.HIPS, B.CHEST, ss(0.34, 0.46, p.y)] });
   tunic(s, { rings: [[0.150, 0.215, 0.180, 0], [0.245, 0.200, 0.172, 0.004], [0.345, 0.186, 0.160, 0.008]], teeth: 7, cut: 0.075, skin: { col: fade(wine, red, 0.15, 0.34), col2: GOB.seam, pat: PAT.cloth, a2: 0.10, gloss: -1, uv: (p) => [p.u * 18, p.v] }, bone: B.HIPS }); sash(s, [0, 0.355, 0.010], 0.194, 0.168, 0.030, { col: SKY.leatherDeep }, B.HIPS, 11);
   for (const q of [1, -1]) s.film((u, p) => { const a = lerp(-1.25, 1.25, u), y = lerp(0.370, 0.600, (Math.sin(a) + 1) / 2), x = q * (0.155 * Math.cos(a * 0.9) * 0.55 + 0.045) + (p - 0.5) * 0.050, k = lerp(0.166, 0.120, clamp01((y - 0.45) / 0.15)); return [x, y, -Math.sqrt(Math.max(0.002, k * k - x * x * 0.55)) - 0.016]; }, 5, 1, { col: SKY.leather, bone: (p) => [B.CHEST, B.HIPS, ss(0.46, 0.36, p.y)] }, q > 0); // straps over the back
-  legs(s, F, { r: [0.080, 0.066, 0.054], skin: { col: fade(moss, green, 0.05, 0.25) }, n: 6 }); feet(s, F, { len: 0.170, w: 0.082, h: 0.110, skin: { col: green }, nail: { col: cream }, toes: DETAIL.q > 1.3 ? 3 : 2 }); gobArms(s, F, { r: [0.068, 0.060, 0.058], skin: { col: green }, fore: { col: cream, col2: GOB.wrap, pat: PAT.stripe, a2: 0.28, uv: (p) => [0, p.v * 4 + p.u] }, hand: { col: green }, size: 0.088, n: 5 });
+  legs(s, F, { r: [0.080, 0.066, 0.054], skin: { col: fade(moss, green, 0.05, 0.25) }, n: 6 }); feet(s, F, { len: 0.170, w: 0.082, h: 0.110, skin: { col: green }, nail: { col: cream }, toes: DETAIL.q > 1.3 ? 3 : 2 }); gobArms(s, F, { r: [0.068, 0.060, 0.058], skin: { col: green }, fore: WOUND, hand: { col: green }, size: 0.088, n: 5 });
 
   // ---------------- the door: five planks under an arch
   const W = 0.475, Y0 = 0.110, YS = 0.800, Z = 0.440, D = 0.052, arch = (x: number): number => YS + 0.440 * Math.sqrt(Math.max(0, 1 - (x / W) ** 2)) ** 1.15; const N = 5, oak = [hex('#c9753f'), hex('#ae5f36'), hex('#d48449'), hex('#b8673a'), hex('#c46f3e')], iron = hex('#6a78ae'), ironDeep = hex('#3a4478'), light = hex('#a9b8e2');
@@ -47,27 +47,28 @@ export function knight(): PestModel {
   // the knocker is the nose
   s.ball([0, 0.640, hz + 0.026], [0.050, 0.046, 0.036], { col: SKY.gold, bone: DOOR }, 6, 3); s.ring([0, 0.560, hz + 0.040], 0.078, 0.019, { col: SKY.gold, gloss: 0.8, bone: RING }, 9, 3);
   // what lights his way: a star, hammered in at the top like a coat of arms
-  crystal(s, [0, 1.180, Z - 0.005], [0, 1, 0.06], 0.360, 0.105, SKIN.star(1), DOOR, { flat: 0.66, cut: 0.46, sides: 6 }); for (const d of [1, -1]) crystal(s, [0.060 * d, 1.185, Z], [0.9 * d, 0.75, 0.1], 0.170, 0.050, SKIN.star(0.9), DOOR); sash(s, [0, 1.215, Z - 0.002], 0.096, 0.066, 0.036, { col: iron }, DOOR, 8);
+  crystal(s, [0, 1.180, Z - 0.005], [0, 1, 0.06], 0.360, 0.105, SKIN.star(1), STAR, { flat: 0.66, cut: 0.46, sides: 6 }); for (const d of [1, -1]) crystal(s, [0.060 * d, 1.185, Z], [0.9 * d, 0.75, 0.1], 0.170, 0.050, SKIN.star(0.9), STAR);
+  crystal(s, [0, 1.180, Z - 0.005], [0, 1, 0.06], 0.230, 0.105, SKIN.rose(1), STAR + 1, { flat: 0.66, cut: 0.55, sides: 6 }); // short and rose under the crown sash(s, [0, 1.215, Z - 0.002], 0.096, 0.066, 0.036, { col: iron }, DOOR, 8);
   // one hinge is still on, with a bit of the wall
   s.loft({ path: [[-W - 0.02, 0.300, Z], [-W - 0.110, 0.300, Z - 0.01]], up: [0, 1, 0], sec: () => [0.040, 0.018], n: -4, m: -1, ts: 'lin' }, { col: ironDeep, bone: DOOR }); s.ball([-W - 0.135, 0.305, Z - 0.005], [0.066, 0.080, 0.062], { col: hex('#c9bfd8'), bone: DOOR }, 5, 3);
   // the handle bar he holds it by
   s.tube([[-0.30, 0.560, Z - 0.030], [-0.27, 0.560, Z - 0.085], [0.27, 0.560, Z - 0.085], [0.30, 0.560, Z - 0.030]], 0.022, { col: SKY.woodDeep, bone: DOOR }, 4, 5);
   // and the key
-  { const K: V3 = [0.060, 0.420, -0.212], g: Skin = { col: SKY.gold, col2: SKY.goldDeep, gloss: 0.7, bone: KEY }; s.ring([K[0], K[1] + 0.075, K[2]], 0.068, 0.020, g, 8, 3); s.loft({ path: [[K[0], K[1] + 0.010, K[2]], [K[0], K[1] - 0.225, K[2]]], up: [0, 0, 1], sec: () => [0.019, 0.019], n: -5, m: -1, ts: 'lin' }, g); for (const y of [-0.135, -0.195]) s.loft({ path: [[K[0], K[1] + y, K[2]], [K[0] - 0.085, K[1] + y, K[2]]], up: [0, 1, 0], sec: () => [0.020, 0.013], n: -4, m: -1, ts: 'lin' }, g); }
+  { const K: V3 = [0.060, 0.420, -0.212], g: Skin = { col: SKY.gold, col2: SKY.goldDeep, gloss: 0.7, bone: KEY }; s.ring([K[0], K[1] + 0.060, K[2]], 0.054, 0.017, g, 8, 3); s.loft({ path: [[K[0], K[1] + 0.008, K[2]], [K[0], K[1] - 0.180, K[2]]], up: [0, 0, 1], sec: () => [0.016, 0.016], n: -5, m: -1, ts: 'lin' }, g); for (const y of [-0.108, -0.156]) s.loft({ path: [[K[0], K[1] + y, K[2]], [K[0] - 0.068, K[1] + y, K[2]]], up: [0, 1, 0], sec: () => [0.016, 0.011], n: -4, m: -1, ts: 'lin' }, g); }
   // the crowned one took the gate: a row of irons on top
-  for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 0.235, y = arch(x) + 0.010; s.loft({ path: [[x, y, Z], [x, y + 0.075, Z], [x, y + 0.230, Z]], up: [0, 0, 1], sec: (t) => { const q = prof([[0, 0.026], [0.33, 0.048], [1, 0.002]])(t); return [q, q * 0.6]; }, n: -4, m: -2, ts: 'lin' }, { ...royal(light, SKY.gold), uv: (p) => [0, p.v], bone: DOOR }); }
-  crown(s, [0, 1.055, 0.02], 0.160, B.HEAD); s.paint(0.02, 0.46, 0.62);
+  for (let i = 0; i < 4; i++) { const x = [-0.385, -0.225, 0.225, 0.385][i], y = arch(x) + 0.010; s.loft({ path: [[x, y, Z], [x, y + 0.075, Z], [x, y + 0.230, Z]], up: [0, 0, 1], sec: (t) => { const q = prof([[0, 0.026], [0.33, 0.048], [1, 0.002]])(t); return [q, q * 0.6]; }, n: -4, m: -2, ts: 'lin' }, { ...royal(light, SKY.gold), uv: (p) => [0, p.v], bone: DOOR }); }
+  crown(s, [0, 1.410, Z], 0.165, DOOR, 0); s.paint(0.02, 0.46, 0.62);
   return {
     type: 'knight', bones: BONES, body: s.build(), top: 1.30, head: [B.HEAD, 0, 1.0, 0.02], foot: [0.48, 0.52], dieDur: 0.24, dust: '#b5673a', dust2: '#a9b8e2', half: 0.55,
     pose(r: Rig, v: PestView) {
       const g = guardUp(v), down = 1 - g, was = v.attack; v.attack *= 0.35; const c = stride(r, v, F, { stride: 0.70, duty: 0.58, lean: 0.16 * g, hunch: 0.10 * g - 0.04, bob: 0.032, lift: 0.095, kick: 0.5, swing: 0.2, bend: 1, twist: 0.10, sway: 0.08, wide: 1.1 }), w = c * 6.28318, t = v.clock, sd = v.seed * 9; v.attack = was;
       const s1 = blow(v) * v.attack, back = Math.max(0, -s1), hit = Math.max(0, s1), f = Math.max(0, flinch(v)), d = v.death >= 0 ? clamp01(v.death / 0.24) : 0; gobEars(r, v, w, s1 + 0.5 * f, H);
       // carried a hand above the ground, a beat behind his steps; driven forward when he rams
-      const jolt = f * g, tip = 0.44 * down, side = v.seed > 0.5 ? 1 : -1;
-      r.joint(DOOR, B.GROUND, 0, 0.16, Z, -0.055 * v.run * g - 0.24 * back + 0.30 * hit + 0.34 * down - 0.10 * jolt + 1.30 * ease(d), (0.10 * Math.sin(w) * v.run + 0.03 * Math.sin(t * 1.3 + sd)) * g + 0.16 * side * down, 0.055 * Math.sin(w - 0.6) * v.run + side * tip + 0.05 * Math.sin(t * 6) * v.stun + 0.10 * d * v.deathDir, 0.10 * side * down, 0.030 * Math.abs(Math.sin(w - 0.4)) * v.run * g + 0.030 * back + 0.060 * down - 0.05 * d, -0.060 * jolt - 0.070 * back + 0.270 * hit + 0.03 * down);
+      const jolt = Math.max(f, v.knock >= 0 && v.knock < 0.3 ? pulse(v.knock / 0.3) : 0) * g, tip = 0.44 * down, side = v.seed > 0.5 ? 1 : -1;
+      r.joint(DOOR, B.GROUND, 0, 0.16, Z, -0.055 * v.run * g - 0.24 * back + 0.30 * hit + 0.34 * down - 0.10 * jolt + 1.30 * ease(d), (0.10 * Math.sin(w) * v.run + 0.03 * Math.sin(t * 1.3 + sd)) * g + 0.16 * side * down, 0.055 * Math.sin(w - 0.6) * v.run + side * tip + 0.05 * Math.sin(t * 6) * v.stun + 0.10 * d * v.deathDir, 0.10 * side * down, 0.030 * Math.abs(Math.sin(w - 0.4)) * v.run * g + 0.030 * back + 0.060 * down - 0.05 * d, -0.140 * jolt - 0.070 * back + 0.270 * hit + 0.03 * down);
       const knock = (v.hurt > 0 ? Math.abs(Math.sin(v.hurt * 9)) * v.hurt : 0) * 0.9 * g; r.joint(RING, DOOR, 0, 0.632, hz + 0.040, -0.14 * Math.abs(Math.sin(w * 2 - 0.5)) * v.run - knock - 0.7 * back - 0.25 * hit, 0, 0.16 * Math.sin(w - 0.8) * v.run - side * tip);
       r.joint(KEY, B.HIPS, 0.060, 0.500, -0.205, 0.05 * v.run + 0.12 * Math.sin(2 * w - 0.8) * v.run, 0, 0.26 * Math.sin(w - 0.7) * v.run + 0.05 * Math.sin(t * 1.9 + sd));
-      if (d) return; for (const q of [1, -1]) { if (down > 0.5 && q === -side) continue; reach(r, v, q > 0 ? L : R, DOOR, 0.225 * q, 0.590, Z - 0.175 - 0.085 * hit); } // straight arms need more room for the fingers
+      crowned(r, v, STAR, DOOR); if (d) return; for (const q of [1, -1]) { if (down > 0.5 && q === -side) continue; reach(r, v, q > 0 ? L : R, DOOR, 0.225 * q, 0.590, Z - 0.175 - 0.085 * hit); } // straight arms need more room for the fingers
     },
   };
 }

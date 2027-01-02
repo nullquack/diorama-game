@@ -22,7 +22,9 @@ import { PointerMark } from '@/ui/pointer';
 import { uiBus, type UiSound } from '@/ui/widgets';
 import { fileReady } from '@/ui/files';
 import type { Door } from '@/door/api';
+import { homeOf } from '@/door/places';
 import { applyRun, summarise, worthBanking, type RunSummary } from '@/content/progress';
+import { handOf } from '@/sim/setup';
 import type { LevelId, RunSetup, SimEvent } from '@/sim/types';
 import { AutoQuality } from './autoquality';
 import { keepAwake } from './awake';
@@ -103,7 +105,7 @@ export class Game {
   /** … and nobody has a figure to come back to either: the room can be closed without a word. */
   private solo(r: { net: unknown; session: { isHost: boolean } }): boolean { return !r.net || (r.session.isHost && this.lobby.state.players.length < 2); }
   private wait(): void { const w = this.night; if (w && this.mine(w)) { w.pause(); return; } const r = this.run; if (r && this.mine(r) && !r.over && !r.paused && !r.photo) this.pause(); }
-  static async create(engine: Engine): Promise<Game> { const g = new Game(engine); await g.ui.ready; audio.setScene('menu'); await makeReady(g.show, g.pickDisplay(null)); const door = window.__door; if (!door || door.gone) g.flow.start(); else void g.arrive(door); return g; }
+  static async create(engine: Engine): Promise<Game> { const g = new Game(engine); await g.ui.ready; audio.setScene('menu'); await makeReady(g.show, g.pickDisplay()); const door = window.__door; if (!door || door.gone) g.flow.start(); else void g.arrive(door); return g; }
   /** The page's loading screen opens on the diorama; the menu stands behind it, in the same place as the name on it, before that is taken away. */
   private async arrive(door: Door): Promise<void> { await door.open(); this.ui.root.classList.add('v-arrive'); this.flow.start(); await new Promise<void>((r) => { requestAnimationFrame(() => requestAnimationFrame(() => r())); }); door.close(); setTimeout(() => { this.ui.root.classList.remove('v-arrive'); /* or the page would only now make its entrance */ for (const e of this.ui.root.querySelectorAll('.screen')) for (const a of e.getAnimations()) a.finish(); }, 1200); }
 
@@ -112,9 +114,10 @@ export class Game {
     const s = this.ui.store.settings; audio.setVolumes({ master: s.master, music: s.music, sfx: s.sfx, ambience: s.ambience });
     vfxSettings.damageNumbers = s.damageNumbers ? 'all' : 'off'; vfxSettings.shake = this.ui.calm ? 0 : s.shake; vfxSettings.reduceFlashes = this.ui.calm; this.ui.input.mirror = s.touchSwap; this.auto.set(s.quality);
   }
-  private pickDisplay(id: LevelId | null | undefined): LevelId { return id && hasLevel(id) ? id : hasLevel(this.ui.store.data.lastLevel) ? this.ui.store.data.lastLevel : 'cove'; }
+  /** The island behind the title: the same one the loading page has flown to. */
+  private pickDisplay(): LevelId { const st = this.ui.store, id = homeOf(st.profile.levels, st.data.lastLevel) as LevelId; return hasLevel(id) ? id : 'cove'; }
   /** The diorama of the run just left is there already; otherwise its picture hangs there. Nothing is built while somebody waits for a menu. */
-  private menuScene(): void { audio.setScene('menu'); const d = this.ui.store.data, night = `swarm/${d.swarm.last.stage}.webp`; this.show.cloth = d.lastGame === 'swarm' && fileReady(night) ? night : `previews/${this.pickDisplay(null)}.webp`; }
+  private menuScene(): void { audio.setScene('menu'); const d = this.ui.store.data, night = `swarm/${d.swarm.last.stage}.webp`; this.show.cloth = d.lastGame === 'swarm' && fileReady(night) ? night : `previews/${this.pickDisplay()}.webp`; }
 
   // ---------------------------------------------------------------- starting
   private async start(req: RunRequest): Promise<void> {
@@ -165,7 +168,7 @@ export class Game {
     run.hud = this.ui.startHud({
       def, localSlots: session.localSlots, get online() { return !!run.net; }, canSpeed: session.isHost,
       send: (slot, cmd) => run.session.send(slot, cmd), project: (x, y, z) => project(cam, x, y, z), notice: (gate) => noticeAt(cam, gate), opening: () => view.cam.inIntro,
-      onPreview: (_i, p) => setPlotPreview(p), onPause: () => this.pause(), pick: (x, y) => pickGround(cam, def, x, y), aim: (a, down) => { aimer.action(a, down); },
+      onPreview: (_i, p) => setPlotPreview(p), onPause: () => this.pause(), pick: (x, y) => pickGround(cam, def, x, y), hand: () => handOf(run.req.setup, run.session.slot), aim: (a, down) => { aimer.action(a, down); },
     });
     this.engine.dof.aperture = 0.25; audio.setScene(def.id);
     const shot = view.ctx.art.beauty?.[0]; if (shot && !this.ui.calm) view.cam.startIntro(shot);
@@ -230,6 +233,7 @@ export class Game {
       state: s, def: r.def, localSlots: r.session.localSlots, online: !!r.net, isHost: r.session.isHost, date: r.req.date,
       onNext: r.net ? undefined : go, onRetry: () => { if (r.net) { this.lobby.endRun(); this.leave(() => this.flow.lobby()); } else void this.start(this.again(r.req)); },
       onCabinet: () => { if (r.net) { this.lobby.leave(); } this.leave(() => this.flow.cabinet()); },
+      onPage: r.net ? undefined : (p) => this.leave(() => { this.flow.cabinet(); if (p !== 'map' && p !== 'daily' && p !== 'weekly') this.flow.open(p); }),
       onEndless: r.net || s.phase !== 'victory' ? undefined : () => { void this.start(this.again({ ...r.req, setup: { ...r.req.setup, mode: 'endless', mutators: [] } })); },
       onLobby: r.net ? () => { if (r.session.isHost) this.lobby.endRun(); this.leave(() => this.flow.lobby()); } : undefined,
     });

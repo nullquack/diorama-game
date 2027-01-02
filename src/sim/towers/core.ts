@@ -16,6 +16,7 @@
 import { elementOf, HIGH_BONUS, muzzle, towerStats, wayOf } from '@/content/towers';
 import * as bless from '../bless';
 import { tickElements } from '../elements';
+import { catches, steel } from '../heroes';
 import { memory } from '../memory';
 import { elCode, HF, TOP_LEVEL, type JamKind, type Tower, type TowerId, type TowerLevel } from '../types';
 import { Q, TICK, type Mob, type TowerX, type World } from '../world';
@@ -70,7 +71,7 @@ export function removeTower(w: World, x: TowerX): void {
 
 // ---------- stuck and free ----------
 export function jamTower(w: World, x: TowerX, dur: number, kind: JamKind): void {
-  if (!w.towers.includes(x) || x.free > w.time || (x.line && x.line.t > w.time)) return; dur *= w.team.jam * (x.t.level >= TOP_LEVEL ? AWAKE_JAM : 1); if (dur > x.t.disabledT) { x.t.disabledT = dur; x.t.jam = kind; } w.emit({ e: 'jam', tower: x.t.id, dur, kind });
+  if (!w.towers.includes(x) || catches(w, x) || x.free > w.time || (x.line && x.line.t > w.time)) return; dur *= w.team.jam * (x.t.level >= TOP_LEVEL ? AWAKE_JAM : 1); if (dur > x.t.disabledT) { x.t.disabledT = dur; x.t.jam = kind; } w.emit({ e: 'jam', tower: x.t.id, dur, kind });
 }
 /** Works again. A hero standing next to it gets the credit. */
 export function releaseTower(w: World, x: TowerX): void { const t = x.t; if (!t.jam) return; t.jam = ''; t.disabledT = 0; let by = -1; for (const h of w.heroes) if (h.h.state === 'alive' && (h.h.x - t.x) ** 2 + (h.h.z - t.z) ** 2 < FREE_REACH ** 2) by = h.h.id; if (by >= 0) { w.heroes[by].h.freed++; w.state.stats.freed++; } w.emit({ e: 'free', tower: t.id, by }); }
@@ -123,7 +124,7 @@ export function updateTowers(w: World): void {
   for (const x of w.towers) if (x.t.disabledT <= 0) TOWER_SIM[x.t.type].aid?.(w, x);
   bless.bands(w);
   for (const x of [...w.towers]) {
-    const t = x.t, st = x.st, S = TOWER_SIM[t.type], call = called(w, x); x.rate += x.drum + x.music + (x.keyT > t0 ? x.key : 0); x.tuned = x.music > 0; x.drum = 0; x.music = 0; const R = roof(x); x.rate = Math.min(R.until > t0 ? R.at : FASTEST, x.rate) * (call ? call.rate : 1) * x.mechRate * x.dust; x.mechRate = 1; x.dust = 1; t.boost = x.rate; x.tick++; x.el = elCode(elementOf(t)); x.reach = Math.min(FURTHEST, x.reach * (x.line && x.line.t > t0 ? 1 + x.line.far : 1) * (1 + (call?.far ?? 0)));
+    const t = x.t, st = x.st, S = TOWER_SIM[t.type], call = called(w, x); x.rate += x.drum + x.music + (x.keyT > t0 ? x.key : 0); x.tuned = x.music > 0; x.drum = 0; x.music = 0; const R = roof(x); x.rate = Math.min(R.until > t0 ? R.at : FASTEST, x.rate) * (call ? call.rate : 1) * x.mechRate * x.dust; x.mechRate = 1; x.dust = 1; t.boost = x.rate; x.tick++; x.el = elCode(elementOf(t)) || steel(w, x); x.reach = Math.min(FURTHEST, x.reach * (x.line && x.line.t > t0 ? 1 + x.line.far : 1) * (1 + (call?.far ?? 0)));
     if (t.disabledT > 0) {
       let k = 1; for (const h of w.heroes) if (h.h.state === 'alive' && (h.h.x - t.x) ** 2 + (h.h.z - t.z) ** 2 < FREE_REACH ** 2) { k += 2 * h.free; h.h.flags |= HF.FREEING; } t.disabledT = Math.max(0, t.disabledT - TICK * k); if (t.disabledT === 0) releaseTower(w, x);
       // needles prick whether anything turns in them or not

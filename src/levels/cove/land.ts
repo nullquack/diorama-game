@@ -9,7 +9,7 @@ import type { Bounds, PathDef, PlotDef } from '../types';
 
 export const BOUNDS: Bounds = { type: 'rect', hx: 30, hz: 26, r: 3 };
 export const WATER_Y = 0;
-export const LAMP = { x: 21.4, y: 14.35, z: -14.6 };
+export const LAMP = { x: 21.4, y: 9.01, z: -14.6 }; // the heart of the star: ROCK_Y + HEART of view/hearth/beacon.ts
 
 /** Out of the old tunnel at the foot of the mountain, over the heather hill, round behind the harbour, along the crescent beach, up the causeway to the lighthouse door. */
 export const ROAD: P2[] = [[-28.2, -21.4], [-26.7, -17.2], [-23.4, -13.9], [-17, -15.6], [-9.5, -15.4], [-6.6, -9.6], [-11.5, -5], [-18.2, -2.8], [-19.8, 2.4], [-14.5, 5.8], [-8, 8.2], [-2.6, 10.4], [1.7, 7.2], [3.4, 1], [7.4, -5], [13.4, -8.7], [19.2, -12.2]];

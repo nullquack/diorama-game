@@ -18,7 +18,7 @@ const DARK_FRAG = /* glsl */`
   }`;
 export class Inside {
   readonly mesh: THREE.Mesh; readonly eyes: THREE.Mesh;
-  readonly u = { uTone: { value: v4() }, uDeep: { value: v4() }, uGlow: { value: v4() }, uNight: U.uNight };
+  readonly u = { uTone: { value: v4() }, uDeep: { value: v4() }, uGlow: { value: v4().map((q) => q.setW(0)) }, uNight: U.uNight };
   /** per gate: x how many are awake 0..3 (fraction = one opening its eyes), y how far they have come 0..1, z size, w shape */
   readonly look = { value: v4() }; readonly tint = { value: v4() };
   constructor(pos: number[], dat: number[], idx: number[], seats: { gate: number; at: THREE.Vector3; out: THREE.Vector3; seed: number; rank: number }[]) {

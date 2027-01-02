@@ -1,7 +1,10 @@
 /** The host's session: runs the one true Sim, feeds it everybody's inputs and streams snapshots. */
 import type { LevelDef } from '@/levels/types';
 import { Sim, type SlotCommand } from '@/sim/sim';
+import { groundOf } from '@/sim/foes';
+import type { Ground } from '@/sim/landing';
 import { stepHeroMotion } from '@/sim/move';
+import { petStep } from '@/sim/pets';
 import { TICK, type Command, type GameState, type MoveInput, type PlayerSetup, type RunSetup, type SimEvent } from '@/sim/types';
 import { BitReader, BitWriter } from './bits';
 import { buildFrame, diffState, frameToState, isCosmetic, newLives, readFrame, writeEvents, writeFrame, type Frame, type Lives, type LoggedEvent } from './codec';
@@ -16,7 +19,7 @@ const LINGER = 4000;
 
 export interface HostOptions extends BaseOptions { /** a run that is already going */ sim?: Sim; /** compare every Nth frame with its own encoding; default in dev builds */ selfCheck?: boolean }
 export class NetHostSession extends HostBase<Command, PlayerSetup> implements NetSession {
-  readonly sim: Sim; readonly online = true as const;
+  readonly sim: Sim; readonly online = true as const; private readonly ground: Ground;
   private inputs: (MoveInput | undefined)[] = []; private cmds: SlotCommand[] = []; private ev: SimEvent[] = [];
   private frames = new Map<number, Frame>(); private seq = 0; private prev: Frame | null = null; private lives: Lives = newLives(); private seen: Map<number, number>[] = TABLES.map(() => new Map());
   private log: LoggedEvent[] = []; private evNext = 0; private marks: number[] = [0, 0, 0]; private bodies = new Map<string, Uint8Array>();
@@ -24,7 +27,7 @@ export class NetHostSession extends HostBase<Command, PlayerSetup> implements Ne
 
   readonly localSlots: number[];
   constructor(setup: RunSetup, readonly def: LevelDef, slot: number, o: HostOptions = {}) {
-    super(slot, o, LINGER); this.localSlots = [slot]; this.sim = o.sim ?? new Sim(setup, def); this.track(); this.selfCheck = o.selfCheck ?? !!import.meta.env?.DEV;
+    super(slot, o, LINGER); this.localSlots = [slot]; this.ground = groundOf(def, []); this.sim = o.sim ?? new Sim(setup, def); this.track(); this.selfCheck = o.selfCheck ?? !!import.meta.env?.DEV;
   }
   get state(): GameState { return this.sim.state; }
   setInput(slot: number, i: MoveInput): void { this.inputs[slot] = i; }
@@ -33,7 +36,7 @@ export class NetHostSession extends HostBase<Command, PlayerSetup> implements Ne
   protected step(): void {
     const s = this.sim, inputs = this.inputs.slice(), cmds = this.cmds; this.cmds = []; const fix = new Map<number, { x: number; z: number }>();
     for (const i of Object.keys(inputs)) if (+i !== this.slot) delete inputs[+i];
-    const drive = { bound: isBound, walk: (slot: number, i: MoveInput): void => { const h = s.state.heroes[slot]; if (h) { if (!fix.has(slot)) fix.set(slot, { x: h.x, z: h.z }); stepHeroMotion(h, i, this.def, TICK, s.state.towers); } } };
+    const drive = { bound: isBound, flies: (slot: number): boolean => (s.state.heroes[slot]?.dashT ?? 0) > 0, walk: (slot: number, i: MoveInput): void => { const h = s.state.heroes[slot]; if (h) { if (!fix.has(slot)) fix.set(slot, { x: h.x, z: h.z }); stepHeroMotion(h, i, this.def, TICK, s.state.towers); petStep(h, i, TICK, this.ground); } } };
     for (const p of this.peers.values()) p.consume(drive, inputs, cmds);
     let ev: SimEvent[]; try { ev = s.step(inputs, cmds); } catch (e) { console.error('sim.step', e); ev = []; }
     for (const [slot, p] of fix) { const h = s.state.heroes[slot]; if (h) { h.px = p.x; h.pz = p.z; } }

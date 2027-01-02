@@ -14,7 +14,7 @@ import { elementIcon, reachIcon } from '../icons/towers';
 import { thingIcon } from '../icons-things';
 import { fileReady, fileUrl, wantFile } from '../files';
 import { heroPic } from '../pictures';
-import { button, uiBus } from '../widgets';
+import { button, uiBus, type UiSound } from '../widgets';
 import type { MenuFlow } from '../flow';
 import { HeroScreen } from './hero';
 import { Screen, headRow } from './screen';
@@ -131,14 +131,14 @@ export class ArmouryScreen extends Screen {
     return h('ol.stair', { 'aria-label': t(A.steps), class: own ? '' : 'later' }, [1, 2, 3, 4, 5].map((i) => {
       const done = i <= have, next = own && i === have + 1, cost = stepPrice(id, i), can = next && p.dust >= cost; const deny = (b: HTMLElement): void => { uiBus.sound('deny'); replay(b, 'no'); };
       const more = i === 1 && own && !done && !p.tasted.includes(id) && clearedCount(p) ? ` ${t(A.taste)}` : '', text = [...this.gives(id, i), i === 3 && done ? h('b.felled', null, t(A.felled, { n: p.felled[id] ?? 0 })) : null, more];
-      const b = h('button.mstep', { 'data-k': `m${i}`, 'data-left': id, 'aria-label': `${t(A.step, { n: i })}: ${t(A.names[i - 1])}. ${t(A.texts[i - 1], { 'cost%': '8 %' })} ${done ? t(A.learned) : `${cost} ${t(S.armoury.have, { n: '' }).trim()}`}`, on: { focus: () => this.look(i) } }, h('i.gem.num', null, done ? el(icon('check')) : String(i)), h('b.mn', null, t(A.names[i - 1])), done ? null : h('span.pricet.num', { class: can ? 'ok' : '' }, h('span', { html: thingIcon('dust') }), String(cost)), h('span.mtt', null, text));
+      const b = h('button.mstep', { 'data-k': `m${i}`, 'data-left': id, 'aria-label': `${t(A.step, { n: i })}: ${t(A.names[i - 1])}. ${t(A.texts[i - 1], { 'cost%': '8 %' })} ${done ? t(A.learned) : `${cost} ${t(S.armoury.have, { n: '' }).trim()}`}`, on: { focus: () => this.look(i) } }, h('i.gem.num', null, done ? el(icon('check')) : String(i)), h('b.stepn', null, t(A.names[i - 1])), done ? null : h('span.pricet.num', { class: can ? 'ok' : '' }, h('span', { html: thingIcon('dust') }), String(cost)), h('span.mtt', null, text));
       hold(b, { can: () => can && !this.busy, done: () => this.take(id, i), no: () => { this.look(i); if (!own) { this.note = t(A.locked); deny(b); } else if (!done) deny(b); }, short: () => { this.look(i); replay(b, 'no'); this.hint(b, t(A.hold)); } });
       return h('li', { class: `${done ? 'isdone' : next ? 'nextup' : 'later'} ${can ? 'can' : ''} ${i === this.step ? 'isopen' : ''}`, 'data-i': i }, b, i === 2 ? h('div.vways', { role: 'radiogroup', 'aria-label': t(A.names[1]) }, ([1, 2] as const).map((w) => { const W = D.ways[w - 1], on = have >= 5 || (have >= 2 && (p.ways[id] ?? 1) === w); return h('button.vway', { 'data-k': `way-${w}`, 'data-left': w === 1 ? id : 'way-1', role: 'radio', 'aria-checked': String(on), 'aria-disabled': String(have < 2 || have > 4), on: { focus: () => this.look(2), click: () => { const q = setWay(this.p, id, w); if (!q) { if (have < 2) uiBus.sound('deny'); return; } this.ui.store.setProfile(q); uiBus.sound('switch'); this.panel(); } } }, h('b', null, t(W.name)), h('small', null, numbers(filled(W.desc, W.v)))); })) : null);
     }));
   }
   /** what a step gives, in words */
   private gives(id: TowerId, i: number): Child[] { const A = S.armoury, D = TOWERS[id]; return i === 4 ? [t(A.texts[3]), ' ', h('b', null, t(D.sig))] : i === 3 ? [t(D.regalia)] : i === 1 ? [numbers(t(A.texts[0], { 'cost%': '8 %' }))] : i === 2 && !knowsTower(this.p, id) ? [`${t(D.ways[0].name)}, ${t(S.sky.or)} ${t(D.ways[1].name)}.`] : [t(A.texts[i - 1])]; }
-  private hint(b: HTMLElement, s: string): void { const c = b.querySelector('.mn'); if (!c || c.textContent === s) return; const was = c.textContent; c.textContent = s; setTimeout(() => { c.textContent = was; }, 1300); }
+  private hint(b: HTMLElement, s: string): void { const c = b.querySelector('.stepn'); if (!c || c.textContent === s) return; const was = c.textContent; c.textContent = s; setTimeout(() => { c.textContent = was; }, 1300); }
   /** another step comes to the front; the tower shows what it would be with it */
   private look(i: number): void { if (this.step === i) return; this.step = i; for (const l of this.detail.querySelectorAll<HTMLElement>('.stair li')) l.classList.toggle('isopen', Number(l.dataset.i) === i); const k = this.detail.querySelector('.peek'); if (k && this.sel !== 'embla') k.replaceChildren(h('b', null, t(S.armoury.names[i - 1])), ' ', ...(this.gives(this.sel, i) as (Node | string)[])); this.stage(); }
   private nest(): HTMLElement[] {
@@ -155,11 +155,11 @@ export class ArmouryScreen extends Screen {
   }
   private buy(id: TowerId): void {
     const p = this.p, q = buyTower(p, id); if (!q) { uiBus.sound('deny'); return; } this.ui.store.setProfile(q); this.note = q.hands.includes(id) ? t(S.armoury.toHand) : '';
-    this.pour(() => { this.fresh = reducedMotion() ? '' : id; this.step = this.firstStep(); uiBus.sound('tie'); this.refresh(); this.root.querySelector<HTMLElement>('[data-k=m1]')?.focus({ preventScroll: true }); setTimeout(() => { uiBus.sound('stamp'); dispatchEvent(new Event('v-joy')); this.fresh = ''; if (!this.alive) return; for (const e of this.root.querySelectorAll('.filling')) e.classList.remove('filling'); for (const e of this.root.querySelectorAll('.ontop,.sweep')) e.remove(); }, reducedMotion() ? 0 : 850); });
+    this.pour(() => { this.fresh = reducedMotion() ? '' : id; this.step = this.firstStep(); uiBus.sound('tie'); this.refresh(); this.root.querySelector<HTMLElement>('[data-k=m1]')?.focus({ preventScroll: true }); setTimeout(() => { uiBus.sound('learn' as UiSound); dispatchEvent(new Event('v-joy')); this.fresh = ''; if (!this.alive) return; for (const e of this.root.querySelectorAll('.filling')) e.classList.remove('filling'); for (const e of this.root.querySelectorAll('.ontop,.sweep')) e.remove(); }, reducedMotion() ? 0 : 850); });
   }
   private take(id: TowerId, i: number): void {
     const q = buyStep(this.p, id); if (!q || stepsIn(q, id) !== i) { uiBus.sound('deny'); return; } this.ui.store.setProfile(q.ways[id] || i !== 2 ? q : setWay(q, id, 1) ?? q);
-    this.pour(() => { this.step = i; uiBus.sound('stamp'); this.refresh(); dispatchEvent(new Event('v-joy')); /* the living tower answers (game/show-tower.ts) */ this.step = i; const li = this.detail.querySelector(`.stair li[data-i="${i}"]`); li?.classList.add('just'); this.detail.querySelector('.window')?.classList.add(i === 1 ? 'wakes' : 'glows'); this.root.querySelector<HTMLElement>(`[data-k=${i === 2 ? 'way-1' : `m${i}`}]`)?.focus({ preventScroll: true }); });
+    this.pour(() => { this.step = i; uiBus.sound(`master_${i}` as UiSound); this.refresh(); dispatchEvent(new Event('v-joy')); /* the living tower answers (game/show-tower.ts) */ this.step = i; const li = this.detail.querySelector(`.stair li[data-i="${i}"]`); li?.classList.add('just'); this.detail.querySelector('.window')?.classList.add(i === 1 ? 'wakes' : 'glows'); this.root.querySelector<HTMLElement>(`[data-k=${i === 2 ? 'way-1' : `m${i}`}]`)?.focus({ preventScroll: true }); });
   }
-  private hatch(): void { const q = buyHero(this.p, 'embla'); if (!q) { uiBus.sound('deny'); return; } this.ui.store.setProfile(q); this.pour(() => { for (const e of this.root.querySelectorAll('.egg')) e.classList.add('hatch'); uiBus.sound('tie'); setTimeout(() => { uiBus.sound('stamp'); if (!this.alive) return; this.refresh(); this.ui.open(new HeroScreen(this.f, 'embla')); }, reducedMotion() ? 0 : 1250); }); }
+  private hatch(): void { const q = buyHero(this.p, 'embla'); if (!q) { uiBus.sound('deny'); return; } this.ui.store.setProfile(q); this.pour(() => { for (const e of this.root.querySelectorAll('.egg')) e.classList.add('hatch'); uiBus.sound('tie'); setTimeout(() => { uiBus.sound('learn' as UiSound); if (!this.alive) return; this.refresh(); this.ui.open(new HeroScreen(this.f, 'embla')); }, reducedMotion() ? 0 : 1250); }); }
 }

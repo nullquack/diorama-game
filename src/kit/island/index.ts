@@ -24,21 +24,23 @@ import { Rng } from '@/core/rng';
 import { landOf } from '../terrain/field';
 import { Air } from './air';
 import { deep, Edge, outcrops, peaks, type Bay, type Outcrop, type Peak } from './form';
-import { bob } from './hang';
+import { blaze, bob } from './hang';
 import { CRYSTAL_HUES, Crystals, type CrystalHue } from './crystal';
 import { Paint } from './paint';
 import { ROCK_LOOKS, Rocks, type RockLook, type RockLookName } from './rock';
+import { PASSES, Passer, type PasserKind } from './passer';
 import { Spill, type Fall } from './spill';
 import { trim } from './trim';
 export { Air } from './air';
 export { Edge, type Bay, type Outcrop, type Peak } from './form';
-export { bob, hangUniforms, HANG_FRAG, HANG_VERT } from './hang';
+export { blaze, bob, hangUniforms, HANG_FRAG, HANG_VERT } from './hang';
 export { CRYSTAL_HUES, Crystals, crystalMaterial, type CrystalHue } from './crystal';
 export { GOLD_TRIM, Paint, paintMaterial } from './paint';
 export { ROCK_LOOKS, Rocks, rockMaterial, type Glow, type RockLook, type RockLookName } from './rock';
+export { PASSES, Passer, type PasserKind } from './passer';
 export { Spill, type Fall } from './spill';
 
-export interface RimFall { /** a place near the edge; the nearest point of the outline is taken */ x: number; z: number; width: number; flow?: number; speed?: number; /** where it has become mist */ bottomY?: number }
+export interface RimFall { /** a place near the edge; the nearest point of the outline is taken */ x: number; z: number; width: number; flow?: number; speed?: number; /** height of the lip, where it is not the level's water */ y?: number; /** where it has become mist */ bottomY?: number }
 export interface Islet { x: number; y: number; z: number; r: number; /** arch = a ruined gate on top, twin = two with a bridge between, bare = needles and crystal without green. Default: turf with what you ask for */ kind?: 'arch' | 'twin' | 'bare'; /** which way it is drawn long, radians */ turn?: number; /** 0..1, to float in step with another */ phase?: number; /** how deep its root hangs, default 1.9 r */ depth?: number; /** trees */ tree?: number; crystal?: boolean; lantern?: boolean; /** height of a tower */ tower?: number; roof?: string; fall?: boolean; /** how much it rises and sinks, default 0.25 */ bob?: number; /** a chain of gold to the nearest point of the edge */ chain?: boolean; /** far away: fewer stones, a Hearth that burns on it */ far?: boolean }
 export interface IslandOpts {
   look?: RockLookName | RockLook; crystal?: CrystalHue | false;
@@ -50,14 +52,15 @@ export interface IslandOpts {
   /** round bites out of the edge, only where nobody can walk. Needs `trim` */ bays?: Bay[]; /** the meshes of ground and water to cut along the bays, e.g. [land.mesh, water.group] */ trim?: THREE.Object3D[];
   /** where the edge runs out. Leave out for a set worked out from the outline */ outcrops?: Outcrop[]; /** the points of the root: first the keel, then the lesser ones */ peaks?: Peak[]; /** places on the edge under which crystal runs through the rock */ veins?: [number, number][];
   /** false = none, 'auto' = two to five where there is water at the edge */ falls?: RimFall[] | 'auto' | false;
-  /** the simulated water the falls are fed by */ water?: Water; tones?: [string, string, string];
+  /** the simulated water the falls are fed by */ water?: Water; /** light, middle, deep, foam (white if left out) */ tones?: [string, string, string, string?];
   /** islets beside it. Leave out for a set worked out from the outline */ islets?: Islet[]; /** extra ones far off, default 5 */ far?: number;
   /** put more into the same five meshes: crystals on the ground, shrines, chains, lanterns. Costs no draw call */ dress?: (kit: IslandKit) => void;
+  /** who passes by, far behind and below. Left out: as in PASSES (passer.ts), for most islands nobody: they have built their own */ passer?: PasserKind | false;
   /** y down to which the cut wall of the terrain reaches: the rock starts there */ base?: number;
 }
 /** how deep the keel of an island of this size hangs, if nobody says otherwise */
 export const rootDepth = (hx: number, hz: number): number => Math.round(Math.min(36, Math.max(12, 1.2 * Math.min(hx, hz))));
-export interface Island { group: THREE.Group; rocks: number; dispose(): void }
+export interface Island { group: THREE.Group; rocks: number; /** −1 dark … 0 as ever … 1 ablaze: crystals and halos (hang.ts). `answer` 0..1: the far Hearths blink back */ blaze(k: number, answer?: number): void; dispose(): void }
 export interface IslandKit { rocks: Rocks; paint: Paint; crystals: Crystals; spill: Spill; air: Air; rng: Rng; /** colour of the crystals' light */ glow: string }
 type V3 = [number, number, number];
 
@@ -102,7 +105,7 @@ export function composeIsland(def: LevelDef, o: IslandOpts = {}, lite = false): 
   // --- where water goes over the edge
   const falls: RimFall[] = o.falls === 'auto' || o.falls === undefined ? springs(e, R) : o.falls || [], gaps = falls.map((f) => { const r = e.near(f.x, f.z); return { f, r, s: r.s, w: f.width / 2 }; }), open = (s: number, pad = 0): boolean => gaps.some((g) => e.dist(g.s, s) < g.w + pad);
   for (const g of gaps) {
-    const y = W ?? g.r.y, F: Fall = { x: g.r.x + g.r.nx * 0.75, y, z: g.r.z + g.r.nz * 0.75, nx: g.r.nx, nz: g.r.nz, width: g.f.width, bottomY: g.f.bottomY ?? y - Math.min(D * 0.5, 8.5 + g.f.width) * R.range(0.92, 1.08), flow: g.f.flow, speed: g.f.speed, lead: 1.5, sea: !!o.water }; spill.fall(F);
+    const y = g.f.y ?? W ?? g.r.y, F: Fall = { x: g.r.x + g.r.nx * 0.75, y, z: g.r.z + g.r.nz * 0.75, nx: g.r.nx, nz: g.r.nz, width: g.f.width, bottomY: g.f.bottomY ?? y - Math.min(D * 0.5, 8.5 + g.f.width) * R.range(0.92, 1.08), flow: g.f.flow, speed: g.f.speed, lead: 1.5, sea: !!o.water }; spill.fall(F);
     // it ends in its own cloud of mist, which hangs there whatever the sea below does
     const n = Math.max(2, Math.round(1.5 + g.f.width * (lite ? 0.3 : 0.55))); for (let i = 0; i < n; i++) { const p = Spill.foot(F, R.range(0.84, 0.95)), q = (i / (n - 1) - 0.5) * g.f.width * 1.05; air.mist(p[0] - g.r.nz * q + g.r.nx * 0.6, p[1] + 0.6, p[2] + g.r.nx * q + g.r.nz * 0.6, R.range(2.4, 3.4) * (0.75 + 0.07 * g.f.width), 0.9); }
   }
@@ -120,7 +123,7 @@ export function composeIsland(def: LevelDef, o: IslandOpts = {}, lite = false): 
     for (let i = 0; i < 2; i++) { const u = w * R.range(-0.45, 0.45), [px, pz] = p(u, out + R.range(0.7, 1.9)), t = R.range(0.22, 0.48); if (open(s + u, 1.2)) continue; rocks.mass(y + 1, 9, bob(0.16, R.next())).shard({ x: px, z: pz, top: y - R.range(1.5, 5), r: t, depth: t * 2.8, sides: 5 }); } rocks.mass(2.5, D + 2.5);
     if (q.spire) for (const [u, v, k, t] of [[-0.10, 0.52, 1, 0.20], [-0.26, 0.38, 0.62, 0.19], [0.06, 0.68, 0.36, 0.22]]) { const [px, pz] = p(u * w * sg, v * out), h = q.spire * k; rocks.spire({ x: px, z: pz, foot: (rocks.top(px, pz, mark) ?? y) - 0.3, r: h * t + 0.15, h, lean: rel(n, -h * 0.14, h * 0.10 * sg), moss: grown ? 0.5 : 0.2 }); }
     // turf from the land out over the stone. It keeps inside the stone, leaves a bare rim here and there, and hangs over where it meets the air
-    const inl = (x: number, z: number): number => (x - r.x) * n[0] + (z - r.z) * n[1], stoneTop = (x: number, z: number): number | null => { const t = rocks.top(x, z, mark); return t !== null && t > y - 1.1 ? t : null; }, ground = (x: number, z: number): number => { const v = inl(x, z), t = stoneTop(x, z), g = e.land.height(x - n[0] * Math.max(0, v + 0.1), z - n[1] * Math.max(0, v + 0.1)) + 0.05; return v <= 0 ? g : lerp(g, (t ?? y) + 0.07, smooth(0, 1.3, v)); };
+    const inl = (x: number, z: number): number => (x - r.x) * n[0] + (z - r.z) * n[1], stoneTop = (x: number, z: number): number | null => { const t = rocks.top(x, z, mark); return t !== null && t > y - 1.1 && t < y + 0.35 /* higher stones stand beside it: turf on them would be a green fin */ ? t : null; }, ground = (x: number, z: number): number => { const v = inl(x, z), t = stoneTop(x, z), g = e.land.height(x - n[0] * Math.max(0, v + 0.1), z - n[1] * Math.max(0, v + 0.1)) + 0.05; return v <= 0 ? g : lerp(g, (t ?? y) + 0.07, smooth(0, 1.3, v)); };
     let G = (x: number, z: number): number => rocks.top(x, z, mark) ?? y;
     if (grown && turf) {
       const back = 1.5, a = 0.42 * w, b = (out + back) / 2, [cx, cz] = p(0.03 * w * sg, (out - back) / 2), ph = R.next() * 9;
@@ -197,10 +200,10 @@ export function composeIsland(def: LevelDef, o: IslandOpts = {}, lite = false): 
 
 export function buildIsland(engine: Engine, def: LevelDef, o: IslandOpts = {}): Island {
   const lite = engine.quality.name === 'low', { kit: { rocks, paint, crystals, spill, air }, look, hue, depth, size } = composeIsland(def, o, lite), group = new THREE.Group(); group.name = 'island'; group.userData.noContact = true; group.userData.noFit = true; if (o.bays?.length && o.trim) trim(o.trim, new Edge(def, landOf(def), o.bays));
-  const meshes = [rocks.build(look, crystals.glows, lite ? 9 : 5.5), paint.build(), ...(hue ? [crystals.build(hue)] : []), ...(spill.falls.length ? [spill.build(engine, { water: o.water, tones: o.tones })] : []), air.build()]; group.add(...meshes);
+  const meshes = [rocks.build(look, crystals.glows, lite ? 9 : 5.5), paint.build(), ...(hue ? [crystals.build(hue)] : []), ...(spill.falls.length ? [spill.build(engine, { water: o.water, tones: o.tones })] : []), air.build()]; group.add(...meshes); const who = o.passer ?? PASSES[def.id], [px, pz] = def.bounds.type === 'rect' ? [def.bounds.hx, def.bounds.hz] : [def.bounds.r, def.bounds.r], passer = who && !lite ? new Passer(who, px, pz) : null; if (passer) group.add(passer.mesh);
   // the sea of clouds lies well below the lowest point, and takes the light of the crystals at night
   const was = engine.backdrop.level; engine.backdrop.level = Math.min(was, -(depth + 18)); const out = hue ? engine.backdrop.glow(0, -depth, 0, 32 + size * 1.3, CRYSTAL_HUES[hue].glow, 1.1) : engine.backdrop.glow(0, 0, 0, 1, '#000000', 0);
-  return { group, rocks: rocks.count, dispose: () => { out(); engine.backdrop.level = was; for (const m of meshes) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } } };
+  return { group, rocks: rocks.count, blaze, dispose: () => { passer?.dispose(); out(); engine.backdrop.level = was; for (const m of meshes) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } } };
 }
 
 /** 0, 1, 2 … by these chances */

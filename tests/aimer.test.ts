@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AimerHooks, AimerWorld, AimHero, Cast } from '../src/game/aimer';
 import type { AimFoe } from '../src/sim/aim';
 import type { Ground } from '../src/sim/landing';
+import { abilityOf } from '../src/content/heroes';
+import { nightLanding, nightShape } from '../src/swarm/sim/lands';
 
 const win = new EventTarget(), pads: { index: number; id: string; connected: boolean; axes: number[]; buttons: { pressed: boolean; value: number }[] }[] = [];
 vi.stubGlobal('window', win); vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: false })); vi.stubGlobal('navigator', { language: 'en', getGamepads: () => pads }); vi.stubGlobal('innerWidth', 1280); vi.stubGlobal('innerHeight', 720);
@@ -21,7 +23,7 @@ function rig(o: { hero?: AimHero['hero']; now?: boolean; auto?: boolean } = {}) 
   const mouse = (b: 1 | 2, down: boolean): void => { const was = btn; btn = down ? btn | b : btn & ~b; ptr(down && !was ? 'pointerdown' : !down && !btn ? 'pointerup' : 'pointermove', btn); };
   const k = (code: string, down: boolean): void => { win.dispatchEvent(Object.assign(new Event(down ? 'keydown' : 'keyup', { cancelable: true }), { code, repeat: false, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false })); };
   const frame = (n = 1, dt = DT): ReturnType<InstanceType<typeof Aimer>['frame']> => { let r!: ReturnType<InstanceType<typeof Aimer>['frame']>; for (let i = 0; i < n; i++) { input.update(dt); input.move(0, 0); r = aimer.frame(dt); } return r; };
-  return { s, set, input, aimer, casts, said, below, game, mouse, k, frame, L: (d: boolean) => mouse(1, d), R: (d: boolean) => mouse(2, d), ui: aimer.ui };
+  return { s, set, world, input, aimer, casts, said, below, game, mouse, k, frame, L: (d: boolean) => mouse(1, d), R: (d: boolean) => mouse(2, d), ui: aimer.ui };
 }
 type Rig = ReturnType<typeof rig>;
 const done = (g: Rig): void => { g.aimer.dispose(); g.input.dispose(); };
@@ -42,6 +44,11 @@ describe('hold, look, let go', () => {
   it('an open second press goes off as the key goes down', () => { const g = rig({ hero: 'tora' }); g.s.hero.again = 1; g.s.hero.againT = 3; g.s.hero.againX = 0; g.s.hero.againZ = 8; g.s.foes = [foe(3, 0.2, 4)]; g.frame(); expect(g.ui.more!.again).toMatchObject({ slot: 1, inside: [3] }); g.R(true); g.input.update(DT); expect(g.casts).toEqual([{ slot: 'a', x: 0, z: 6 }]); g.frame(3); g.R(false); g.frame(3); expect([g.casts.length, g.ui.slot]).toEqual([1, 0]); done(g); });
   it('"At once" casts on the way down', () => { const g = rig({ now: true }); g.k('KeyQ', true); g.frame(); expect([g.casts.length, g.ui.more!.flash.slot]).toEqual([1, 2]); g.k('KeyQ', false); g.frame(5); expect(g.casts.length).toBe(1); done(g); });
   it('what is inside is counted: who is in the circle, and of a line the first and those by him', () => { const g = rig(); g.s.foes = [foe(1, 0, 5), foe(2, 1, 6), foe(3, 9, 0), foe(4, 0, 7, { hidden: true })]; g.k('KeyQ', true); g.frame(8); expect([g.ui.inside, g.ui.n]).toEqual([[1, 2], 2]); g.k('KeyQ', false); g.frame(); g.s.foes = [foe(1, 0, 5), foe(2, 1, 6), foe(5, 0, 9)]; g.R(true); g.frame(8); expect([g.ui.more!.gold, g.ui.inside]).toEqual([[1], [1, 2]]); done(g); });
+  it('a game with numbers of its own: what is shown is its shape and its landing, and so is the place nobody has pointed at', () => {
+    const g = rig(), W = g.world; W.shape = (k) => nightShape(abilityOf('linnea', k).id); W.land = (k, at, mark) => nightLanding(plain, g.s.hero, k as 'a' | 'r', at, mark); W.auto = () => ({ x: 3, z: 0, id: 0 }); g.s.left.r = 0; g.s.foes = [foe(1, 0, 13), foe(2, 6, 16)];
+    g.R(true); g.frame(8); const S = nightShape('rootarrow'); expect([g.ui.spec, g.ui.l!.n, g.ui.l!.len]).toEqual([S, 3, S.reach]); expect(g.ui.inside, 'further than by day').toEqual([1]); g.R(false); g.frame(); expect(g.casts.at(-1)).toMatchObject({ slot: 'a', x: 0, z: 6 });
+    g.k('KeyR', true); g.frame(8); expect([g.ui.l!.shape, g.ui.l!.r, g.ui.inside]).toEqual(['line', 7.7, [1, 2]]); g.k('KeyR', false); g.frame(); g.s.at = null; g.k('KeyR', true); g.frame(8); expect(g.ui.l!.dir).toBeCloseTo(Math.PI / 2); done(g);
+  });
 });
 describe('thinking better of it', () => {
   beforeEach(() => { pads.length = 0; });

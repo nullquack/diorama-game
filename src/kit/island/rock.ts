@@ -25,6 +25,8 @@ export const ROCK_LOOKS = {
   snow: { top: '#d8e2f2', mid: '#8f9fd0', low: '#4b549c', band: '#727eb8', moss: '#eef6ff', moss2: '#ffffff' },
   basalt: { top: '#a8909a', mid: '#6a4c68', low: '#352650', band: '#7c4448', moss: '#5e3440', moss2: '#94504a' },
   jungle: { top: '#d6c8a4', mid: '#8c9a98', low: '#465c8e', band: '#6d7f84', moss: '#33703e', moss2: '#5f963e' },
+  coral: { top: '#ffd2bc', mid: '#d88a98', low: '#5c5aa6', band: '#b86a84', moss: '#e8788a', moss2: '#ffb39a' },
+  marble: { top: '#eeeaf6', mid: '#a49cc8', low: '#4c4690', band: '#8a80b4', moss: '#b8a05a', moss2: '#ffe08a' },
 } satisfies Record<string, RockLook>;
 export type RockLookName = keyof typeof ROCK_LOOKS;
 /** something that shines on the rock round it */

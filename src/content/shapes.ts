@@ -95,7 +95,7 @@ const FORM_SHAPES: Record<string, Change> = {
   longchain: wider(1.35), reserves: (s) => ({ span: (s.span ?? 0) + 1.7 }),
   /** the ring beside it says which towers it lights */
   beacon: { shape: 'place', reach: 11, r: 7, also: { shape: 'place', reach: 11, r: 9, delay: 0, ...NOBODY } },
-  fullnet: { first: undefined, most: 4 }, overlock: (s, v) => ({ most: v.n ?? s.most }), drawstring: (s, v) => ({ most: v.n ?? s.most }),
+  fullnet: { first: undefined, most: 4 }, overlock: (s, v) => ({ most: (s.most === 9 ? v.n4 : v.n) ?? s.most }), drawstring: (s, v) => ({ most: v.n ?? s.most }),
   /** the second tower gets its ring too */ threecorners: { most: 2 }, twoontheanvil: { most: 2 },
   /** two rods, one at each end of the lane across the road */ betweentwo: { also: { shape: 'cross', reach: 9, r: 0.5, span: 6, delay: 0.3, ...BOTH } },
   aftershocks: { also: { shape: 'place', reach: 14, r: 5, delay: 0.8, ...GROUND } }, thunderhead: { also: { shape: 'place', reach: 14, r: 8, delay: 0.6, ...BOTH } },

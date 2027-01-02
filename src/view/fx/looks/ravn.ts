@@ -16,6 +16,7 @@ import { act, AT, bodyOf, brush, line, memo, moment, quake, tipOf } from '../dol
 import { P } from '../recipes';
 import { RB } from '../ribbons';
 import { lookQ, mulQ, Q, yawQ, type ShapeBuilder } from '../solids';
+import type { ViewCtx } from '../../types';
 
 const MINT = '#9ff2e0', HOT = '#f2fffb', DEEP = '#2fb39a', INK = '#0f1420', NIGHT = '#171d38', DUSK = '#3a4472', WHITE = col('#ffffff'), BLACK = col(INK), MINTC = col(MINT);
 const KNIFE = solid('rknife'), BIRD = solid('rbird'), WING = solid('rwing'), EYES = solid('reyes'), DOME = solid('rnight', true);
@@ -23,7 +24,7 @@ const FEATHER = { ...P.petal, frames: [FL.DOWN, FL.PETAL], life: [0.7, 1.2] as c
 const COS = Math.cos(KNIVES.behind);
 
 interface Fly { x: number; y: number; z: number; dx: number; dz: number; owner: number; f: number }
-const mem = memo(() => ({ knives: new Map<number, Fly>(), copies: new Map<number, { x: number; z: number; owner: number; f: number }>(), cut: new Map<number, number>(), /** he has stepped there or drawn him there himself: no second puff */ quiet: -9, frame: -1, n: 0 }));
+const mem = memo(() => ({ knives: new Map<number, Fly>(), copies: new Map<number, { x: number; z: number; owner: number; f: number }>(), cut: new Map<number, number>(), /** he has stepped there or drawn him there himself: no second puff */ quiet: -9, shot: [-9, -9, -9, -9], frame: -1, n: 0 }));
 const star = (u: number): number => { const v = Math.sin(u * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
 
 /** the inside of a low roof of night, seen from above only on its far side, so that whoever is in there stands before it. Stars on it, one of them large */
@@ -43,6 +44,11 @@ function fold(c: Core, x: number, z: number, out: boolean, loud: number, delay =
 }
 /** the way he took, if one could see it: one thin black line along the ground with light in it */
 function way(c: Core, ax: number, az: number, bx: number, bz: number, loud: number, dur = 0.26): void { const k0 = 0.55 + 0.45 * loud, f = (s: number, up: number) => (u: number): void => { AT.x = ax + (bx - ax) * u + s * Math.sin(u * 3.14); AT.z = az + (bz - az) * u + s * Math.sin(u * 3.14); AT.y = c.ground.y(AT.x, AT.z) + up; }; act(c, dur, (k) => { const hd = Math.min(1, k * 4), tl = Math.max(0, k * 1.5 - 0.5); brush(c, f(0, 0.7), 14, tl, hd, 0.34 * k0 * (1 - 0.6 * k), NIGHT, 1, null, DEEP, 0.6); line(c, f(0.05, 0.72), 14, tl, hd, 0.07 * k0, HOT, 1); line(c, f(-0.3, 0.45), 12, Math.min(0.9, tl + 0.1), hd * 0.95, 0.04, MINT, 1); }); }
+/** three slivers of ink leave his hand, spread like the fingers of it: there before the knives are, so that one sees a throw even when the prey stands next to him */
+function fan(c: Core, v: ViewCtx, h: Hero, loud: number): void {
+  const t = tipOf(c, v, h.id, 'hand'), px = h.px + (h.x - h.px) * v.alpha, pz = h.pz + (h.z - h.pz) * v.alpha, x = (t.x + px) / 2, z = (t.z + pz) / 2, y = Math.min(t.y, c.y(px, pz) + 1.2), k0 = 0.55 + 0.45 * loud, dir = h.aim; c.sprites.emit(GLINT, t.x, t.y, t.z, 0, 0, 0, 1.5 * k0);
+  act(c, 0.19, (k) => { const hd = Math.min(1, k * 4), tl = Math.max(0, k * 1.6 - 0.6); for (let q = -1; q < 2; q++) { const a = dir + q * 0.27, sx = Math.sin(a), sz = Math.cos(a), f = (u: number): void => { const d = 0.3 + u * (q ? 2.1 : 2.6); AT.x = x + sx * d; AT.z = z + sz * d; AT.y = y - 0.12 * u; }; brush(c, f, 7, tl, hd, 0.27 * k0 * (1 - 0.4 * k), NIGHT, 1, null, DEEP, 0.3 + q * 0.2); line(c, f, 7, tl, hd, 0.085 * k0, q ? MINT : HOT, 1); } });
+}
 /** two thin cuts across each other: it did not see that coming */
 function cross(c: Core, x: number, y: number, z: number, dir: number, s: number, loud: number): void { const px = Math.cos(dir), pz = -Math.sin(dir), k0 = 0.55 + 0.45 * loud; act(c, 0.17, (k) => { for (const q of [1, -1]) { const d = q > 0 ? k : k - 0.18; if (d < 0) continue; const hd = Math.min(1, d * 4.5), tl = Math.max(0, d * 1.7 - 0.7), f = (u: number): void => { const b = (u - 0.5) * 2; AT.x = x + px * b * 0.95 * s * q; AT.z = z + pz * b * 0.95 * s * q; AT.y = y + b * 0.72 * s + 0.12 * (1 - b * b); }; line(c, f, 8, tl, hd, 0.26 * s * k0, DEEP, 1); line(c, f, 8, tl, hd, 0.15 * s * k0, HOT, 1); } }); }
 
@@ -98,6 +104,8 @@ export const look: Look = {
     const h = x as Hero, m = mem(c), i = h.id & 3, L = v.localSlots.includes(h.id) ? 1 : 0.55, k0 = 0.55 + 0.45 * L, px = h.px + (h.x - h.px) * v.alpha, pz = h.pz + (h.z - h.pz) * v.alpha, y = c.y(px, pz);
     if ((h.dashT > 0 || h.flags & HF.DASHING) && c.now - m.quiet > 0.2) { c.trail(720000 + i, px, y + 0.85, pz, 0.62 * k0, col(NIGHT), 0.3, RB.BRUSH, 0, 1); c.trail(720010 + i, px, y + 1.25, pz, 0.07, MINTC, 0.34, RB.STREAK, 1, 1); c.trail(720020 + i, px, y + 0.4, pz, 0.05, MINTC, 0.26, RB.STREAK, 1, 0.9); if (Math.random() < 30 * c.dt) c.sprites.emit(SMOKE, px + rnd(-0.3, 0.3), y + rnd(0.3, 1.2), pz + rnd(-0.3, 0.3), 0, 0.5, 0, 0.9); if (Math.random() < 9 * c.dt) c.sprites.emit(FEATHER, px, y + 1.1, pz, rnd(-1, 1), 1, rnd(-1, 1), 1); }
     if (h.againT > 0 && h.again === 1) { const r = 0.7 + 0.14 * Math.sin(c.now * 6), g = c.y(h.againX, h.againZ); for (let q = 0; q < 2; q++) line(c, (u) => { const a = c.now * 2.2 + q * 3.14 + u * 2.3; AT.x = h.againX + Math.sin(a) * r; AT.z = h.againZ + Math.cos(a) * r; AT.y = g + 0.1; }, 10, 0, 1, 0.07, MINT, L); } // the door back is open
+
+    if (h.shotT !== m.shot[i]) { if (h.state === 'alive' && c.now - h.shotT < 0.3) fan(c, v, h, L); m.shot[i] = h.shotT; }
 
     if (m.frame === c.now) return; m.frame = c.now; m.n++;
     for (const [id, q] of m.knives) if (q.f < m.n - 1) { // in, or in the grass

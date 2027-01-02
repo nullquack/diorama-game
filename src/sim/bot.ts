@@ -19,6 +19,7 @@ export interface BotSkill {
   /** calls waves early when things look fine */ early: boolean;
   /** uses mechanisms */ mech: boolean;
   /** builds one tower next to where it stands, and that is all it ever does */ idle?: boolean;
+  /** how it aims: 0 lets the weapon choose, 2 picks out, 3 glances (bot/fight.ts has what holds without it) */ aim?: 0 | 2 | 3; /** error of the aim, radians */ err?: number; /** error of the spot, u */ spot?: number;
 }
 export const COMPETENT: BotSkill = { react: 0.2, build: 1, dodge: 0.9, cast: 0.5, early: true, mech: true };
 export const MEDIOCRE: BotSkill = { react: 0.6, build: 0.45, dodge: 0.35, cast: 0.07, early: false, mech: false };

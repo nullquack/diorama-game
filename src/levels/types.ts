@@ -35,7 +35,7 @@ export interface Roster {
   visit?: { enemy: EnemyId; wave: number; count: number };
   /** never more of a kind than this in one wave here; what is over goes to the others of the wave (the same place) */
   most?: Partial<Record<EnemyId, number>>;
-  /** three towers this island suits: they move up in the hand that is suggested (docs/round4/towers.md 3.2). Loses its question mark when all twelve have theirs */
+  /** three towers this island suits: they move up in the hand that is suggested (docs/round4/towers.md 3.2). All twelve have theirs (content/rosters.ts); only the testbed and the arenas go without */
   suits?: TowerId[];
 }
 export interface WaveGroup { enemy: EnemyId; count: number; every: number; at: number; path: number; hp?: number /* health multiplier */; elite?: number /* how many of them are fine specimens */; lane?: number /* u beside the middle of the road, the same for the whole group; missing = each finds its own */ }

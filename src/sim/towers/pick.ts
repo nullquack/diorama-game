@@ -23,13 +23,11 @@ const led = memory(() => ({ id: 0, k: 0 }));
 /** On everything that hits this one: 1, or more when a Warden has pointed it out. Bench.on() has it in already. */
 export const edge = (x: TowerX, m: Mob): number => { const L = led(x); return L.id === m.e.id ? 1 + L.k : 1; };
 /** On My Mark: where, until when and how much faster; how wide the circle is that the player sees, and how much further the tower reaches for it. */
-export interface Signal { x: number; z: number; t: number; rate: number; r?: number; far?: number }
-/** How wide it is when nobody has said: as at the first rank. */
-const MARK_R = 3.2;
+export interface Signal { x: number; z: number; t: number; rate: number; r: number; far: number }
 /** The one that holds for this tower right now. */
 export const called = (w: World, x: TowerX): Signal | null => (x.signal && x.signal.t > w.time ? x.signal : null);
 /** Whoever is in the circle, as far as it touches them: the one nearest to its middle. */
-function marked(w: World, x: TowerX, list: readonly Mob[], S: Signal): Mob | null { let b: Mob | null = null, bd = 1e9; const r = S.r ?? MARK_R; for (const m of list) { if (!reaches(w, x, m)) continue; const d = w.dist2(m, S.x, S.z); if (d < bd && d < (r + m.r) ** 2) { bd = d; b = m; } } return b; }
+function marked(w: World, x: TowerX, list: readonly Mob[], S: Signal): Mob | null { let b: Mob | null = null, bd = 1e9; for (const m of list) { if (!reaches(w, x, m)) continue; const d = w.dist2(m, S.x, S.z); if (d < bd && d < (S.r + m.r) ** 2) { bd = d; b = m; } } return b; }
 /** Whom it shoots at. First what Tinn points at, then what a Warden with the follower card has hit, then what the player has told it (Tower.mode), and in that the tower's own choice: `score`, or if there is none, whoever has come furthest. */
 export function pick(w: World, x: TowerX, list: readonly Mob[], score?: (m: Mob) => number): Mob | null {
   const L = led(x); L.id = 0; const S = called(w, x), b = S && marked(w, x, list, S); if (b) return b;

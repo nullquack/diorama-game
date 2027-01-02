@@ -12,6 +12,6 @@ export function fill(t: L, vars: Record<string, number | string | L>): L {
     const v = vars[key]; if (v === undefined) return m;
     return typeof v === 'number' ? num(v)[k] : typeof v === 'string' ? v : v[k];
   });
-  return { en: f(t.en, 'en'), no: f(t.no, 'no') };
+  return { en: f(t.en, 'en').replace(/(?<![\d.,])1 (second|coin)s\b/g, '1 $1'), no: f(t.no, 'no').replace(/(?<![\d.,])1 (sekund|mynt)er\b/g, '1 $1') };   // one of them is one
 }
 export const l = (en: string, no: string): L => ({ en, no });

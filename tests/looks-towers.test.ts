@@ -6,7 +6,8 @@ import type { Look } from '@/view/fx/looks';
 import type { ViewCtx, ViewSystem } from '@/view/types';
 
 const MINE = ['watch', 'thimble', 'pins', 'globe', 'lens', 'leyden', 'lavender', 'falcon', 'brazier', 'titan', 'pixie', 'mortar'] as const satisfies readonly TowerId[];
-beforeAll(() => {
+beforeAll(async () => {
+  await import('@/sim/sim'); // the rules first, as in the game: orrery's look asks sim/towers/orrery, and read from that end the list of towers would miss it
   const px = { data: new Uint8ClampedArray(4 * 1024 * 1024), width: 1024, height: 1024 }, grad = { addColorStop() {} };
   const ctx = new Proxy({}, { get: (_t, k) => (k === 'measureText' ? () => ({ width: 10, actualBoundingBoxAscent: 8, actualBoundingBoxDescent: 2 }) : k === 'getImageData' || k === 'createImageData' ? () => px : typeof k === 'string' && k.startsWith('create') ? () => grad : () => {}), set: () => true });
   (globalThis as unknown as { document: unknown }).document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }), fonts: { load: async () => [], ready: Promise.resolve() } };

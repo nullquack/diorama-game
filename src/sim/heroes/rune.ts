@@ -10,7 +10,7 @@ import { halt, putBack, shakeLoose, type Stood } from '../states';
 import { EF } from '../types';
 import { Q, TICK, type HeroX, type Mob, type Shot, type World, type ZoneX } from '../world';
 import { inZone } from '../zones';
-import { loose, type Attack } from './basic';
+import { loose, prey, type Attack } from './basic';
 import { bowDamage, T, talent } from './core';
 import { formed, handed } from './dash';
 import type { HeroSim } from './index';
@@ -23,7 +23,7 @@ const mem = memory(() => ({ sore: [] as { m: Mob; till: number; hp: number }[] }
 function staff(w: World, x: HeroX, a: Attack): void { x.h.shotT = w.time; const s = loose(w, x, a, 1, 0, false); if (talent(x, 'rune4a')) { const V = T('rune4a'); if (a.n % V.every === 0) { s.splashR *= V.r; s.splash = V.splash; } } }
 /** Turn after the target; if it is gone, after somebody else. */
 function seek(w: World, s: Shot): void {
-  const p = s.p; let m = w.byId.get(s.target); if (!m || m.dead || m.burrow > 0 || s.hits.includes(s.target)) { m = undefined; let bd = 1e9; for (const q of w.spot(p.x, p.z, I.look, Q.shots)) { if (s.hits.includes(q.e.id)) continue; const d = (q.e.x - p.x) ** 2 + (q.e.z - p.z) ** 2; if (d < bd) { bd = d; m = q; } } s.target = m ? m.e.id : 0; } if (!m) return;
+  const p = s.p, m = prey(w, s, I.look); if (!m) return;   // whom it turns to, and that it does not overrule the hand: heroes/basic.ts
   const v = Math.sqrt(p.vx * p.vx + p.vz * p.vz) || 1, dx = m.e.x + m.vx * 0.05 - p.x, dz = m.e.z + m.vz * 0.05 - p.z, d = Math.sqrt(dx * dx + dz * dz) || 1e-3; const turn = I.turn * TICK, nx = p.vx / v, nz = p.vz / v, tx = dx / d, tz = dz / d; const ang = Math.atan2(nx * tz - nz * tx, nx * tx + nz * tz), a = d < 2 ? ang : Math.max(-turn, Math.min(turn, ang)), c = Math.cos(a), sn = Math.sin(a);
   p.vx = (nx * c - nz * sn) * v; p.vz = (nx * sn + nz * c) * v; p.vy = (m.y - p.y) / Math.max(0.06, d / v) + s.g * TICK;
 }

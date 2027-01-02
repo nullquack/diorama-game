@@ -110,4 +110,4 @@ const wreck: Builder = (r) => {
   b.add(ring(0.36, 0.1, 22, 8).rot(PI / 2, 0, 0), 'enamel', { at: [L * 0.66, 0.28, -0.32], rot: [0, 0.35, 0.1], color: look.accent }); if (look.lamp) lantern(b, { kind: 'hang', at: [-L * 0.86, sheer(-0.86) + 0.15, 0.0], light: 0.7, glow: '#ffb65e' });
   return { tube: { hole: ovalHole(rx * 1.12, ry * 1.12), z0: -0.02, z1: -B * 1.5, taper: 0.85, floor: -ry * 1.1 }, crumbs: [[-0.4, -ry * 0.8, 0.35], [0.4, -ry * 0.8, 0.35]], sign: [L * 0.34, top + 0.05, 0.25], debris: 'spray' };
 };
-export const AIR: Partial<Record<GateStyle, Builder>> = { hollow, loft: lofty, lantern: paperLantern, nest, vent, cloud, wreck };
+export const AIR: Partial<Record<GateStyle, Builder>> = { hollow, loft: lofty, lantern: paperLantern, nest, vent, cloud, wreck, maw: hollow };

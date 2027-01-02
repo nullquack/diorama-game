@@ -14,8 +14,8 @@ export interface PestPictureOpts {
   /** `whole` animal or its `face` for small sizes */ crop?: 'whole' | 'face'; /** width of the outer line in pixels */ line?: number; /** seconds into the idle loop */ t?: number;
 }
 /** how much of the world the bust shows, in widths of the eyes */
-const BUST: Partial<Record<EnemyId, number>> = { spider: 2.5, centipede: 2.6, mouse: 1.8, hawkmoth: 1.45, stag: 2.6, mold: 2.4, weevil: 2.5, silverfish: 1.9, moth: 1.7 };
-const POSE: Partial<Record<EnemyId, { yaw?: number; pitch?: number }>> = { centipede: { yaw: 38, pitch: 30 }, spider: { yaw: 24, pitch: 16 }, mouse: { yaw: 34, pitch: 12 }, hawkmoth: { yaw: 22, pitch: 34 }, moth: { pitch: 30 }, hornet: { pitch: 24 }, mold: { yaw: 24, pitch: 12 }, stag: { yaw: 26, pitch: 40 } };
+const BUST: Partial<Record<EnemyId, number>> = { spider: 2.5, centipede: 2.6, mouse: 1.8, hawkmoth: 1.45, stag: 2.6, mold: 2.4, weevil: 2.5, silverfish: 1.9, moth: 1.7, dragon: 2.6, wyvern: 2.6, balloon: 2.4, knight: 2.6 };
+const POSE: Partial<Record<EnemyId, { yaw?: number; pitch?: number }>> = { centipede: { yaw: 38, pitch: 30 }, spider: { yaw: 24, pitch: 16 }, mouse: { yaw: 34, pitch: 12 }, hawkmoth: { yaw: 22, pitch: 30 }, moth: { pitch: 14 }, hornet: { pitch: 20 }, bats: { yaw: 18, pitch: 12 }, mold: { yaw: 24, pitch: 12 }, stag: { yaw: 26, pitch: 24 }, knight: { yaw: 26, pitch: 12 }, balloon: { yaw: 24, pitch: 6 }, wyvern: { yaw: 30, pitch: 22 }, dragon: { yaw: 34, pitch: 20 }, shade: { yaw: 22, pitch: 10 }, ant: { yaw: 24, pitch: 12 } };
 /** noon in a bright room */
 const STUDIO: Partial<Record<keyof typeof CEL_UNIFORMS, readonly number[]>> = { uCelKey: [1.24, 1.20, 1.12], uCelShade: [0.52, 0.50, 0.78], uCelLow: [0.46, 0.42, 0.62], uCelAir: [0.012, 0.010, 0.030], uCelGlint: [1.2, 1.15, 1.05], uCelDir: [-0.52, 0.66, 0.54], uCelSky: [0.62, 0.80, 1.05], uCelGround: [0.40, 0.32, 0.34] };
 const SS = 2, FOV = 18;

@@ -19,17 +19,17 @@ import * as draft from './draft';
 import { HURRY, updateMobs } from './enemies';
 import { groundOf } from './foes';
 import { BOSS_HOLD, Gates, insideTime, type Spawn } from './gates';
-import { HERO_SIM } from './heroes';
+import { HERO_SIM, notYet } from './heroes';
 import { shoot } from './heroes/basic';
 import { tickHero } from './heroes/core';
-import { setDash } from './heroes/dash';
+import { dashed, setDash } from './heroes/dash';
 import { flare, improveLamp, lampLight, lampReach, mendLamp } from './lamp';
 import type { Ground } from './landing';
 import { heroMods, teamMods } from './mods';
 import { MONSTER_SIM } from './monsters';
 import { nearMechAt, nearPlotAt, startDash, stepHeroMotion } from './move';
 import type { Path } from './path';
-import { petStep } from './pets';
+import { PET, petStep } from './pets';
 import * as plots from './plots';
 import { blankHero, blankPlot, blankStats, handOf, seatFor } from './setup';
 import { updateShots } from './shots';
@@ -107,7 +107,7 @@ export class Sim {
     return w.ev;
   }
   private hero(x: HeroX): void {
-    const h = x.h, w = this.w, d0 = h.dashT > 0, input = h.state === 'alive' ? x.input : undefined; stepHeroMotion(h, input, this.def, TICK, this.state.towers); petStep(h, input, TICK, this.ground); if (d0 && h.dashT <= 0) { bless.dash(w, x, 'end'); HERO_SIM[h.hero].dash?.(w, x, 'end'); } tickHero(w, x);
+    const h = x.h, w = this.w, d0 = h.dashT > 0, input = h.state === 'alive' ? x.input : undefined; stepHeroMotion(h, input, this.def, TICK, this.state.towers); petStep(h, input, TICK, this.ground); if (d0 && h.dashT <= 0) { bless.dash(w, x, 'end'); dashed(w, x, 'end'); HERO_SIM[h.hero].dash?.(w, x, 'end'); } tickHero(w, x);
     if (h.state !== 'alive') { h.nearPlot = h.nearMech = -1; h.nearLamp = false; h.pourP = 0; h.flags &= ~HF.POURING; return; }
     h.nearPlot = nearPlotAt(this.def, h.x, h.z); h.nearMech = nearMechAt(this.def, h.x, h.z); h.nearLamp = h.nearPlot < 0 && this.atLamp(h);
     const pour = !!x.input?.pour; if (!pour) x.latch = false; h.flags &= ~HF.POURING; if (pour && !x.latch) { if (h.nearPlot >= 0) plots.pour(w, x, h.nearPlot); else if (h.nearLamp) plots.pourLamp(w, x); } const q = h.nearPlot >= 0 ? this.state.plots[h.nearPlot] : h.nearLamp ? this.state.lamp : null; h.pourP = q && q.cost > 0 ? clamp01(q.poured / q.cost) : 0;
@@ -119,6 +119,7 @@ export class Sim {
   // ---------- commands ----------
   private command(slot: number, c: Command): void {
     const s = this.state, w = this.w, x = w.heroes[slot]; if (!x || x.h.state === 'gone') return; const h = x.h; const over = s.phase === 'victory' || s.phase === 'defeat';
+    if (h.petS === PET.ridden && (c.t === 'build' || c.t === 'upgrade' || c.t === 'mech')) return;   // from the saddle she reaches neither plots nor mechanisms
     switch (c.t) {
       case 'select': plots.select(w, x, c.plot, c.tower, c.branch); return;
       case 'build': plots.instant(w, x, c.plot, { tower: c.tower }); return;
@@ -126,7 +127,7 @@ export class Sim {
       case 'sell': plots.sell(w, x, c.plot); return;
       case 'mode': plots.setMode(w, x, c.plot, c.mode); return;
       case 'lamp': plots.buyLamp(w, x, this.atLamp(h)); return;
-      case 'dash': if (h.state !== 'alive') return; if (startDash(h, x.input)) { w.emit({ e: 'dash', by: slot, x: h.x, z: h.z, dir: h.dashDir }); bless.dash(w, x, 'go'); HERO_SIM[h.hero].dash?.(w, x, 'go'); } return;
+      case 'dash': if (h.state !== 'alive') return; if (startDash(h, x.input)) { w.emit({ e: 'dash', by: slot, x: h.x, z: h.z, dir: h.dashDir }); bless.dash(w, x, 'go'); dashed(w, x, 'go'); HERO_SIM[h.hero].dash?.(w, x, 'go'); } return;
       case 'cast': if (!over) castCommand(w, x, c); return;
       case 'rank': if (!over) xp.addRank(w, x, c.slot, c.form); return;
       case 'unrank': if (!over) xp.takeBack(w, x); return;
@@ -206,7 +207,7 @@ export class Sim {
     const s = this.state, w = this.w; if (s.phase === 'victory' || s.phase === 'defeat') return; s.draft = null; this.queue = []; s.bossId = 0; s.waveLeft = 0; s.canCall = false;
     if (won) { s.stars = starsFor(s.lampHp, s.lampMaxHp); s.score += (500 + 10 * s.lampHp + 250 * s.stars) * w.diff.score; } else s.stars = 0; s.score = Math.round(s.score); this.setPhase(won ? 'victory' : 'defeat');
   }
-  private lamp(): void { const s = this.state; if (this.zoo) return; if (s.lampHp <= 0 && s.phase === 'wave') { if (flare(this.w)) return; s.lampHp = 0; this.finish(false); } else if (s.phase === 'build' && s.lampHp <= 0) this.finish(false); }
+  private lamp(): void { const s = this.state; if (this.zoo) return; if (s.lampHp <= 0 && s.phase === 'wave') { if (flare(this.w) || notYet(this.w)) return; s.lampHp = 0; this.finish(false); } else if (s.phase === 'build' && s.lampHp <= 0) this.finish(false); }
 
   // ---------- mechanisms ----------
   private trigger(i: number, by: number): void { const d = this.def.mechs[i], m = this.state.mechs[i]; m.warnT = Math.max(TICK, d.warn); this.mechBy[i] = by; this.w.emit({ e: 'mechwarn', index: i, dur: d.warn }); }

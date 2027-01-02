@@ -13,6 +13,7 @@ import type { DebrisDef } from './debris';
 import { D } from './decals';
 import { G, M, type SpriteDef } from './sprites';
 import { RS, SH } from './shapes';
+import { ENEMIES } from '@/content/enemies';
 import { perHero, perPest } from '@/content/standins';
 
 export const P = {
@@ -90,33 +91,35 @@ export const BRASS = '#f0b23c', BRASS_DEEP = '#c47f22', ENAMEL = '#ff3b2a', /** 
 const set = (a: readonly string[]): THREE.Color[] => a.map((x) => new THREE.Color(x));
 export const C_BUTTONS = set(BUTTONS), C_BEADS = set(['#c8432f', '#3b7fa0', '#e6b84a', '#f1e8d4', '#5f8a4a', '#7b3f5c']);
 
-/** what each pest leaves behind */
-interface Remains { chip: string; chip2: string; lint: string; lint2: string; scale?: [string, string]; chips: number; lints: number; scales: number; smoke: string; thing?: DebrisDef; n?: number; size: number }
+/** What each monster leaves behind. Each of the five families falls apart in its own way: goblins drop what they had stolen, slimes splash, stone breaks, the gloom goes up in smoke, wings lose feathers and dust. */
+interface Remains { chip: string; chip2: string; lint: string; lint2: string; scale?: [string, string]; chips: number; lints: number; scales: number; smoke: string; /** drops of slime */ drops?: number; /** wisps that rise */ wisps?: number; thing?: DebrisDef; n?: number; tint?: [string, string]; size: number }
+const goblin = { chip: '#9a6b3f', chip2: '#6f5b3c', lint: '#b4472e', lint2: '#e0b15a', chips: 3, lints: 1, scales: 0, smoke: '#9db06f' }, slime = { chip: '#8fe6ee', chip2: '#d9fff4', lint: '#8fe6ee', lint2: '#d9fff4', chips: 0, lints: 0, scales: 0, smoke: '#bff2f2' };
+const stone = { chip: '#a5a3b4', chip2: '#7b7990', lint: '#7fae5c', lint2: '#4c7f4a', chips: 2, lints: 1, scales: 0, smoke: '#b6b2a6' }, gloom = { chip: '#3a2f6e', chip2: '#6b55c4', lint: '#6b55c4', lint2: '#2a2450', chips: 0, lints: 0, scales: 0, smoke: '#6b55c4' }, wings = { chip: '#f0b2c6', chip2: '#ffffff', lint: '#f6d3de', lint2: '#c98aa4', scale: ['#ffe3ee', '#f0b2c6'] as [string, string], chips: 0, lints: 2, scales: 6, smoke: '#f0b2c6' };
 export const PEST: Record<EnemyId, Remains> = perPest({
-  silverfish: { chip: '#aeb9c4', chip2: '#6d7a88', lint: '#cfd6dc', lint2: '#8b98a5', scale: ['#e8f0f6', '#93a6b8'], chips: 2, lints: 1, scales: 7, smoke: '#c9cfd4', size: 0.7 },
-  beetle: { chip: '#3d2618', chip2: '#c48a48', lint: '#a88a68', lint2: '#5e4631', scale: ['#e2b469', '#7a4a26'], chips: 4, lints: 2, scales: 4, smoke: '#bfae98', size: 1 },
-  dustbunny: { chip: '#9c948a', chip2: '#6f675f', lint: '#cbc3b8', lint2: '#8a8178', chips: 0, lints: 16, scales: 0, smoke: '#c8c0b5', size: 1.4 },
-  dustling: { chip: '#9c948a', chip2: '#6f675f', lint: '#cbc3b8', lint2: '#8a8178', chips: 0, lints: 7, scales: 0, smoke: '#c8c0b5', size: 0.8 },
-  moth: { chip: '#b8975c', chip2: '#6e522d', lint: '#e5d5b0', lint2: '#a5884f', scale: ['#f0d9a4', '#a8823f'], chips: 0, lints: 3, scales: 16, smoke: '#e2d3b2', size: 0.95 },
-  pillbug: { chip: '#5a6675', chip2: '#8fa0ae', lint: '#9aa3ab', lint2: '#5d666f', chips: 7, lints: 1, scales: 0, smoke: '#b3b6b8', size: 1.15 },
-  ant: { chip: '#2c1710', chip2: '#6b3420', lint: '#8a6f5c', lint2: '#4a3528', chips: 3, lints: 1, scales: 0, smoke: '#bcab99', size: 0.75 },
-  earwig: { chip: '#7c3b1a', chip2: '#c97a34', lint: '#b08b66', lint2: '#6b4629', chips: 4, lints: 1, scales: 2, scale: ['#d08a45', '#6e3515'], smoke: '#bfa98f', size: 1 },
-  larva: { chip: '#efe3c8', chip2: '#b99f74', lint: '#b8503a', lint2: '#e6cfa4', chips: 1, lints: 10, scales: 0, smoke: '#d2c2aa', size: 1.05 },
-  woodworm: { chip: '#8a5a30', chip2: '#e0b679', lint: '#e2c08c', lint2: '#a87a45', chips: 3, lints: 1, scales: 0, smoke: '#dcc096', thing: { shape: SH.SHAVING, size: [0.2, 0.32], rest: 0.2, bounce: 0.2, drag: 0.8, life: [1.6, 3] }, n: 4, size: 1 },
-  weevil: { chip: '#5d6a24', chip2: '#c2a13a', lint: '#a8a070', lint2: '#5f5c33', scale: ['#b5c24e', '#4c5a1e'], chips: 5, lints: 1, scales: 5, smoke: '#bdb594', size: 1.1 },
-  mold: { chip: '#7d9468', chip2: '#c9d6a6', lint: '#c5d2ac', lint2: '#6f8258', chips: 0, lints: 7, scales: 0, smoke: '#a9ba8e', size: 1.7 },
-  hornet: { chip: '#e09a1e', chip2: '#2a1a10', lint: '#d9b25a', lint2: '#6b4a1c', scale: ['#ffe9b0', '#c9a050'], chips: 6, lints: 1, scales: 5, smoke: '#d6bf90', size: 1.15 },
-  stag: { chip: '#35151a', chip2: '#8a3a2a', lint: '#8d7a68', lint2: '#4c3a30', chips: 14, lints: 3, scales: 0, smoke: '#b3a08c', size: 1.9 },
-  spiderling: { chip: '#4c3a2c', chip2: '#94744f', lint: '#e9e6df', lint2: '#a79d90', chips: 2, lints: 2, scales: 0, smoke: '#c4b8a8', size: 0.65 },
-  spider: { chip: '#4c3a2c', chip2: '#94744f', lint: '#f0ede6', lint2: '#a79d90', chips: 22, lints: 22, scales: 0, smoke: '#c4b8a8', size: 3 },
-  centipede: { chip: '#a8481c', chip2: '#e39a3e', lint: '#c49a72', lint2: '#6b3c20', chips: 28, lints: 8, scales: 0, smoke: '#c9ac8c', size: 2.6 },
-  mouse: { chip: '#8a7c70', chip2: '#d8b0a0', lint: '#a89a8c', lint2: '#6d6058', chips: 0, lints: 40, scales: 0, smoke: '#c2b7aa', thing: { shape: RS.NBUTTON, rich: true, size: [0.18, 0.28], rest: 0.17, bounce: 0.5, life: [2.4, 4] }, n: 14, size: 3.6 },
-  hawkmoth: { chip: '#3b2c36', chip2: '#d9a03c', lint: '#cdb98e', lint2: '#574553', scale: ['#f0c766', '#4a3644'], chips: 6, lints: 12, scales: 60, smoke: '#cbb794', size: 3 },
+  beetle: { ...goblin, thing: T.splinter, n: 2, tint: ['#c99457', '#8a5f35'], size: 1 },
+  ant: { ...goblin, chips: 1, thing: T.splinter, n: 2, tint: ['#a8b0bd', '#d43d2f'], size: 0.75 },
+  earwig: { ...goblin, lint: '#4a4466', lint2: '#d8b06a', chips: 1, lints: 3, size: 1 },
+  larva: { ...goblin, chips: 2, thing: T.splinter, n: 5, tint: ['#a9713d', '#6e4526'], size: 1.05 },
+  weevil: { ...goblin, chips: 1, drops: 6, chip: '#1d1a26', chip2: '#4a4458', size: 1.1 },
+  mold: { ...goblin, smoke: '#8ff0a8', lint: '#e9e1c8', lint2: '#5b7f5a', lints: 6, wisps: 2, thing: T.splinter, n: 3, tint: ['#7c5a3a', '#a8703a'], size: 1.7 },
+  knight: { ...goblin, chips: 3, thing: T.splinter, n: 7, tint: ['#8a5a34', '#4b5163'], size: 1.3 },
+  sapper: { ...goblin, chips: 1, thing: T.splinter, n: 4, tint: ['#7a3326', '#d8a13a'], size: 1 },
+  dustbunny: { ...slime, drops: 12, size: 1.4 }, dustling: { ...slime, drops: 5, size: 0.8 },
+  pillbug: { ...stone, thing: T.pebble, n: 5, tint: ['#b6b2a6', '#7b7990'], size: 1.15 }, woodworm: { ...stone, chips: 1, lints: 0, thing: T.pebble, n: 3, tint: ['#9a8f9c', '#6a5f78'], size: 1 },
+  stag: { ...stone, chips: 8, lints: 5, thing: T.pebble, n: 10, tint: ['#b6b2a6', '#7b7990'], size: 1.9 }, centipede: { ...stone, chips: 20, lints: 14, thing: T.pebble, n: 16, tint: ['#b6b2a6', '#ffb648'], size: 2.6 },
+  silverfish: { ...gloom, wisps: 3, size: 0.7 }, spiderling: { ...gloom, wisps: 2, size: 0.65 }, shade: { ...gloom, wisps: 5, scale: ['#dff2ff', '#8fb4ff'], scales: 3, size: 1.1 }, spider: { ...gloom, lint: '#f0ede6', lint2: '#b9a7ff', lints: 20, wisps: 16, size: 3 },
+  moth: { ...wings, chip: '#ff8a3c', chip2: '#5a2430', lint: '#6a4a52', lint2: '#33222e', scale: ['#ffc24a', '#ff6a1e'], smoke: '#8a7f8e', lints: 2, size: 0.95 }, bats: { ...wings, lints: 1, scales: 4, size: 0.7 },
+  hornet: { ...wings, chip: '#e09a1e', chip2: '#2a1a10', chips: 4, lints: 1, scale: ['#ffe9b0', '#c9a050'], scales: 5, smoke: '#f0c48a', size: 1.15 },
+  balloon: { ...wings, lint: '#e9ddc4', lint2: '#b4472e', lints: 3, scales: 0, thing: T.scrap, n: 6, tint: ['#e9ddc4', '#6f8fb0'], smoke: '#e9ddc4', size: 1.5 },
+  wyvern: { ...wings, scale: ['#8f7ac0', '#5d4a86'], scales: 12, lints: 2, size: 1.5 },
+  mouse: { ...goblin, chip: '#8a9a78', chip2: '#b7bd94', lint: '#7b2f45', lint2: '#4b1f30', chips: 6, lints: 26, thing: { shape: RS.NBUTTON, rich: true, size: [0.18, 0.28], rest: 0.17, bounce: 0.5, life: [2.4, 4] }, n: 14, size: 3.6 },
+  hawkmoth: { ...wings, chip: '#3b2f5e', chip2: '#ffd76a', lint: '#cfc4e6', lint2: '#574a7c', scale: ['#f0c766', '#4a3a6e'], lints: 20, scales: 50, size: 3 },
+  dragon: { ...wings, chip: '#e9e6ee', chip2: '#4a4458', lint: '#d6d3de', lint2: '#6a6478', scale: ['#ffffff', '#8a8498'], chips: 14, lints: 24, scales: 30, smoke: '#b9b5c6', size: 3.4 },
 });
 
 const WHITE = col('#ffffff');
-/** which pests ring when struck */
-const HARD: Partial<Record<EnemyId, true>> = { beetle: true, pillbug: true, weevil: true, stag: true, earwig: true, centipede: true };
+/** who rings when struck: stone, and the door with its irons */
+const HARD: Partial<Record<EnemyId, true>> = { pillbug: true, woodworm: true, stag: true, centipede: true, knight: true };
 /** direction of the blow for the drawings below; set by whoever knows it, zero = unknown */
 export const BLOW = { x: 0, y: 0, z: 0 };
 /** the stroke that has just landed was the heavy one */
@@ -155,23 +158,30 @@ export function hit(c: Core, src: string, x: number, y: number, z: number, crit:
   }
 }
 
-/** seconds from the `die` event to the moment the body bursts (view/pests draws the fall and the puff) */
-const POP = 0.22, POP_BIG = 0.38;
-/** … and until a boss has gone down */
+/** Seconds from the `die` event to the moment the body bursts: a little before `dieDur` of each (view/pests draws the fall and the puff). */
+const POP = 0.22, LATER: Partial<Record<EnemyId, number>> = { stag: 0.38, hornet: 0.46, balloon: 0.9, wyvern: 0.92, hawkmoth: 2.2, spider: 2.9, centipede: 3.3, mouse: 3.6, dragon: 3.6 };
+/** … and until the first of the bosses has gone down: whoever wants it to the point asks `fallOf` */
 export const FALL = 2.3;
-/** what a pest was made of flies off, at the moment it bursts */
+export const fallOf = (type: EnemyId): number => LATER[type] ?? POP;
+/** those who fly and take their time go to pieces on the ground */
+const FELL: Partial<Record<EnemyId, true>> = { hornet: true, balloon: true, wyvern: true };
+/** what a monster was made of flies off, at the moment it bursts */
 export function death(c: Core, type: EnemyId, x: number, y: number, z: number, scale: number, few: boolean): void {
-  const r = PEST[type], s = r.size * scale, big = s > 2.2; if (big) { c.later(FALL, () => { parts(c, type, r, x, y, z, s, 1, 0); bossFall(c, r, x, y + 0.3 * s, z, s); }); return; }
-  parts(c, type, r, x, y, z, s, few ? 0.5 : 1, type === 'stag' ? POP_BIG : POP);
+  const r = PEST[type], s = r.size * scale, t = fallOf(type), g = FELL[type] ? Math.min(y, c.y(x, z)) : y; if (ENEMIES[type].boss) { c.later(t, () => { parts(c, type, r, x, g, z, s, 1, 0); bossFall(c, r, x, g + 0.3 * s, z, s); }); return; }
+  parts(c, type, r, x, g, z, s, few ? 0.5 : 1, t); if (scale > 1.25) { c.puff(P.foil, 9, x, g + 0.5 * s, z, 1.8, 3.2, 0.2, 1.3, null, null, t); c.sprites.emit(P.pop, x, g + 0.5 * s, z, 0, 0, 0, 1.3 + 0.3 * s, WHITE, col('#ffc93c'), t); } // a crown falls
 }
+const INK_STAR = col('#fff3b8'), MINT = col('#9dffd8');
 function parts(c: Core, type: EnemyId, r: Remains, x: number, y: number, z: number, s: number, k: number, t: number): void {
-  const h = y + 0.3 * s, a = col(r.chip), b = col(r.chip2);
-  c.puff(P.dust, s > 2.2 ? 12 : 1.6 * k, x, y + 0.1, z, 2 + s * 0.6, 0.5 + s * 0.3, 0.16 * s, 0.5 + 0.3 * s, col(r.smoke), null, t, s > 2.2 ? 1.4 : 0.85);
+  const h = y + 0.3 * s, a = col(r.chip), b = col(r.chip2), kin = ENEMIES[type].kin, big = s > 2.2;
+  c.puff(P.dust, big ? 12 : 1.6 * k, x, y + 0.1, z, 2 + s * 0.6, 0.5 + s * 0.3, 0.16 * s, 0.5 + 0.3 * s, col(r.smoke), null, t, big ? 1.4 : 0.85);
   if (r.chips) c.toss(T.chip, r.chips * 0.7 * k, x, h, z, 2 + s * 0.7, 3.6 + s * 0.6, a, b, 0.95 + s * 0.2, t);
   if (r.lints) c.puff(P.lint, r.lints * 0.5 * k, x, h, z, 2.6 + s * 0.4, 2.2 + s * 0.4, 0.2 * s, 0.85 + s * 0.2, col(r.lint), col(r.lint2), t);
   if (r.scale) c.puff(P.scale, r.scales * 0.5 * k, x, h, z, 2.6 + s * 0.3, 2.4 + s * 0.3, 0.2 * s, 0.9 + s * 0.2, col(r.scale[0]), col(r.scale[1]), t);
-  if (r.thing) c.toss(r.thing, (r.n ?? 3) * k, x, h, z, 2.4 + s * 0.4, 4 + s * 0.4, type === 'mouse' ? C_BUTTONS : col('#ecca94'), type === 'mouse' ? undefined : col('#b98a52'), 1, t);
-  if (type === 'mold') c.puff(P.dust, 4 * k, x, h, z, 1.6, 1.4, 0.4, 0.9, col('#d3e6a0'), col('#8fae62'), t);
+  if (r.drops) { c.puff(P.drop, r.drops * k, x, h, z, 2.4 + s * 0.5, 3.4, 0.16 * s, 1.5, a, b, t); if (kin === 'slime') c.sprites.emit(P.crown, x, y + 0.12, z, 0, 0, 0, 0.9 * s + 0.4, b, a, t); }
+  if (r.wisps) c.puff(P.wisp, r.wisps * k, x, h, z, 0.7 + s * 0.2, 0.9, 0.24 * s, 1.2 + s * 0.2, col(r.smoke), col(r.lint2), t);
+  if (r.thing) c.toss(r.thing, (r.n ?? 3) * k, x, h, z, 2.4 + s * 0.4, 4 + s * 0.4, type === 'mouse' ? C_BUTTONS : col(r.tint![0]), type === 'mouse' ? undefined : col(r.tint![1]), 1, t);
+  if (kin === 'goblin' && !big && k >= 1) c.puff(P.glint, 2, x, h + 0.2, z, 1.1, 1.3, 0.25 * s, 0.9, INK_STAR, null, t); // two stars before its eyes
+  if (kin === 'gloom' && !big && k >= 1) c.puff(P.firefly, 2, x, h + 0.2, z, 0.25, 0.3, 0.1, 0.9, MINT, null, t); // the eyes go last
   if (type === 'spider' || type === 'spiderling') c.puff(WEBLET, type === 'spider' ? 8 : 1, x, h, z, 2.4, 2, 0.3, 1.5, WHITE, null, t);
 }
 const WEBLET: SpriteDef = { ...P.lint, frames: [FL.WEB] };
@@ -257,7 +267,7 @@ export function income(c: Core, x: number, z: number, value: number): void {
 }
 const TILL: readonly DebrisDef[] = Array.from({ length: 10 }, (_, i) => ({ ...T.coin, life: [0.95 + i * 0.05, 1.1 + i * 0.05] as const }));
 export function pickup(c: Core, kind: string, x: number, y: number, z: number): void {
-  if (kind === 'oil') { c.sprites.emit(P.pop, x, y, z, 0, 0, 0, 1.2, WHITE, col('#ffb02e')); c.puff(P.drop, 4, x, y, z, 1.6, 2.4, 0.2, 1.1, col('#ffc23c'), WHITE); c.puff(P.firefly, 4, x, y, z, 0.8, 1.4, 0.3, 0.9); return; }
+  if (kind === 'oil') { c.sprites.emit(P.pop, x, y, z, 0, 0, 0, 1.2, WHITE, col('#7fd0ff')); c.puff(P.drop, 4, x, y, z, 1.6, 2.4, 0.2, 1.1, col('#7fd0ff'), col('#dff4ff')); c.puff(P.firefly, 4, x, y, z, 0.8, 1.4, 0.3, 0.9); return; }
   if (kind === 'spark') { c.sprites.emit(P.zap, x, y, z, 0, 0, 0, 1.1); c.puff(P.cold, 5, x, y, z, 3.4, 2.6, 0.1); return; }
   const big = kind === 'bigcoin'; c.sprites.emit(P.glint, x + rnd(-0.15, 0.15), y + rnd(-0.1, 0.2), z, 0, 0.8, 0, big ? 1.7 : 0.95); if (big) { c.sprites.emit(P.pop, x, y, z, 0, 0, 0, 1.4, WHITE, col('#ffc93c')); c.puff(P.foil, 7, x, y, z, 1.5, 2.2, 0.15, 1.1); }
 }

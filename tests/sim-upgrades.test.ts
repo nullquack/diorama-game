@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import * as content from '@/content';
 import { CHARM_IDS, CHARMS, charmFits, RETIRED_CHARMS } from '@/content/charms';
-import { ABILITIES, abilityText, HEROES } from '@/content/heroes';
+import { ABILITIES, abilityOf, abilityText, HEROES } from '@/content/heroes';
+import { shapeOf } from '@/content/shapes';
 import { charmPartners, charmSummary, PARTNER_IDS } from '@/content/summary';
 import { fill, nth } from '@/content/text';
 import { describeTower, TOWERS, towerStats } from '@/content/towers';
@@ -25,10 +26,10 @@ const SLOTS: readonly AbilitySlot[] = ['a', 'b', 'c', 'r'];
 describe('two forms at the third rank', () => {
   /** What is left of a scene after an ability: who was hurt, moved, held; which towers work how; what lies on the ground. */
   const scene = (hero: HeroId, slot: AbilitySlot, form: 1 | 2): string => {
-    const r = at(hero), h = r.s.heroes[0], w = r.sim.w, t = [1, 2, 4].map((p) => r.tower(p, 'watch')); for (const k of SLOTS) { h[`${k}R`] = 3; h[`${k}F`] = 2; } h[`${slot}F`] = form; h.rCharge = 1; h.z = h.pz = 1.4; r.s.lampHp = r.s.lampMaxHp / 2; still(r);
+    const r = at(hero), h = r.s.heroes[0], w = r.sim.w, t = [1, 5, 4].map((p) => r.tower(p, 'watch')), post = shapeOf(abilityOf(hero, slot).id, form, 3).shape === 'tower'; for (const k of SLOTS) { h[`${k}R`] = 3; h[`${k}F`] = 2; } h[`${slot}F`] = form; h.rCharge = 1; h.z = h.pz = post ? -1.4 : 1.4; r.s.lampHp = r.s.lampMaxHp / 2; still(r);
     const mobs = Array.from({ length: 14 }, (_, i) => r.dummy(i % 5 ? 'beetle' : 'stag', 24 + i * 0.9, i % 4 ? 1e6 : 90)); for (const s of [29, 30.5, 32, 34]) mobs.push(r.dummy('moth', s)); r.run(0.05);
     const log: string[] = [], note = (): void => { log.push([...mobs.map((m) => `${m.dead ? 'x' : Math.round(lost(m))}/${m.e.s.toFixed(1)}/${m.e.alt.toFixed(1)}/${m.e.mark}/${m.burnT > r.s.time ? m.burnN : ''}/${m.huntT > r.s.time ? m.huntK.toFixed(2) : ''}`), ...t.map((q) => `${q.rate.toFixed(2)}${q.key.toFixed(2)}`), r.s.zones.map((z) => `${z.kind}${z.r.toFixed(1)}`).join(), w.soldiers.map((o) => `${o.s.kind}${o.s.hp.toFixed(0)}`).join(), w.shots.length, r.s.lampHp.toFixed(0), r.s.lampShield.toFixed(1), h.x.toFixed(1), h.z.toFixed(1), slot === 'r' ? '' : h[`${slot}Cd`].toFixed(0), h.rCharge.toFixed(2)].join(' ')); };
-    r.cast(slot, 1, 0); for (let i = 0; i < 12; i++) { r.run(0.5); if (i === 2 && slot !== 'r') { note(); h[`${slot}Cd`] = 0; r.cast(slot, 2, 0); } note(); } return log.join('\n');
+    r.cast(slot, post ? 0 : 1, post ? 4 : 0); for (let i = 0; i < 20; i++) { r.run(0.5); if (i === 2 && slot !== 'r') { note(); h[`${slot}Cd`] = 0; r.cast(slot, post ? 0 : 2, post ? 4 : 0); } note(); } return log.join('\n');
   };
   const built = HERO_IDS.filter((h) => SLOTS.every((k) => HERO_SIM[h].cast[k]));
   it.each(built)('%s: whichever is chosen, the ability is another one', (hero) => { for (const k of SLOTS) { expect(scene(hero, k, 1), `${hero} ${k}`).not.toBe(scene(hero, k, 2)); expect(scene(hero, k, 2), 'the same twice').toBe(scene(hero, k, 2)); } });

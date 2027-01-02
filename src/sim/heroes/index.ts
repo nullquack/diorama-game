@@ -18,6 +18,12 @@ import { sim as tinn } from './tinn';
 import { sim as tora } from './tora';
 import { sim as ylva } from './ylva';
 
+// What the rest of the simulation asks a single Warden. Always from here, never from the file itself: whoever loads a Warden's file first leaves a hole in HERO_SIM.
+export { notYet, sew } from './naal';
+export { noted } from './rune';
+export { catches } from './saga';
+export { steel } from './tora';
+
 export interface HeroSim {
   /** the ordinary attack. Missing: the straight or seeking shot of basic.ts */ basic?(w: World, x: HeroX, a: Attack): void;
   /** on top of basic.ts, per hit of the weapon. Returns the damage */ hit?(w: World, x: HeroX, m: Mob, dmg: number, s: Shot | null): number;

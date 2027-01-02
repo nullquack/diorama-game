@@ -16,7 +16,7 @@ const JUMP = 4.8;
 /** Ring of Thunder: so much harder when it is full, and the seconds of peace that takes. */
 const FULL = { mul: 2.5, time: 5 };
 /** When it last struck; and where the last bolt of the storm came down. */
-const mem = memory(() => ({ shotT: -99, x: 0, z: 0, met: false }));
+const mem = memory(() => ({ shotT: -99, /** somebody has looked since and found nobody: a slow clock alone is no rest */ idle: false, x: 0, z: 0, met: false }));
 
 /** What the Ring of Thunder has saved up, 0 to 1. Before it is awake that is what Tower.act shows, and there it also gets through a change of host; afterwards Tower.act is the clock of the storm. */
 const saved = (x: TowerX): number => (x.t.level >= TOP_LEVEL ? x.store : x.t.act);
@@ -60,13 +60,13 @@ export const sim: TowerSim = {
         if (b.way & 1) { const F = way(0), far = [...all].sort((p, q) => w.dist2(q, t.x, t.z) - w.dist2(p, t.x, t.z) || p.e.id - q.e.id), seen = [...all]; let n = F.first; for (const m of far) { if (n <= 0) break; let o: Mob | null = null, bd = 1e9; for (const q of w.query(m.e.x, m.e.z, JUMP, Q.yours)) { if (seen.includes(q)) continue; const d = (q.e.x - m.e.x) ** 2 + (q.e.z - m.e.z) ** 2; if (d < bd) { bd = d; o = q; } } if (o) { n--; bolt(w, b, [m.e.x, m.y, m.e.z], o, 1, dmg * F.out, seen); } } }
       }); return;
     }
-    if (!list.length) { x.cd = 0.1; return; } const m = pick(w, x, list); if (!m) return; x.cd = st.period; const hard = b.way & 2 && w.time - M.shotT >= V2.rest ? V2.x : 1; M.shotT = w.time; t.shotT = w.time; t.targetId = m.e.id;
+    if (!list.length) { M.idle = true; x.cd = 0.1; return; } const m = pick(w, x, list); if (!m) return; x.cd = st.period; const hard = b.way & 2 && M.idle && w.time - M.shotT >= V2.rest ? V2.x : 1; M.idle = false; M.shotT = w.time; t.shotT = w.time; t.targetId = m.e.id;
     w.blow(x, (k) => {
       const dmg = st.dmg * b.on(m) * hard * k, n = st.count - (b.way === 1 ? TOWERS.leyden.ways[0].less?.fewer ?? 0 : 0), from: [number, number, number] = [t.x, b.y, t.z], m2 = b.way & 1 && n > 1 ? pick(w, x, list.filter((o) => o !== m && !o.dead)) : null, seen = m2 ? [m, m2] : [m];
       bolt(w, b, from, m, m2 ? Math.ceil(n / 2) : n, dmg, seen); if (m2) bolt(w, b, from, m2, Math.floor(n / 2), st.dmg * b.on(m2) * hard * k, seen);
     });
   },
-  fresh: (_w, x) => { const M = mem(x); M.shotT = -99; x.store = 0; if (x.t.level < TOP_LEVEL) x.t.act = 0; },
+  fresh: (_w, x) => { const M = mem(x); M.shotT = -99; M.idle = true; x.store = 0; if (x.t.level < TOP_LEVEL) x.t.act = 0; },
   act,
   // the ball rolls along the road from where the last bolt fell, and stings whoever it touches, high or low
   zones: { ball: { beat: 0.5, step: (w, x, dt) => { const z = x.z, P = w.paths[z.path], B = ball(x); if (!P) return; B.s = Math.max(P.gate, B.s + z.v * dt); const q = P.at(B.s); z.x = q.x; z.z = q.z; z.dir = Math.atan2(-q.tx, -q.tz); if (B.s <= P.gate) z.dur = Math.min(z.dur, z.t + dt); }, hit: (w, x, m) => w.damage(m, x.dps, 'spark', x.by) } },

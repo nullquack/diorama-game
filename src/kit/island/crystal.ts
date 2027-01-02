@@ -19,6 +19,8 @@ export const CRYSTAL_HUES = {
   dusk: { deep: '#4a2fb4', body: '#9a5cf0', tip: '#f2ccff', glow: '#a468ff' },
   ember: { deep: '#a02a1c', body: '#ff7a2c', tip: '#fff0a8', glow: '#ff8a3a' },
   verdant: { deep: '#0f7a62', body: '#38d68a', tip: '#e6ffc0', glow: '#4ce896' },
+  rose: { deep: '#a02a6a', body: '#f47ab4', tip: '#ffe6f2', glow: '#ff8ac0' },
+  gold: { deep: '#b05a10', body: '#ffb92e', tip: '#fff6c8', glow: '#ffcf5a' },
   frost: { deep: '#4a78d8', body: '#9cd4ff', tip: '#ffffff', glow: '#8cc8ff' },
 } satisfies Record<string, { deep: string; body: string; tip: string; glow: string }>;
 export type CrystalHue = keyof typeof CRYSTAL_HUES;
@@ -78,6 +80,6 @@ export function crystalMaterial(hue: CrystalHue = 'aether'): THREE.ShaderMateria
         // a slanted cut of light inside, sliding as the eye moves
         float s = fract(t * 1.3 + vC.y * 3.0 + dot(V.xz, vec2(0.9, -0.6))), cut = smoothstep(0.42, 0.44, s) * smoothstep(0.58, 0.56, s); c = mix(c, uTipC, 0.35 * cut * smoothstep(0.1, 0.4, t));
         float rim = smoothstep(0.86 - px, 0.90 + px * 0.5, vC.w); c = mix(c, uTipC * 1.05, 0.85 * rim * smoothstep(0.0, 0.3, t)); c += uTipC * 0.25 * smoothstep(0.55, 0.75, 1.0 - nv);
-        float pulse = 0.88 + 0.12 * sin(uTime * 1.1 - t * 2.4 + vC.y * 1.5); float day = dot(uPkLit, vec3(0.3333)); c *= (mix(0.92, 0.42, uNight) * day + mix(0.10, 0.62, uNight) * (0.5 + t)) * pulse * mix(0.8, 1.06, vHot);
+        float pulse = 0.88 + 0.12 * sin(uTime * 1.1 - t * 2.4 + vC.y * 1.5); float day = dot(uPkLit, vec3(0.3333)); c *= (mix(0.92, 0.42, uNight) * day + mix(0.10, 0.62, uNight) * (0.5 + t)) * pulse * mix(0.8, 1.06, vHot); c *= 1.0 + 0.72 * min(uBlaze.x, 0.0); c = mix(c, uTipC, 0.5 * max(uBlaze.x, 0.0) * smoothstep(0.1, 0.9, t)) * (1.0 + 0.55 * max(uBlaze.x, 0.0));
         gl_FragColor = vec4(max(hangFar(c, vW), vec3(0.0)), celInk(0.30 * (1.0 - pkHaze(distance(vW, uCamPos))), (viewMatrix * vec4(N, 0.0)).xyz)); }` });
 }

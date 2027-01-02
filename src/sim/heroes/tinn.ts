@@ -95,7 +95,8 @@ function crush(w: World, m: Mob, dmg: number, r: number, by: number, ap: number)
 /** These have nothing they could point at it. They are only quicker when it burns close by. */
 const MUTE: ReadonlySet<TowerId> = new Set<TowerId>(['lavender', 'musicbox', 'moneybox', 'pins', 'brazier', 'runes', 'portal', 'moonwell', 'pylon']);
 /** Of one light: what towers are told; those who hit on a ring and nowhere else, so that reaching further would take the ring off the road (`ring`: quicker, and no more); and those without a shot; whether it walks; Wardens who hit harder because of it. */
-const lit = memory(() => ({ sig: { x: 0, z: 0, t: -1, rate: 1 } as Signal, ring: { x: 0, z: 0, t: -1, rate: 1 } as Signal, near: { x: 0, z: 0, t: -1, rate: 1 } as Signal, r: 0, speed: 0, prey: null as Mob | null, orders: 0, loud: false, mul: 1 }));
+const light = (): Signal => ({ x: 0, z: 0, r: 0, t: -1, rate: 1, far: 0 });
+const lit = memory(() => ({ sig: light(), ring: light(), near: light(), r: 0, speed: 0, prey: null as Mob | null, orders: 0, loud: false, mul: 1 }));
 function mark(w: World, x: HeroX, c: Cast): void {
   const S = shapeOf('onmymark', formOf(x, 'c'), c.rank), A = F('onmymark', 0), O = F('onmymark', 1), walk = formed(x, c, 'standingorder'); w.after(S.delay, () => {
     const zx = w.addZone('signal', c.l.x, c.l.z, c.l.r, c.n('dur') * (walk ? 1 + O.dur : 1) * (c.echo ? x.m.echo : 1), x.h.id), Z = lit(zx); Z.sig.rate = Z.ring.rate = 1 + c.n('rate'); Z.sig.far = c.n('far'); Z.ring.far = 0; Z.sig.r = Z.ring.r = c.l.r; Z.near.rate = 1 + c.n('quick'); Z.r = c.n('near'); Z.speed = walk ? O.speed : 0; Z.orders = talent(x, 'tinn16a') ? T('tinn16a').dmg : 0; burnOn(w, zx);
@@ -123,7 +124,7 @@ function allStrike(w: World, t: TowerX, b: Bench, mul: number): void {
 /** Every tick: who can reach it. The newest light is stepped last, so a tower that reaches two follows that one. */
 function burnOn(w: World, zx: ZoneX): void {
   const Z = lit(zx), z = zx.z, t = w.time + 2 * TICK, { sig, ring, near } = Z; if (Z.speed > 0) follow(w, zx); sig.x = ring.x = near.x = z.x; sig.z = ring.z = near.z = z.z; sig.t = ring.t = near.t = t;
-  for (const o of w.towers) { const d = (o.t.x - z.x) ** 2 + (o.t.z - z.z) ** 2; if (MUTE.has(o.t.type)) { if (d <= Z.r ** 2) o.signal = near; continue; } const far = o.range * o.reach * (1 - 0.35 * w.state.dim) * (o.signal && o.signal.t > w.time && (o.signal as Signal).far ? 1 : 1 + sig.far!); if (d <= far * far) o.signal = o.t.type === 'orrery' ? ring : sig; }
+  for (const o of w.towers) { const d = (o.t.x - z.x) ** 2 + (o.t.z - z.z) ** 2; if (MUTE.has(o.t.type)) { if (d <= Z.r ** 2) o.signal = near; continue; } const far = o.range * o.reach * (1 - 0.35 * w.state.dim) * (o.signal && o.signal.t > w.time && o.signal.far ? 1 : 1 + sig.far); if (d <= far * far) o.signal = o.t.type === 'orrery' ? ring : sig; }
   if (Z.orders > 0 && w.heroes[z.owner]?.h.state === 'alive') for (const o of w.heroes) if (o.h.id !== z.owner) spur(w, o, z, Z.orders);   // once he has left there is nobody to take it back
 }
 /** Standing Order: after the strongest one inside, and never faster than it can. */

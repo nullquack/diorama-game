@@ -4,7 +4,7 @@
  * `Dolls` holds what lives longer than one frame (the whirl, the signs, the dart); everything else is a function of an event.
  */
 import * as THREE from 'three';
-import { HF, type Enemy, type SimEvent } from '@/sim/types';
+import { HF, type Enemy, type Hero, type SimEvent } from '@/sim/types';
 import { abilityOf, shardsReach, SWING_HIT } from '@/content/heroes';
 import type { ViewCtx } from '../types';
 import { ARC } from './arcs';
@@ -19,7 +19,7 @@ import { Q, lookQ, mulQ, yawQ } from './solids';
 import { M, type SpriteDef } from './sprites';
 import { cell } from './atlas';
 
-export const GOLD = '#ffc43a', GOLD_DEEP = '#e8871a', /** what her blade looks like in the air */ GLAZE = '#4f9cff', STEEL = '#dcebff', VIOLET = '#8a4dff', LILAC = '#cdb0ff', NIGHTINK = '#1b1348';
+export const GOLD = '#ffc43a', GOLD_DEEP = '#e8871a', /** what her blade looks like in the air */ GLAZE = '#4f9cff', STEEL = '#dcebff', /** the body of a light stroke: cold bright steel, so that the gold and the player's own colour stand out on it and it is no flag */ SHEEN = '#b4d2ff', VIOLET = '#8a4dff', LILAC = '#cdb0ff', NIGHTINK = '#1b1348';
 const WHITE = col('#ffffff');
 /** a splinter of the mended blade (looks/saga.ts makes it): pale steel on both sides, gold where it was broken. tint 1 = the steel, tint 2 = the gold */
 export const BLADE = solid('blade');
@@ -72,6 +72,11 @@ export function brush(c: Core, f: (u: number) => void, n: number, a: number, b: 
 export function line(c: Core, f: (u: number) => void, n: number, a: number, b: number, w: number, color: string, alpha = 1, taper = true): void { if (b - a < 0.004 || alpha < 0.01) return; c.ribbons.begin(RB.STREAK, w, col(color), alpha, 1); for (let i = 0; i <= n; i++) { const q = i / n; f(a + (b - a) * q); c.ribbons.pt(AT.x, AT.y, AT.z, 1, taper ? Math.sqrt(Math.sin(Math.PI * Math.min(0.985, 0.02 + q * 0.97))) : 1); } }
 /** the last tenth of a second before something happens: lines of light run together in a point */
 export function gather(c: Core, x: number, y: number, z: number, r: number, color: string, n: number, dur: number): void { const s = Math.random() * 9; act(c, dur, (k) => { const q = k * k; for (let i = 0; i < n; i++) { const a = i / n * 6.2832 + j1(i + s) * 1.2, e = 0.5 - j1(i * 3.1 + s), l = r * (0.7 + 0.5 * j1(i * 5.3 + s)), d0 = l * (1 - q), d1 = Math.min(l, d0 + 0.5 * r * (1 - 0.4 * q)); c.ribbons.begin(RB.STREAK, 0.055, col(color), 1, 1); for (let p = 0; p < 3; p++) { const d = d1 + (d0 - d1) * p / 2; c.ribbons.pt(x + Math.sin(a) * d, y + e * d * 1.3, z + Math.cos(a) * d, 1, p === 0 ? 0.1 : p === 1 ? 1 : 0.7); } } }); }
+/** a shot leaves: one short needle of the Warden's own colour out of the point of the weapon. At arm's length the shot itself flies for a frame or two, and this is all one sees of it */
+export function release(c: Core, v: ViewCtx, h: Hero, color: string, ink: string, heart = '#ffffff'): void {
+  const t = tipOf(c, v, h.id), x = t.x, y = t.y, z = t.z, sx = Math.sin(h.aim), sz = Math.cos(h.aim), k = v.localSlots.includes(h.id) ? 1 : 0.55, L = 1.2 + 0.9 * k, f = (u: number): void => { AT.x = x + sx * (u * L - 0.15); AT.y = y - 0.12 * u; AT.z = z + sz * (u * L - 0.15); };
+  act(c, 0.15, (q) => { const hd = Math.min(1, 0.45 + q * 2.2), tl = Math.pow(Math.max(0, (q - 0.2) / 0.8), 1.4); brush(c, f, 6, tl * 0.96, hd, 0.25 * k * (1 - 0.5 * q), color, 1, heart, ink); for (const s of [1, -1]) line(c, (u) => { const d = 0.05 + u * 0.55 * (0.6 + q), w = s * (0.06 + u * 0.42); AT.x = x + sx * d + sz * w; AT.y = y + 0.06 * u; AT.z = z + sz * d - sx * w; }, 3, q * 0.9, Math.min(1, 0.4 + q * 3), 0.055 * k, color, 1); });
+}
 /** balls of dust thrown out to one side of a line from a to b */
 export function dustAlong(c: Core, ax: number, az: number, bx: number, bz: number, n: number, v: number, size = 1.1): void { const dx = bx - ax, dz = bz - az, l = len2(dx, dz) || 1, sx = dx / l, sz = dz / l; for (let i = c.sprites.count(n); i > 0; i--) { const t = Math.random(), s = i % 2 ? -1 : 1, x = ax + dx * t, z = az + dz * t, q = rnd(0.4, 1) * v; if (c.ground.edge(x, z) < 0) continue; c.sprites.emit(P.skirt, x, c.y(x, z) + 0.15, z, sz * s * q + sx * q * 0.5, rnd(0.2, 1), -sx * s * q + sz * q * 0.5, size, c.dust, null, t * 0.08); } }
 /** where a line from (x, z) leaves the island, at most `l` */
@@ -82,8 +87,8 @@ export function reachOf(c: Core, x: number, z: number, dir: number, l: number): 
 export function swing(c: Core, e: Extract<SimEvent, { e: 'swing' }>, color: number, loud: number): void {
   const g = c.y(e.x, e.z), pc = col(PLAYER[color % 4]), hit = SWING_HIT[e.step] ?? 0.05, round = e.arc > 3, up = e.up ? 0.9 : 0, sx = Math.sin(e.dir), sz = Math.cos(e.dir), a = 0.45 + 0.55 * loud;
   if (!round && e.arc < 0.3) { thrust(c, e.x, g + 1.1 + up * 0.6, e.z, e.dir, e.reach, pc, loud, Math.min(hit, 0.06)); return; }
-  if (round) { const low = e.step < 3; c.arcs.add(ARC.ROUND, e.by, e.x, g + (low ? 1.35 : 0.95) + up, e.z, e.dir, e.reach, Math.PI * 1.02, e.step === 1 ? -1 : 1, low ? 0.38 : 0.46, col(low ? GLAZE : GOLD), pc, a, Math.max(0, hit - 0.09)); if (e.up) return; c.later(hit, () => { c.decals.add(D.RING, e.x, e.z, e.reach, col('#ffe9b0'), 0.4, { p: 1, alpha: a }); c.wheel(P.skirt, 9 * loud, e.x, e.z, e.reach * 0.6, 0.14, 2.6, 0.5, 1.6, 1.1, c.dust); }); return; }
-  if (e.step < 3) { c.arcs.add(ARC.SWEEP, e.by, e.x, g + 1.05 + up, e.z, e.dir, e.reach, e.arc + 0.12, e.step === 1 ? 1 : -1, 0.30, col(GLAZE), pc, a, hit - 0.055); return; }
+  if (round) { const low = e.step < 3; c.arcs.add(ARC.ROUND, e.by, e.x, g + (low ? 1.35 : 0.95) + up, e.z, e.dir, e.reach, Math.PI * 1.02, e.step === 1 ? -1 : 1, low ? 0.38 : 0.46, col(low ? SHEEN : GOLD), pc, a, Math.max(0, hit - 0.09)); if (e.up) return; c.later(hit, () => { c.decals.add(D.RING, e.x, e.z, e.reach, col('#ffe9b0'), 0.4, { p: 1, alpha: a }); c.wheel(P.skirt, 9 * loud, e.x, e.z, e.reach * 0.6, 0.14, 2.6, 0.5, 1.6, 1.1, c.dust); }); return; }
+  if (e.step < 3) { c.arcs.add(ARC.SWEEP, e.by, e.x, g + 1.05 + up, e.z, e.dir, e.reach, e.arc + 0.12, e.step === 1 ? 1 : -1, 0.30, col(SHEEN), pc, a, hit - 0.055); return; }
   c.arcs.add(ARC.CHOP, e.by, e.x, g + 0.95 + up * 0.4, e.z, e.dir, e.reach, e.arc, 1, 0.36, col('#ffb52e'), pc, a, hit - 0.075);
   c.later(hit, () => { // the blade meets the floor: a star, a crack with gold in it, dust thrown on ahead
     const r = e.reach * 0.78, x = e.x + sx * r, z = e.z + sz * r, y = c.y(x, z); if (c.ground.edge(x, z) < 0) return; if (c.ground.isWater(x, z)) { c.puff(P.drop, 8, x, y, z, 3, 4, 0.2, 1.4); return; }

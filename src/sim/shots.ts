@@ -38,7 +38,7 @@ export function updateShots(w: World): void {
       if (near.length > 1) near.sort((a, b) => (a.e.x - ax) ** 2 + (a.e.z - az) ** 2 - (b.e.x - ax) ** 2 - (b.e.z - az) ** 2 || a.e.id - b.e.id);
       for (const m of [...near]) {
         if (m.dead || s.hits.includes(m.e.id)) continue; const rr = m.r + s.w; let d2 = seg(ax, az, p.x, p.z, m.e.x, m.e.z); if (d2 > rr * rr && m.segs) for (let k = 0; k < m.segN * 2; k += 2) d2 = Math.min(d2, seg(ax, az, p.x, p.z, m.segs[k], m.segs[k + 1])); if (d2 > rr * rr) continue;
-        const dy = Math.abs(p.y - m.y); if (dy > (w.isAir(m) ? 1.1 : 1.5) + m.h * 0.5 && m.e.id !== s.target) continue;
+        const dy = Math.abs(p.y - m.y); if (!s.flat && dy > (w.isAir(m) ? 1.1 : 1.5) + m.h * 0.5 && m.e.id !== s.target) continue;
         hit = m; strike(w, s, m, S, moved); if (s.ttl <= -50) break;
       }
     }

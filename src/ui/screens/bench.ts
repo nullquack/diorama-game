@@ -16,8 +16,10 @@ const STARS = PERK_IDS.map((id) => PERKS[id] as PerkDef), of = (f: FigureId): Pe
 const NAME_AT: Record<FigureId, [number, number]> = { bow: [0.215, 0.295], wolf: [0.2, 0.53], crown: [0.5, 0.185], hammer: [0.965, 0.305], ship: [0.8, 0.69], flame: [0.69, 0.84], owl: [0.256, 0.805] };
 /** the part of the map a small screen shows at a time: middle and side */
 const FRAME = Object.fromEntries(FIGURE_IDS.map((f) => { const s = of(f), xs = s.map((a) => a.x), ys = s.map((a) => a.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); return [f, { x: (x0 + x1) / 2, y: (y0 + y1) / 2 + 0.012, s: Math.max(x1 - x0, y1 - y0) + 0.13 }]; })) as Record<FigureId, { x: number; y: number; s: number }>;
+/** every star has its own note: the figure it belongs to and its place in it */
+const note = (what: 'lit' | 'out', id: string): UiSound => `star_${what}:${FIGURE_IDS.indexOf(PERKS[id]!.figure) * 10 + of(PERKS[id]!.figure).findIndex((x) => x.id === id)}` as UiSound;
 const EIGHT = Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8, r = i % 2 ? 23 : i % 4 ? 36 : 48; return `${(r * Math.sin(a)).toFixed(1)} ${(-r * Math.cos(a)).toFixed(1)}`; }).join('L');
-const body = (x: PerkDef): string => `<svg class="st" viewBox="-50 -50 100 100">${x.not ? `<path d="M${EIGHT}Z"/>` : '<circle r="40"/>'}</svg>`;
+const body = (x: PerkDef): string => `<svg class="starsvg" viewBox="-50 -50 100 100">${x.not ? `<path d="M${EIGHT}Z"/>` : '<circle r="40"/>'}</svg>`;
 
 export class BenchScreen extends Screen {
   private sel = ''; private warn = ''; private sure = false; private finger = false; private fig: FigureId = 'crown';
@@ -52,7 +54,7 @@ export class BenchScreen extends Screen {
     };
     this.sq = h('div.skysq', null, h('i.milk'), art, h('i.pole', { title: t(W.pole), html: '<svg viewBox="0 0 48 48"><path d="M24 2 46 24 24 46 2 24Z"/><path class="c" d="M24 17v14"/></svg>' }), STARS.map(tool), FIGURE_IDS.map((f) => { const s = h('span.fname', { style: { left: `${NAME_AT[f][0] * 100}%`, top: `${NAME_AT[f][1] * 100}%`, '--c': FIGURE[f].colour } }, h('b', null, t(FIGURE[f].name)), h('small', null, t(FIGURE[f].about))); this.names.set(f, s); return s; }), FIGURE_IDS.map((f) => { const [a, b] = of(f).filter((x) => x.not); return h('span.orw', { 'data-f': f, style: { left: `${(a.x + b.x) * 50}%`, top: `${(a.y + b.y) * 50}%` } }, t(W.or)); }));
     const map = h('div.skymap', null, this.sq); let x0 = NaN; map.addEventListener('pointerdown', (e) => { x0 = e.clientX; }); map.addEventListener('pointerup', (e) => { const d = e.clientX - x0; x0 = NaN; if (this.small && Math.abs(d) > 48) this.turn(d < 0 ? 1 : -1); });
-    const turn = (d: 1 | -1): HTMLElement => h('button.flip', { class: d < 0 ? 'l' : 'r', 'data-k': d < 0 ? 'fig-prev' : 'fig-next', 'data-snd': 'dial', 'aria-label': t(d < 0 ? W.prev : W.next), html: icon('back'), on: { click: () => this.turn(d) } });
+    const turn = (d: 1 | -1): HTMLElement => h('button.figflip', { class: d < 0 ? 'l' : 'r', 'data-k': d < 0 ? 'fig-prev' : 'fig-next', 'data-snd': 'dial', 'aria-label': t(d < 0 ? W.prev : W.next), html: icon('back'), on: { click: () => this.turn(d) } });
     this.mini = h('div.minisky', null, turn(-1), h('span.minimap', null, el(`<svg viewBox="0 0 1000 1000" aria-hidden="true">${STARS.map((x) => `<circle data-id="${x.id}" cx="${n(x.x)}" cy="${n(x.y)}" r="${x.not ? 34 : 24}" style="color:${FIGURE[x.figure].colour}"/>`).join('')}<rect x="0" y="0" width="10" height="10" rx="40"/></svg>`)), h('span.mtt', null, h('b'), h('small')), turn(1));
     this.count = h('span.full'); this.brief = h('span.brief'); this.purse = h('span.wallet.num.stars-in', null, h('span', { html: icon('starSolid') }), this.count, this.brief); this.side = h('div.benchside');
     this.root.append(headRow(t(S.bench.title), () => this.close(), this.purse, t(W.sub)), h('div.benchgrid', null, h('div.benchleft', null, this.mini, map), this.side)); this.paint(); this.panel(greet !== undefined);
@@ -61,7 +63,7 @@ export class BenchScreen extends Screen {
   private seated = ''; private up = 0; override tick(dt: number): void { this.up += dt; const W = this.sq.clientWidth, k = `${W} ${this.small} ${this.fig} ${this.up > 0.6}`; if (!W || k === this.seated) return; this.seated = k; this.seat(); }
   private seat(): void {
     type Box = [x0: number, y0: number, x1: number, y1: number]; const sq = this.sq.getBoundingClientRect(), z = sq.width || 1, rect = (e: Element): Box => { const r = e.getBoundingClientRect(); return [r.left - sq.left, r.top - sq.top, r.right - sq.left, r.bottom - sq.top]; }, over = (a: Box, b: Box): number => Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0])) * Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]));
-    const ring = rect(this.tools.get('bow1')!), bodies = new Map<string, Box>(STARS.map((x) => [x.id, rect(this.tools.get(x.id)!.querySelector('.st')!)])), rem = z / this.sq.clientWidth * parseFloat(getComputedStyle(document.documentElement).fontSize), SIDES = ['b', 't', 'r', 'l'] as const, like = [0, 0.12, 0.2, 0.2];
+    const ring = rect(this.tools.get('bow1')!), bodies = new Map<string, Box>(STARS.map((x) => [x.id, rect(this.tools.get(x.id)!.querySelector('.starsvg')!)])), rem = z / this.sq.clientWidth * parseFloat(getComputedStyle(document.documentElement).fontSize), SIDES = ['b', 't', 'r', 'l'] as const, like = [0, 0.12, 0.2, 0.2];
     for (const f of FIGURE_IDS) {
       const list = of(f), fixed = [...this.names.get(f)!.children, ...this.sq.querySelectorAll(`.orw[data-f="${f}"]`)].map(rect), put = new Map<string, Box>();
       const at = (x: PerkDef, i: number): Box => { const b = bodies.get(x.id)!, n = rect(this.tools.get(x.id)!.querySelector('.nm')!), w = n[2] - n[0], h = n[3] - n[1], cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, g = 0.125 * rem; const q = Math.max(ring[3] - ring[1], b[3] - b[1]) / 2 + g, r = (b[3] - b[1]) / 2 + g; return i === 0 ? [cx - w / 2, cy + r, cx + w / 2, cy + q + h] : i === 1 ? [cx - w / 2, cy - q - h, cx + w / 2, cy - r] : i === 2 ? [cx + r, cy - h / 2, cx + q + w, cy + h / 2] : [cx - q - w, cy - h / 2, cx - r, cy + h / 2]; };
@@ -103,18 +105,18 @@ export class BenchScreen extends Screen {
   private pick(id: string): void { if (this.sel === id && this.fig === PERKS[id]!.figure) return; this.sel = id; this.fig = PERKS[id]!.figure; this.warn = ''; this.sure = false; this.paint(); this.panel(); }
 
   private press(id: string): void {
-    const p = this.p, x = PERKS[id]!; if (p.perks.includes(id)) { const n = p.perks.length - returnPerk(id, p.perks).length - 1; if (n > 0 && this.warn !== id) { this.warn = id; uiBus.sound('tick'); this.panel(); return; } const q = putOut(p, id); this.warn = ''; if (q) { this.ui.store.setProfile(q); uiBus.sound('switch'); this.paint(); this.panel(); } return; }
+    const p = this.p, x = PERKS[id]!; if (p.perks.includes(id)) { const n = p.perks.length - returnPerk(id, p.perks).length - 1; if (n > 0 && this.warn !== id) { this.warn = id; uiBus.sound('tick'); this.panel(); return; } const q = putOut(p, id); this.warn = ''; if (q) { this.ui.store.setProfile(q); uiBus.sound(note('out', id)); this.paint(); this.panel(); } return; }
     const q = lightStar(p, id); if (!q) { uiBus.sound('deny'); const b = this.tools.get(id)!; b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); return; }
     this.ui.store.setProfile(q); this.warn = ''; this.light([id]);
   }
   private suggest(): void { const had = this.p.perks, q = lightSuggested(this.p); if (!q) { uiBus.sound('deny'); return; } this.ui.store.setProfile(q); this.light(q.perks.filter((id) => !had.includes(id))); }
-  private reset(): void { if (!this.sure) { this.sure = true; this.panel(); return; } this.sure = false; const q = putAllOut(this.p); if (q) { this.ui.store.setProfile(q); uiBus.sound('switch'); this.paint(); this.panel(); } }
+  private reset(): void { if (!this.sure) { this.sure = true; this.panel(); return; } this.sure = false; const was = this.p.perks[0], q = putAllOut(this.p); if (q) { this.ui.store.setProfile(q); uiBus.sound(was ? note('out', was) : 'switch'); this.paint(); this.panel(); } }
   /** One after the other from the purse to their places; each has its own note, and the last of a figure its whole drawing. */
   private light(ids: readonly string[]): void {
     const calm = reducedMotion(), from = this.purse.firstElementChild!.getBoundingClientRect(), base = this.root.getBoundingClientRect();
     ids.forEach((id, i) => { const b = this.tools.get(id)!, x = PERKS[id]!, wait = calm ? 0 : i * 110; b.style.setProperty('--wait', `${wait + (calm ? 0 : 330)}ms`); (this.fills.get(id) as SVGElement).style.setProperty('--wait', `${wait + (calm ? 0 : 330)}ms`); b.classList.add('new'); setTimeout(() => b.classList.remove('new'), wait + 1400);
       if (!calm) { const to = b.getBoundingClientRect(), s = h('i.flystar', { html: icon('starSolid') }); this.root.append(s); const a = s.animate([{ transform: `translate(${from.left + from.width / 2 - base.left}px,${from.top + from.height / 2 - base.top}px) scale(1)`, opacity: 1 }, { transform: `translate(${to.left + to.width / 2 - base.left}px,${to.top + to.height / 2 - base.top}px) scale(.7)`, opacity: 1 }], { duration: 350, delay: wait, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'backwards' }); a.onfinish = a.oncancel = () => s.remove(); }
-      setTimeout(() => { uiBus.sound('star' as UiSound); /* star_lit and star_end, once src/audio/effects.ts has them */ if (x.not) { const a = this.arts.get(x.figure)!; a.classList.add('blaze'); setTimeout(() => a.classList.remove('blaze'), 1100); } }, wait + (calm ? 0 : 330)); });
+      setTimeout(() => { uiBus.sound(x.not ? 'star_end' as UiSound : note('lit', id)); if (x.not) { const a = this.arts.get(x.figure)!; a.classList.add('blaze'); setTimeout(() => a.classList.remove('blaze'), 1100); } }, wait + (calm ? 0 : 330)); });
     this.paint(); this.panel();
   }
 }

@@ -7,7 +7,7 @@ import { elementOf } from '@/content/towers';
 import { PERKS } from '@/content/workbench';
 import { formOf, hurry as cut, maxCharges, setRest, type Cast } from './cast';
 import { mark, renew } from './elements';
-import { HERO_SIM } from './heroes';
+import { HERO_SIM, noted } from './heroes';
 import { bowDamage } from './heroes/core';
 import { loose, type Attack } from './heroes/basic';
 import { splinters } from './heroes/saga';
@@ -111,7 +111,7 @@ export function hit(w: World, x: HeroX, m: Mob, dmg: number, s: Touch): number {
 /** Whoever hurts somebody, with whatever: how much harder that is, and whose cast it was. `crit`: a telling blow. */
 export function pairs(w: World, m: Mob, amt: number, _src: HitSrc, by: number, crit = false): number {
   const g = w.deal.great; if (g) { const x = warden(w, by); if (x) { const K = kit(x); if (K.casts) { const A = ACTS.get(g); if (A) { A.met = true; const q = onMob(m); q.act = A; q.actT = w.time; } } if (x.m.spotter > 0) { const X = mine(x); X.last = m; X.lastT = w.time; } if (crit && x.m.ripe > 0) renew(m, x.m.ripe); } }
-  return m.crackT > w.time ? amt * w.team.react.crackMul : amt;
+  if (by >= 100) amt *= noted(w, m); return m.crackT > w.time ? amt * w.team.react.crackMul : amt;
 }
 /** Nothing of today makes a tower go through armour by itself. */
 export const bare = (_w: World, _m: Mob, _src: HitSrc): boolean => false;

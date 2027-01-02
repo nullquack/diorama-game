@@ -13,7 +13,7 @@ import { col, rnd, vfxSettings, len2 } from './fx/common';
 import { Core } from './fx/core';
 import { D } from './fx/decals';
 import * as X from './fx/dolls';
-import { burstBy, landBy, lookOf } from './fx/looks';
+import { burstBy, landBy, LOOKS, lookOf } from './fx/looks';
 import { react } from './fx/react';
 import * as R from './fx/recipes';
 import { RB } from './fx/ribbons';
@@ -188,8 +188,8 @@ export class Vfx implements ViewSystem {
       case 'shieldbreak': { const y = c.y(e.x, e.z) + 0.6; c.sprites.emit(R.P.crit, e.x, y, e.z, 0, 0, 0, 1.1, col('#ffffff'), col('#e07a5a')); c.toss(R.T.scrap, 5, e.x, y, e.z, 2.6, 4, col('#e0705a'), undefined, 1.1); c.puff(R.P.fibre, 5, e.x, y, e.z, 2.4, 2.4, 0.2, 1.2, col('#ff9a7a')); break; }
       case 'shot': this.shot(e, c); break;
       case 'impact': { const mine = landBy(e.kind); if (mine) mine(c, e, ctx); else this.impact(e, c); break; }
-      case 'chain': this.chain(e.pts, c); break;
-      case 'pulse': this.pulse(e, ctx, c); break;
+      case 'chain': { const mine = lookOf(ctx, 100 + e.tower)?.chain; if (mine) mine(c, e, ctx); else this.chain(e.pts, c); break; }
+      case 'pulse': { const mine = lookOf(ctx, 100 + e.tower)?.pulse; if (mine) mine(c, e, ctx); else this.pulse(e, ctx, c); break; }
       case 'build': if (plot) R.build(c, plot.x, plot.z, plot.kind === 'std'); break;
       case 'upgrade': if (plot) R.upgrade(c, plot.x, plot.z, e.level); break;
       case 'sell': if (plot) { R.sell(c, plot.x, plot.z, e.gold); this.text(plot.x, c.y(plot.x, plot.z) + 2.4, plot.z, `+${Math.round(e.gold)}`, '#ffd061', 1.1); } break;
@@ -236,7 +236,7 @@ export class Vfx implements ViewSystem {
       case 'dash': R.dash(c, e.x, e.z, e.dir); break;
       case 'react': react(c, e.k, e.x, e.y, e.z, Math.max(1, REACTIONS[e.k]?.r ?? 1)); break;
       case 'wake': lookOf(ctx, 100 + e.id)?.wake?.(c, e, ctx); break;
-      case 'tower': lookOf(ctx, 100 + e.id)?.tower?.(c, e, ctx); break;
+      case 'tower': (e.k === 'port' ? LOOKS.portal /* its id is whoever fell in */ : lookOf(ctx, 100 + e.id))?.tower?.(c, e, ctx); break;
       case 'cast': { const mine = lookOf(ctx, e.by)?.cast; if (mine) { mine(c, e, ctx, this.near(ctx, e.by)); break; } } if (e.again) break; if (e.slot !== 'r') { if (e.hero === 'saga') { this.dolls.dart(e.by, c.now); X.dart(c, e.x, e.z, e.dir, this.loud(e.by)); this.quake(0.14 * this.loud(e.by), e.x, e.z); break; } if (e.hero === 'rune') { X.fullStop(c, e.x, e.z, e.dir, this.loud(e.by)); break; }
         R.heroQ(c, e.hero, e.x, e.z, e.dir, e.hero === 'flint' ? 7.5 : 20, this.loud(e.by)); this.quake((e.hero === 'tinn' ? 0.4 : 0.12) * this.loud(e.by), e.x, e.z); break; }
         R.heroR(c, e.hero, e.x, e.z, e.dir, 7, this.loud(e.by)); if (e.hero === 'rune') X.lastChapter(c, e.x, e.z, this.loud(e.by)); this.quake((e.hero === 'flint' ? 0.7 : 0.4) * this.loud(e.by), e.x, e.z); if (e.hero === 'tinn') this.banners.push({ x: e.x, z: e.z, t: 0, dir: e.dir });

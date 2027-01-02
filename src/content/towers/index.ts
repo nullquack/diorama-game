@@ -43,7 +43,7 @@ export function elementOf(t: Pick<Tower, 'type' | 'branch' | 'level' | 'lent'> |
 }
 /** Code of the nearest tower with an element (lent counts) within 6 steps, 0 = none. The button, the preview and the cast ask the same function. */
 export function nearElement(s: Pick<GameState, 'towers'>, x: number, z: number): number {
-  let best = 0, bd = 6; for (const t of s.towers) { const d = Math.hypot(t.x - x, t.z - z); if (d > bd) continue; const e = elCode(elementOf(t)); if (e > 0) { best = e; bd = d; } } return best;
+  let best = 0, bd = 6; for (const t of s.towers) { const d = Math.hypot(t.x - x, t.z - z); if (d > bd) continue; const e = t.type === 'pylon' ? (t.mode & 3) + 1 : elCode(elementOf(t)); if (e > 0) { best = e; bd = d; } } return best;
 }
 /** Can it touch what flies: the tower, or what its branch has become. */
 export function reachesAir(t: Pick<Tower, 'type' | 'branch' | 'level'>): boolean { const d = TOWERS[t.type]; return (t.level >= BRANCH_LEVEL && t.branch ? d[t.branch].air : undefined) ?? d.air; }
@@ -55,6 +55,8 @@ const MUZZLE: Partial<Record<TowerId, [number, number][]>> = {
   leyden: [[2.65, 0], [3.2, 0], [4.05, 0], [5, 0], [3.9, 0]],
   lavender: [[1.8, 0], [2.2, 0], [2.6, 0], [3.3, 0.6], [2.8, 0]],
   lens: [[2.4, 0.4], [2.8, 0.4], [3.2, 0.4], [3.6, 0.4], [3.6, 0.4]],
+  falcon: [[3, 0], [3.5, 0], [4, 0], [4, 0], [4, 0]],
+  roost: [[2.6, 0], [2.6, 0], [2.6, 0], [2.6, 0], [2.6, 0]], souls: [[2.4, 0], [2.4, 0], [2.4, 0], [2.4, 0], [2.4, 0]], hex: [[2.6, 0], [2.6, 0], [2.6, 0], [2.6, 0], [2.6, 0]],
 };
 export const muzzle = (type: TowerId, level: number, branch: Branch = ''): [number, number] => MUZZLE[type]?.[level >= BRANCH_LEVEL ? (branch === 'b' ? 4 : 3) : level - 1] ?? [2, 0];
 export const LENS_RAMP = { time: 2.6, max: 3, keep: 0.35 };
@@ -111,10 +113,7 @@ export function priceOf(s: GameState, slot: number, type: TowerId, level: TowerL
 export const REGRET = 12;
 /** Refund for selling. */
 export const sellValue = (s: GameState, t: Pick<Tower, 'invested' | 'builtT' | 'level'>): number => (t.level === 1 && s.time - t.builtT < REGRET ? t.invested : Math.round(t.invested * sellShare(s)));
-/** Income of all money boxes right now, as paid after the next wave. */
-export function incomeAfterWave(s: GameState): number {
-  let sum = 0; for (const v of boxIncome(s)) sum += v.value; return sum;
-}
+/** What each mine pays after the wave, before its ways (sim/towers/moneybox.ts). */
 export function boxIncome(s: GameState): { tower: Tower; value: number }[] {
   const boxes = s.towers.filter((t) => t.type === 'moneybox').sort((a, b) => b.level - a.level || a.id - b.id);
   return boxes.map((tower, i) => { const st = towerStats('moneybox', tower.level, tower.branch); let v = st.income * Math.pow(MONEY_FALLOFF, i); if (tower.branch === 'a') v += Math.min(INTEREST_CAP, s.gold * st.bonus); return { tower, value: Math.round(v) }; });
@@ -139,7 +138,7 @@ const whole = unit('', '', 0), sec = unit(' s'), one = unit('');
 const R = {
   dmg: { key: 'dmg', label: l('Damage', 'Skade'), v: (s: TowerStats) => s.dmg, fmt: whole },
   every: { key: 'period', label: l('Every', 'Hvert'), v: (s: TowerStats) => s.period, fmt: sec, up: -1 as const },
-  range: { key: 'range', label: l('Range', 'Rekkevidde'), v: (s: TowerStats) => s.range, fmt: one },
+  range: { key: 'range', label: l('Reach', 'Rekkevidde'), v: (s: TowerStats) => s.range, fmt: one },
   area: { key: 'radius', label: l('Blast', 'Treffområde'), v: (s: TowerStats) => s.radius, fmt: one },
   stun: { key: 'stun', label: l('Stun', 'Lammelse'), v: (s: TowerStats) => s.stun, fmt: sec },
   slow: { key: 'slow', label: l('Slows by', 'Bremser'), v: (s: TowerStats) => 1 - s.slow, fmt: percent },
@@ -151,16 +150,16 @@ const R = {
 };
 const count = (en: string, no: string): Row => ({ key: 'count', label: l(en, no), v: (s) => s.count, fmt: whole });
 const ROWS: Record<TowerId, Row[]> = {
-  watch: [R.dmg, R.every, R.range, count('Pins', 'Nåler')],
-  thimble: [R.dmg, R.every, R.area, R.range, count('Beads', 'Perler'), R.stun],
-  globe: [R.slow, R.dps, R.range, { ...R.stun, label: l('Freeze', 'Frys') }, R.brittle],
-  lens: [{ ...R.dps, label: l('Damage per second, cold', 'Skade per sekund, kald') }, { key: 'hot', label: l('Damage per second, hot', 'Skade per sekund, varm'), v: (s) => s.dps * LENS_RAMP.max, fmt: whole }, R.range, count('Beams', 'Stråler')],
-  leyden: [R.dmg, R.every, count('Pests per bolt', 'Skadedyr per lyn'), R.range, R.stun],
-  lavender: [{ ...R.dps, label: l('Poison per second', 'Gift per sekund') }, { ...R.dmg, label: l('Impact damage', 'Treffskade') }, R.area, R.range, { ...R.stun, label: l('Confusion', 'Forvirring') }],
-  toybox: [count('Soldiers', 'Soldater'), R.hp, R.dmg, { key: 'rate', label: l('Speed for neighbours', 'Fart til naboer'), v: (s) => s.rate, fmt: plus }],
-  musicbox: [{ key: 'rate', label: l('Speed for neighbours', 'Fart til naboer'), v: (s) => s.rate, fmt: plus }, { key: 'bow', label: l('Speed for figures', 'Fart til figurer'), v: (s) => s.bow, fmt: plus }, { ...R.range, label: l('Earshot', 'Hørevidde') }, { ...R.stun, label: l('Sleep', 'Søvn') }],
+  watch: [R.dmg, R.every, count('Bolts', 'Piler'), R.range],
+  thimble: [R.dmg, R.every, R.area, count('Pieces', 'Biter'), R.stun, R.range],
+  globe: [R.slow, R.dps, { ...R.stun, label: l('Freeze', 'Frys') }, R.brittle, R.range],
+  lens: [{ ...R.dps, label: l('Damage per second, cold', 'Skade per sekund, kald') }, { key: 'hot', label: l('Damage per second, hot', 'Skade per sekund, varm'), v: (s) => s.dps * LENS_RAMP.max, fmt: whole }, count('Beams', 'Stråler'), R.range],
+  leyden: [R.dmg, R.every, count('Monsters per bolt', 'Monstre per lyn'), R.stun, R.range],
+  lavender: [{ ...R.dps, label: l('Poison per second', 'Gift per sekund') }, { ...R.dmg, label: l('Bottle', 'Flaske') }, R.area, { ...R.stun, label: l('Confusion', 'Forvirring') }, R.range],
+  toybox: [count('Knights', 'Riddere'), R.hp, R.dmg, { key: 'rate', label: l('Speed for towers', 'Fart til tårn'), v: (s) => s.rate, fmt: plus }],
+  musicbox: [{ key: 'rate', label: l('Speed for towers', 'Fart til tårn'), v: (s) => s.rate, fmt: plus }, { key: 'bow', label: l('Speed for Wardens', 'Fart til voktere'), v: (s) => s.bow, fmt: plus }, { ...R.stun, label: l('Sleep', 'Søvn') }, R.range],
   moneybox: [{ key: 'income', label: l('Coins per wave', 'Mynter per bølge'), v: (s) => s.income, fmt: whole }, { key: 'bonus', label: l('Bonus', 'Bonus'), v: (s) => s.bonus, fmt: plus }, R.range],
-  pins: [R.hp, { ...R.dmg, label: l('Prick', 'Stikk') }, R.slow],
+  pins: [R.hp, { ...R.dmg, label: l('Thorns', 'Torner') }, R.slow],
   falcon: [count('Birds', 'Fugler'), R.dmg, { ...R.every, label: l('Each of them every', 'Hver av dem hvert') }, { ...R.stun, label: l('On the ground', 'På bakken') }, { ...R.brittle, label: l('Flyers take', 'Flygende tar') }, R.range],
   roost: [R.dmg, R.every, count('Length of the flight', 'Lengde på turen'), R.area, { ...R.dps, label: l('The road burns', 'Veien brenner') }],
   brazier: [R.dps, { key: 'arc', label: l('Width', 'Bredde'), v: (s) => s.arc, fmt: unit('°', '°', 0) }, R.range],

@@ -51,7 +51,8 @@ export const look: Look = {
   each: (c) => mem(c).shots.gone(c, (f) => { // it is there and gone in a few pictures: the line it drew, from the bow to what it went through, stays a moment longer
     const M = mem(c), { x0, y0, z0 } = f, v = Math.hypot(f.vx, f.vz) || 1, ux = f.vx / v, uz = f.vz / v; let x = f.x + f.vx * 0.03, y = f.y + f.vy * 0.03, z = f.z + f.vz * 0.03, far = len2(x - x0, z - z0);
     for (let i = 0; i < 32; i += 4) { const dx = M.hits[i] - x0, dz = M.hits[i + 2] - z0, d = dx * ux + dz * uz; if (c.now - M.hits[i + 3] < 0.25 && d > far && Math.abs(dx * uz - dz * ux) < 1.5) { far = d; x = M.hits[i]; y = M.hits[i + 1]; z = M.hits[i + 2]; } }
-    act(c, 0.22, (k) => { const a = k * k * 0.9; for (const [w, cc, g] of [[0.34, WINE, 0], [0.19, AMBER, 1]] as const) { c.ribbons.begin(RB.STREAK, w * (1 - 0.7 * k), col(cc), 1, g); for (let i = 0; i <= 6; i++) { const u = a + (1 - a) * i / 6; c.ribbons.pt(x0 + (x - x0) * u, y0 + (y - y0) * u, z0 + (z - z0) * u, 1, i === 0 ? 0.1 : i === 6 ? 0.4 : 1); } } });
+    const line = (k: number): void => { const a = k * k * 0.9; for (const [w, cc, g] of [[0.34, WINE, 0], [0.19, AMBER, 1]] as const) { c.ribbons.begin(RB.STREAK, w * (1 - 0.7 * k), col(cc), 1, g); for (let i = 0; i <= 6; i++) { const u = a + (1 - a) * i / 6; c.ribbons.pt(x0 + (x - x0) * u, y0 + (y - y0) * u, z0 + (z - z0) * u, 1, i === 0 ? 0.1 : i === 6 ? 0.4 : 1); } } };
+    line(0); act(c, 0.22, line); // at once: a picture without it, between the shot and its line, is seen as a blink
   }),
   lands: { pin: (c, e) => struck(c, e.x, e.y, e.z, false), longshot: (c, e) => { const M = mem(c); M.hits.set([e.x, e.y, e.z, c.now], M.n++ % 8 * 4); struck(c, e.x, e.y, e.z, true); } },
   wake: (c, e, v) => {

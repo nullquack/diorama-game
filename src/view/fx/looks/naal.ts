@@ -25,7 +25,7 @@ const TICKS = { ...P.needles, color: ROSE, life: [0.16, 0.2] as const }, STITCH 
 
 interface Tie { a: number; /** the third corner: a tower, −1 none */ b: number; /** tied to a friend instead: her seat */ friend: number; t: number; cut: number; slack: number; seen: number; /** where its ends were last */ pts: number[] }
 interface Net { t: number; x: number; z: number; /** threads that run outward, each so many points x y z */ out: Float32Array[]; /** threads that run round */ round: Float32Array[]; loud: number }
-const mem = memo(() => ({ ties: [null, null, null, null] as (Tie | null)[], needles: new Map<number, { x: number; y: number; z: number; dx: number; dz: number; f: number }>(), net: null as Net | null, rush: 0, frame: -1, n: 0 }));
+const mem = memo(() => ({ ties: [null, null, null, null] as (Tie | null)[], needles: new Map<number, { x: number; y: number; z: number; dx: number; dz: number; f: number }>(), net: null as Net | null, rush: 0, /** where each one's hook was thrown from, when, and how far it gets before it bites */ throws: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, t: -9, far: 11 })), frame: -1, n: 0 }));
 
 /** a small cross of two threads: here it went through */
 function cross(c: Core, x: number, y: number, z: number, s: number, loud: number): void { c.sprites.emit(STITCH, x, y, z, 0, 0, 0, 1.25 * s); if (loud > 0.9) c.sprites.emit(TICKS, x, y, z, 0, 0, 0, 1.1 * s); c.puff(SPARK, 3 * loud, x, y, z, 2.6, 1.6, 0.05); }
@@ -57,7 +57,8 @@ export const look: Look = {
   cast(c, e, v, loud) {
     const { x, z, tx, tz, dir, form } = e, y = c.y(x, z), sx = Math.sin(dir), sz = Math.cos(dir), m = mem(c), i = e.by & 3, k0 = 0.55 + 0.45 * loud, by = e.by;
     if (e.slot === 'a') { // the line flies out, bites, and everything on it comes along
-      const t = tipOf(c, v, by, 'hand'); c.sprites.emit(STITCH, t.x, t.y, t.z, sx, 0, sz, 1.5 * k0); c.decals.add(D.LINE, (x + tx) / 2, (z + tz) / 2, 0.55, col(ROSE), 0.45, { rot: dir, hz: len2(tx - x, tz - z) / 2, alpha: 0.75 * loud });
+      const first = onLine(v, x, z, tx, tz, 0.8, form === 1 ? 4 : 1).pop(), w = m.throws[i]; w.x = x; w.z = z; w.t = c.now; w.far = first ? Math.max(0.7, len2(first.x - x, first.z - z)) : len2(tx - x, tz - z);
+      const t = tipOf(c, v, by, 'hand'); c.sprites.emit(STITCH, t.x, t.y, t.z, sx, 0, sz, 1.5 * k0); c.decals.add(D.LINE, x + sx * w.far / 2, z + sz * w.far / 2, 0.55, col(ROSE), 0.4, { rot: dir, hz: w.far / 2, alpha: 0.75 * loud });
       c.later(THROW, () => {
         const got = onLine(v, x, z, tx, tz, 0.8, form === 1 ? 4 : 1); if (!got.length) { act(c, 0.22, (k) => { const h = tipOf(c, v, by, 'hand'), q = 1 - k; taut(c, h.x, h.y, h.z, h.x + (tx - x) * q, h.y, h.z + (tz - z) * q, 0.07 * k0, 1, 0.3 * k); }); return; }
         for (const g of got) { const b = bodyOf(c, v, g); cross(c, b.x, b.y + 0.5 * b.s, b.z, 1.6, loud); c.decals.add(D.BURST, b.x, b.z, 1.7, col(ROSE), 0.28, { p: 1, alpha: loud }); } quake(v, 0.12 * loud, got[0].x, got[0].z);
@@ -88,10 +89,10 @@ export const look: Look = {
   shots: {
     /** thinner than anything else that flies, and the thread it draws stays for a moment */
     needle(c, p, t, v) {
-      const m = mem(c), L = v.localSlots.includes(p.owner) ? 1 : 0.55, l = Math.sqrt(p.vx * p.vx + p.vy * p.vy + p.vz * p.vz) || 1, k = 700000 + (p.id % 9000) * 2; lookQ(p.vx, p.vy, p.vz); const s = p.crit ? 1.75 : 1.4; c.light.push(SH.NEEDLE, t.x, t.y, t.z, Q.x, Q.y, Q.z, Q.w, s, s, s, STEEL); c.trail(k, t.x - p.vx / l * 0.5, t.y - p.vy / l * 0.5, t.z - p.vz / l * 0.5, (p.crit ? 0.19 : 0.12) * (0.6 + 0.4 * L), col(ROSE), 0.24, RB.STREAK, 1, 0.6 + 0.4 * L); if (L > 0.9) c.trail(k + 1, t.x, t.y, t.z, 0.045, WHITE, 0.34, RB.STREAK, 1, 1);
+      const m = mem(c), L = v.localSlots.includes(p.owner) ? 1 : 0.55, l = Math.sqrt(p.vx * p.vx + p.vy * p.vy + p.vz * p.vz) || 1, k = 700000 + (p.id % 9000) * 2; lookQ(p.vx, p.vy, p.vz); const s = p.crit ? 1.75 : 1.4; c.light.push(SH.NEEDLE, t.x, t.y, t.z, Q.x, Q.y, Q.z, Q.w, s, s, s, STEEL); c.trail(k, t.x - p.vx / l * 0.5, t.y - p.vy / l * 0.5, t.z - p.vz / l * 0.5, (p.crit ? 0.24 : 0.17) * (0.6 + 0.4 * L), col(ROSE), 0.30, RB.STREAK, 1, 0.6 + 0.4 * L); if (L > 0.9) c.trail(k + 1, t.x, t.y, t.z, 0.045, WHITE, 0.34, RB.STREAK, 1, 1);
       let q = m.needles.get(p.id); if (!q) { m.needles.set(p.id, q = { x: 0, y: 0, z: 0, dx: 0, dz: 0, f: 0 }); if (t.age < 0.06) c.sprites.emit(TICKS, t.x, t.y, t.z, p.vx / l, 0, p.vz / l, 0.9); } q.x = t.x; q.y = t.y; q.z = t.z; q.dx = p.vx / l; q.dz = p.vz / l; q.f = m.n;
     },
-    hook(c, p, t, v) { const L = v.localSlots.includes(p.owner) ? 1 : 0.55, h = tipOf(c, v, p.owner, 'hand'), l = len2(p.vx, p.vz) || 1, hx = h.x, hy = h.y, hz = h.z; lookQ(p.vx, 0.05 * l, p.vz, t.age * 14); c.light.push(HOOK, t.x, t.y, t.z, Q.x, Q.y, Q.z, Q.w, 1.7, 1.7, 1.7, STEEL, col(ROSE), 1.2); taut(c, hx, hy, hz, t.x - p.vx / l * 0.5, t.y, t.z - p.vz / l * 0.5, 0.085 * (0.55 + 0.45 * L), 1, 0.16); c.trail(700950 + (p.owner & 3), t.x, t.y, t.z, 0.3 * (0.55 + 0.45 * L), col(ROSE), 0.12, RB.LIGHT, 1, L); },
+    hook(c, p, t, v) { const w = mem(c).throws[p.owner & 3]; if (c.now - w.t > THROW) return; /* the rules let it fly on; here it stays where it has bitten */ const gone = Math.max(1e-3, len2(t.x - w.x, t.z - w.z)), stop = Math.min(1, w.far / gone), X = w.x + (t.x - w.x) * stop, Z = w.z + (t.z - w.z) * stop; const L = v.localSlots.includes(p.owner) ? 1 : 0.55, h = tipOf(c, v, p.owner, 'hand'), l = len2(p.vx, p.vz) || 1, hx = h.x, hy = h.y, hz = h.z; lookQ(p.vx, 0.05 * l, p.vz, t.age * 14); c.light.push(HOOK, X, t.y, Z, Q.x, Q.y, Q.z, Q.w, 1.7, 1.7, 1.7, STEEL, col(ROSE), 1.2); taut(c, hx, hy, hz, X - p.vx / l * 0.5, t.y, Z - p.vz / l * 0.5, 0.085 * (0.55 + 0.45 * L), 1, 0.16); c.trail(700950 + (p.owner & 3), X, t.y, Z, 0.3 * (0.55 + 0.45 * L), col(ROSE), 0.12, RB.LIGHT, 1, L); },
   },
 
   each(c, v, x) {

@@ -26,7 +26,7 @@ export class PestView {
   /** a flyer everybody on the ground can reach: eased, and since when */ low = 0; lowT = -9; /** how high it is over the ground it flies over */ over = 0; /** 1 = belongs to the air: the rose edge from below */ air = 0;
   /** the Hex Totem's work, 1 = it is a toad */ toad = 0; /** the colour it brings into a body that is not its own, see `tintOf` in toad.ts */ tint = 0;
   /** brackets: how far they have closed 0..1, and how they look */ aim = 0; aimGold = 0; aimMode = 0;
-  /** hit pause: when it was caught, and how far it lags behind its place in the rules, units */ pauseT = -9; offX = 0; offZ = 0;
+  /** hit pause: when it was caught, and how far it lags behind its place in the rules, units */ pauseT = -9; offX = 0; offZ = 0; stopped = false; /** 1 = a flyer that circles over the Hearth */ ringed = 0;
   /** inertia of locks and feelers, world space */ swX = 0; swY = 0; swZ = 0; vx = 0; vy = 0; vz = 0; lx = 0; ly = 0; lz = 0;
   /** road under it, for long bodies */ road: Path | null = null; s = 0; lane = 0; /** see gates-emerge.ts */ gate = 0;
   /** model scratch (springs, trails, planted feet) */ mem: Float32Array | null = null;

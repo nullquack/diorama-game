@@ -10,7 +10,7 @@ import { solid, type Look } from '../looks';
 import { col, len2, rnd } from '../common';
 import type { Core } from '../core';
 import { D } from '../decals';
-import { act, AT, bodyOf, brush, dustAlong, gather, line, memo, moment, quake, tipOf } from '../dolls';
+import { act, AT, bodyOf, brush, dustAlong, gather, line, memo, moment, quake, release, tipOf } from '../dolls';
 import { bonfire, P, T } from '../recipes';
 import { RB } from '../ribbons';
 import { mulQ, Q, yawQ } from '../solids';
@@ -25,7 +25,7 @@ const HITFIRE: SpriteDef = { ...P.crit, color: '#fff3b0', color2: EMBER }, HITCO
 /** a small light over somebody's head: it has seen the flame and wants it */
 const LURED: SpriteDef = { ...P.flame, life: [0.28, 0.36], size: [0.2, 0.26], gravity: -0.6, wind: 0, turb: 0, ground: G.NONE, color: '#f2fbff', color2: '#3a78ff' };
 interface Wisp { x: number; z: number; t: number; dur: number; seen: number; y: number; r: number; bad: boolean; yaw: number }
-const mem = memo(() => ({ /** where he last snapped his fingers, what kind of fire it was, and how many it has lit so far */ snap: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, t: -9, n: 0, form: 0, at: -1 })), wisps: new Map<number, Wisp>(), run: [-9, -9, -9, -9], lured: new Map<number, number>(), frame: -1 }));
+const mem = memo(() => ({ shot: [-1, -1, -1, -1], /** where he last snapped his fingers, what kind of fire it was, and how many it has lit so far */ snap: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, t: -9, n: 0, form: 0, at: -1 })), wisps: new Map<number, Wisp>(), run: [-9, -9, -9, -9], lured: new Map<number, number>(), frame: -1 }));
 
 /** one fire that goes up out of somebody: a star, a ring of tongues, soot. few = one of very many */
 function small(c: Core, x: number, z: number, r: number, hot: boolean, few: boolean, loud: number): void {
@@ -89,7 +89,7 @@ export const look: Look = {
   },
 
   each(c, v, x) {
-    const h = x as Hero, m = mem(c), i = h.id & 3, a = v.alpha, px = h.px + (h.x - h.px) * a, pz = h.pz + (h.z - h.pz) * a, y = c.y(px, pz), loud = v.localSlots.includes(h.id) ? 1 : 0.6;
+    const h = x as Hero, m = mem(c), i = h.id & 3, a = v.alpha, px = h.px + (h.x - h.px) * a, pz = h.pz + (h.z - h.pz) * a, y = c.y(px, pz), loud = v.localSlots.includes(h.id) ? 1 : 0.6; if (h.shotT !== m.shot[i]) { if (m.shot[i] !== -1) release(c, v, h, FIRE, CHAR, '#fff3b0'); m.shot[i] = h.shotT; }
     if (c.now - m.run[i] < 0.45 && (h.dashT > 0 || h.flags & HF.DASHING)) { c.trail(370000 + i, px, y + 0.8, pz, 0.62 * loud, col(FIRE), 0.34, RB.LIGHT, 1, 1); c.trail(370010 + i, px, y + 0.85, pz, 0.22, col('#fff3b0'), 0.26, RB.STREAK, 1, 1); for (let n = c.sprites.count(60 * c.dt); n > 0; n--) c.sprites.emit(P.flame, px + rnd(-0.3, 0.3), y + rnd(0.1, 1.1), pz + rnd(-0.3, 0.3), 0, 0.8, 0, 1.6); }
     if (m.frame === c.now) return; m.frame = c.now;
     if (m.wisps.size) { const on = Math.floor(c.now * 9) !== Math.floor((c.now - c.dt) * 9); for (const e of v.state.enemies) { if (e.held !== 4 || e.flags & EF.INSIDE) continue; let w: Wisp | undefined, bd = 400; m.wisps.forEach((q) => { const d = (q.x - e.x) ** 2 + (q.z - e.z) ** 2; if (d < bd) { bd = d; w = q; } }); if (!w) continue; const b = bodyOf(c, v, e), t = m.lured.get(e.id); if (t === undefined) { m.lured.set(e.id, c.now); c.sprites.emit(P.pop, b.x, b.top + 0.25, b.z, 0, 0, 0, 1, WHITE, col(BLUE)); c.streak(w.x, w.y, w.z, b.x, b.top + 0.2, b.z, 0.07, col('#8fc0ff'), 0.26); } if (on) c.sprites.emit(LURED, b.x, b.top + 0.2, b.z, 0, 0.2, 0, 1.1 + 0.25 * b.s); } } else if (m.lured.size) m.lured.clear();

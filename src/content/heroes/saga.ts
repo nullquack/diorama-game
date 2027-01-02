@@ -21,7 +21,7 @@ export const abilities: readonly [AbilityDef, AbilityDef, AbilityDef, AbilityDef
     forms: [
       form('goldwire', l('Gold Wire', 'Gulltråd'), l('Hangs in the air for {dur} seconds before it bursts, and cuts whoever crosses it.', 'Blir hengende i {dur} sekunder før den sprenges, og kutter alle som krysser den.'), { dur: 5, mul: 0.7, slow: 0.75 }),
       form('goodasnew', l('Good as New', 'God som ny'), l('Every monster she darts through makes it ready {s} seconds sooner, {n} monsters at most.', 'Hvert monster hun farer gjennom, gjør den klar {s} sekunder tidligere, høyst {n} monstre.'), { s: 0.9, n: 5 })] },
-  { id: 'risingcut', hero: 'saga', slot: 'b', name: l('Skyward Cut', 'Himmelhugg'), element: '', cd: [11, 10, 9.5, 8.5], n: { mul: [1.2, 1.5, 1.8, 2.3], /* the design says 1 at the third, and the text would say '1 seconds' */ air: [0.8, 0.9, 1.1, 1.2], land: [1, 1.3, 1.5, 2] },
+  { id: 'risingcut', hero: 'saga', slot: 'b', name: l('Skyward Cut', 'Himmelhugg'), element: '', cd: [11, 10, 9.5, 8.5], n: { mul: [1.2, 1.5, 1.8, 2.3], air: [0.8, 0.9, 1, 1.2], land: [1, 1.3, 1.5, 2] },
     desc: l('A cut from below. She and everything in front of her go up for {air} seconds, and they come down hard. Any tower can reach them there.', 'Et hugg nedenfra. Hun og alt foran henne går til værs i {air} sekunder, og de kommer hardt ned. Der oppe når alle tårn dem.'),
     forms: [
       form('oncemore', l('Once More', 'En gang til'), l('She strikes once more up there, all the way round. They stay up {air} seconds longer.', 'Hun slår en gang til der oppe, hele veien rundt. De blir i lufta {air} sekunder lenger.'), { mul: 1.8, r: 2.4, air: 0.5 }),

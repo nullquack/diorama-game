@@ -18,7 +18,7 @@ const SRC: Partial<Record<ProjectileKind, HitSrc>> = { arrow: 'arrow', bolt: 'bo
 const BUSY = HF.SHARDS;
 
 /** What is aimed at is hit whatever its height: shots.ts leaves out the height test for these. */
-const FLAT: object = { flat: true };
+const FLAT = { flat: true };
 /** A glance of the hand makes those within 30 degrees of it so much nearer. */
 const GLANCE = Math.PI / 6, NEARER = 0.7;
 /** How far off the line of the hand the chosen one may have got on its way here, and so near it does not matter. */

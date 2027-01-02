@@ -3,7 +3,7 @@
  *   group.add(buildPlinth(engine, def, { strata: 'loam' }).group)                                 colours, turf and crystals follow from the strata
  *   buildPlinth(engine, def, { strata: [...], island: { crystal: 'ember', depth: 24, falls: [...] } })   or say what you want (see kit/island)
  *   buildPlinth(engine, def, { strata: [...], island: false })                                    only the cut wall with its painted beds (strata.ts), for a model that stands by itself
- * The first child is always the wall ('strata'); the hanging parts are children of a group named 'embeds' (the arenas of Night Swarm leave both out while the camera cannot see past the edge).
+ * The first child is always the wall ('strata'); the hanging parts are children of a group named 'embeds' (the arenas of Night Horde leave both out while the camera cannot see past the edge).
  */
 import * as THREE from 'three';
 import type { Engine } from '@/render/engine';

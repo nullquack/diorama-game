@@ -8,7 +8,7 @@ import type { Look } from '../looks';
 import { col, len2, rnd } from '../common';
 import type { Core } from '../core';
 import { D } from '../decals';
-import { act, bodyOf, BODY, quake } from '../dolls';
+import { act, bodyOf, BODY, quake, memo } from '../dolls';
 import { P, T } from '../recipes';
 import { RB } from '../ribbons';
 import { clamp01, h1, out3, piece, pop, room, standing } from '../towerkit';
@@ -26,17 +26,21 @@ function hoop(c: Core, x: number, y: number, z: number, tx: number, tz: number, 
   if (k < 0.03) return; for (const [q, w, cc] of [[1, 0.15, ROSE], [0.93, 0.07, PALE], [1.12, 0.05, ice ? ICE : PLUM]] as const) { c.ribbons.begin(RB.STREAK, w * k, col(cc), 1, 1); for (let j = 0; j <= 18; j++) { const a = j / 18 * 6.2832, d = r * q * (1 + 0.05 * Math.sin(a * 5 + t * 22)) * (0.3 + 0.7 * k); c.ribbons.pt(x - tz * Math.cos(a) * d * k, y + Math.sin(a) * d, z + tx * Math.cos(a) * d * k); } }
 }
 
+/** When a whole crowd goes at once: a doorway that stands open already is not drawn again on top of itself. */
+const doors = memo(() => [] as { x: number; z: number; t: number }[]);
+function open(c: Core, x: number, z: number, near: number): boolean { const L = doors(c); let w = 0; for (const d of L) if (c.now - d.t < 0.3 && c.now >= d.t) L[w++] = d; L.length = w; if (L.some((d) => len2(d.x - x, d.z - z) < near)) return false; L.push({ x, z, t: c.now }); return true; }
+
 /** One of them goes the long way round. */
 function through(c: Core, v: ViewCtx, x: number, z: number, x2: number, z2: number, r: number, t: Tower | undefined, great: boolean): void {
   const k = room(c, great ? 0.5 : 1), ice = t?.branch === 'b', way = piece(v, x, z, x2, z2), y = c.y(x, z), y2 = c.y(x2, z2), s = 0.85 + 0.75 * r, a = way.at(0), ax = a.tx, az = a.tz, b = way.at(1), bx = b.tx, bz = b.tz, FLY = Math.min(0.34, 0.16 + way.len * 0.006), H = 0.95 * s;
-  act(c, 0.3, (q) => { const e = 1 - q; whirl(c, x, y + H, z, ax, az, 1.25 * s, e * e, q * 9, 0.13 * (0.5 + 0.5 * e)); hoop(c, x, y + H, z, ax, az, 1.35 * s, 1 - q * q, q, ice); }); c.sprites.emit(P.pop, x, y + H, z, 0, 0, 0, 1.1 * s, col(PALE), col(ROSE), 0.2);
+  if (open(c, x, z, 0.6)) act(c, 0.3, (q) => { const e = 1 - q; whirl(c, x, y + H, z, ax, az, 1.25 * s, e * e, q * 9, 0.13 * (0.5 + 0.5 * e)); hoop(c, x, y + H, z, ax, az, 1.35 * s, 1 - q * q, q, ice); }); c.sprites.emit(P.pop, x, y + H, z, 0, 0, 0, 1.1 * s, col(PALE), col(ROSE), 0.2);
   // the way back: two lines along the road and barbs that run with them
   act(c, FLY + 0.3, (_k, q) => { const hd = clamp01(q / FLY), tl = clamp01((q - 0.14) / (FLY + 0.16)) ** 1.2; if (hd - tl < 0.01) return; for (const o of [-1, 1]) { c.ribbons.begin(RB.STREAK, (o < 0 ? 0.13 : 0.075) * k, col(o < 0 ? ROSE : PALE), 1, 1); for (let i = 0; i <= 12; i++) { const u = tl + (hd - tl) * i / 12, p = way.at(u, o * 0.16 * Math.sin(u * way.len * 1.1)), e = Math.sin(u * Math.PI); c.ribbons.pt(p.x, c.y(p.x, p.z) + 0.45 + 0.5 * e, p.z, 1, 0.12 + 0.88 * i / 12); } }
     const n = Math.min(7, Math.floor(way.len / 3.4)); for (let i = 1; i <= n; i++) { const u = i / (n + 1), on = clamp01((hd - u) * 9) * clamp01(1 - (tl - u) * 7); if (on < 0.05) continue; for (const o of [-1, 1]) { c.ribbons.begin(RB.STREAK, 0.09 * on * (0.6 + 0.4 * k), col(i % 2 ? PALE : ROSE), 1, 1); const tip = way.at(u), px = tip.x, pz = tip.z, e = way.at(Math.max(0, u - 0.75 / way.len), o * 0.62); c.ribbons.pt(px, c.y(px, pz) + 0.14, pz); c.ribbons.pt(e.x, c.y(e.x, e.z) + 0.14, e.z, 1, 0.3); } } });
   c.later(FLY, () => {
     c.decals.add(D.RING, x2, z2, 1.7 * s, col(ROSE), 0.42, { p: 1 }); c.puff(MOTE, 5 * k, x2, y2 + H, z2, 2.4, 1.6, 0.5, 1.1); c.puff(SPARK, 7 * k, x2, y2 + H, z2, 6, 3, 0.2, 1.4); c.wheel(P.skirt, 4 * k, x2, z2, 0.4, 0.14, 2.6, 0.4, 0, 0.95, c.dust); if (k > 0.5) c.flash(x2, y2 + 1.2, z2, ROSE, 9, 5, 0.25); if (ice) { c.sprites.emit(STAR, x2, y2 + H, z2, 0, 0, 0, 3.2 * s); c.decals.add(D.FROSTRING, x2, z2, 1.6 * s, col(ICE), 0.7); c.toss(T.ice, 5 * k, x2, y2 + H, z2, 3.4, 3.4, col('#d8f6ff'), col(ICE), 1); c.wheel(P.mist, 4, x2, z2, 0.5, 0.3, 2, 0.5, 1, 1.2); }
   });
-  act(c, 0.62, (q) => { const on = q < 0.25 ? pop(q / 0.25, 0.5) : 1 - clamp01((q - 0.5) / 0.5) ** 2; hoop(c, x2, y2 + H * 1.05, z2, bx, bz, 1.3 * s, on, q, ice); if (q < 0.5) whirl(c, x2, y2 + H * 1.05, z2, bx, bz, 1.15 * s, out3(q * 2), -q * 8, 0.12 * (1 - q * 2) + 0.01); }, FLY * 0.8);
+  if (open(c, x2, z2, great ? 1.7 : 0.6)) act(c, 0.62, (q) => { const on = q < 0.25 ? pop(q / 0.25, 0.5) : 1 - clamp01((q - 0.5) / 0.5) ** 2; hoop(c, x2, y2 + H * 1.05, z2, bx, bz, 1.3 * s, on, q, ice); if (q < 0.5) whirl(c, x2, y2 + H * 1.05, z2, bx, bz, 1.15 * s, out3(q * 2), -q * 8, 0.12 * (1 - q * 2) + 0.01); }, FLY * 0.8);
 }
 
 export const look: Look = {

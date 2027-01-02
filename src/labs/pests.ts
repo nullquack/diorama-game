@@ -2,7 +2,7 @@
  *  extras: `die=1.2` killed 1.2 s ago · `act=eat&actp=0.5` · `alt=2` · `day=0|0.75` · `bg=paper|grass|sand|snow|dirt|stone|dark` · `walk=0` · `move=12` walk a winding road, camera follows
  *  `spin=30` yaw deg · `hp=0.5` · `shield=0.4` · `hit=0.03` · `born=0.2` (age) · `pre=1` seconds simulated before the first picture.
  *  `specimen=beetle,moth` the self-animating drawer version (buildPestSpecimen) · `pics=whole|face` the portraits for the interface (pestPicture), `&elite` gilded, `&px=160` size; `pics=mini` the test at 30 px, in colour and as bare silhouettes, on light and dark.
- *  `bg=isle` a floating island in good light (pest-stage.ts) · `put=beetle:0,1,20|moth:1,0,-30,1.6` a scene: type:x,z,yaw deg,height,how far into its step.
+ *  `bg=isle` a floating island in good light (pest-stage.ts) · `put=beetle:0,1,20|moth:1,0,-30,1.6` a scene: type:x,z,yaw deg,height,how far into its step,letters: 1 2 3 4 the element it wears · a aimed at, g golden, l lower corners, s behind a shield · c crowned · h half its health · D within reach (LOW) · H hidden · T toad · G door up · K the door is struck · B burning · F frozen · R letting down a rope.
  *  Every parameter can be changed through set(), so tools/shot.mjs --views can photograph the whole cabinet from one load. */
 import * as THREE from 'three';
 import type { LabFactory } from './index';
@@ -12,6 +12,7 @@ import { patchMaterial } from '@/render/patch';
 import { DEFAULT_ATMO } from '@/render/engine';
 import { Path } from '@/sim/path';
 import { EF, ENEMY_IDS, TICK, type Enemy, type EnemyId, type SimEvent } from '@/sim/types';
+import { showAim } from '@/view/boards';
 import { createEnemies } from '@/view/enemies';
 import { buildPestSpecimen, pestPicture, type PestSpecimen } from '@/view/pests';
 import { Vfx } from '@/view/vfx';
@@ -21,8 +22,6 @@ import type { AtmoKey } from '@/levels/types';
 
 const BG: Record<string, string> = { paper: '#e9e0cd', grass: '#6d8a45', sand: '#d9bd86', snow: '#e8eef4', dark: '#3a3430', dirt: '#8f6d49', stone: '#4b4a4d' };
 const WIND: [number, number][] = [[-26, -10], [-17, -7], [-10, 0], [-2, 3.5], [7, 0], [13, -6], [22, -4], [30, 4]];
-/** monsters without rules (EXTRA in view/pests): stand-ins so that the lab can show them */
-for (const [id, like, over] of [['wyvern', 'hawkmoth', { alt: 2.2, radius: 1.2, height: 2, speed: 1.6 }]] as const) (ENEMIES as Record<string, unknown>)[id] ??= { ...ENEMIES[like], id, ...over };
 const HOLD = EF.FROZEN | EF.ASLEEP | EF.STUNNED | EF.ATTACKING;
 const lab: LabFactory = (engine, base0) => {
   const d0 = DEFAULT_ATMO; const keys: AtmoKey[] = [d0, { ...d0, t: 0.45, sunAz: 100, sunEl: 14, sunColor: '#ff9a52', sunI: 3, skyMid: '#f1b58a' }, { ...d0, t: 0.75, sunAz: -60, sunEl: 42, sunColor: '#8fb0ff', sunI: 1.1, skyTop: '#0b1430', skyMid: '#22345c', skyLow: '#2f3b58', skyI: 0.6, night: 1, back: { top: '#0a0c14', low: '#141a28' } }, { ...d0, t: 1 }];
@@ -48,7 +47,7 @@ const lab: LabFactory = (engine, base0) => {
     if (hit >= 0) for (const e of enemies) e.hitT = t - hit;
     if (follow && enemies[0]) engine.camera.position.set(follow.cam.x + enemies[0].x, follow.cam.y, follow.cam.z + enemies[0].z), engine.focus.set(enemies[0].x, 0, enemies[0].z);
     if (t >= dieAt) { dieAt = 1e9; for (const e of enemies) sys.onEvent!({ e: 'die', id: e.id, type: e.type, x: e.x, y: e.alt, z: e.z, dir: e.dir, scale: e.scale, by: 0 } as SimEvent, ctx); enemies.length = 0; spots.length = 0; }
-    const s0 = performance.now(); sys.update(ctx); cpu += performance.now() - s0; frames++;
+    for (const id of knocked) sys.onEvent!({ e: 'hit', id, x: 0, y: 0, z: 0, dmg: 1, crit: false, src: 'arrow', g: 1 } as SimEvent, ctx); const s0 = performance.now(); sys.update(ctx); cpu += performance.now() - s0; frames++;
   }
   let drawer: PestSpecimen[] = [], sheet: HTMLElement | null = null;
   const pictures = (p: URLSearchParams): void => {
@@ -60,7 +59,12 @@ const lab: LabFactory = (engine, base0) => {
     }
     const t0 = performance.now(); for (const id of ENEMY_IDS) b.append(pestPicture(engine.renderer, id, { size: px, crop: p.get('pics') === 'face' ? 'face' : 'whole', elite: p.has('elite'), line: Math.max(1.5, px / 110) })); (window as unknown as { __picMs: number }).__picMs = Math.round(performance.now() - t0); document.body.append(b);
   };
-  function set(q: URLSearchParams): void {
+  const aims: Record<'a' | 'g' | 'l' | 's', number[]> = { a: [], g: [], l: [], s: [] }; let knocked: number[] = [];
+  const FLAG: Record<string, number> = { c: EF.ELITE, D: EF.LOW, H: EF.HIDDEN, T: EF.TOAD, G: EF.GUARD, B: EF.BURNING, F: EF.FROZEN };
+  function letter(e: Enemy, c: string): void {
+    if (c >= '1' && c <= '4') e.mark = Number(c); else if (c === 'a' || c === 'g' || c === 'l' || c === 's') aims[c].push(e.id); else if (c === 'h') e.hp = e.maxHp * 0.5; else if (c === 'K') knocked.push(e.id); else if (c === 'R') { e.act = 'summon'; e.actD = 2; } else if (c === 'T') { e.alt = 0; e.flags |= EF.TOAD; } else e.flags |= FLAG[c] ?? 0; if (c === 'c') e.scale = 1.32;
+  }
+  function set(q: URLSearchParams): void { aims.a = []; aims.g = []; aims.l = []; aims.s = []; knocked = []; showAim(null);
     const p = new URLSearchParams(base0); if (q !== base0) { if (q.has('type') || q.has('types') || q.has('show') || q.has('put')) for (const k of ['type', 'types', 'show', 'put']) p.delete(k); q.forEach((v, k) => p.set(k, v)); }
     enemies.length = 0; spots.length = 0; dieAt = 1e9; hit = -1; follow = null; for (let i = 0; i < 40; i++) sim(1 / 10); // clear the table
     for (const g of drawer) g.userData.dispose(); drawer = (p.get('specimen') ?? '').split(',').filter(Boolean).map((y, i, l) => { const g = buildPestSpecimen(y as EnemyId); g.position.x = (i - (l.length - 1) / 2) * Number(p.get('gap') ?? 2.4); g.rotation.y = 0.6; engine.scene.add(g); return g; });
@@ -73,12 +77,12 @@ const lab: LabFactory = (engine, base0) => {
       if (pr) { const e = enemies[enemies.length - 1], a = pr.at(e.s); e.x = e.px = a.x; e.z = e.pz = a.z; e.dir = e.pdir = Math.atan2(a.tx, a.tz); }
     };
     if (show === 'one') { const type = (p.get('type') ?? 'beetle') as EnemyId, L = ENEMIES[type]; camFromParams(engine, p, [0, 28, 5 + L.radius * 5.5, 0, 0.35 * L.height + (L.alt ? 0.9 : 0), 0, 26]); if (p.has('move')) { const road = new Path(WIND, 3); follow = { cam: engine.camera.position.clone(), road }; mk(type, 0, 0, 0, road, 0); } else mk(type, 0, 0, spin); }
-    else if (show === 'scene') { camFromParams(engine, p, [0, 12, 10, 0, 0.8, 0, 26]); for (const q of (p.get('put') ?? '').split('|').filter(Boolean)) { const [y, l] = q.split(':'), [x = 0, z = 0, a = 0, h = 0, w = 0] = (l ?? '').split(',').map(Number); mk(y as EnemyId, x, z, (a * Math.PI) / 180); const e = enemies[enemies.length - 1]; if (h) e.alt = h; e.walk += w; } }
+    else if (show === 'scene') { camFromParams(engine, p, [0, 12, 10, 0, 0.8, 0, 26]); for (const q of (p.get('put') ?? '').split('|').filter(Boolean)) { const [y, l] = q.split(':'), [x = 0, z = 0, a = 0, h = 0, w = 0] = (l ?? '').split(',').slice(0, 5).map(Number), sig = (l ?? '').split(',')[5] ?? ''; mk(y as EnemyId, x, z, (a * Math.PI) / 180); const e = enemies[enemies.length - 1]; if (h) e.alt = h; e.walk += w; for (const c of sig) letter(e, c); } showAim({ slot: 1, l: null, spec: null, state: 'ok', ready: 1, inside: aims.a, n: aims.a.length, lock: aims.s[0] ?? 0, x: 0, z: 0, device: 'kbm', more: { t: 9, gold: aims.g, also: aims.l, again: { slot: 0, l: null, spec: null, inside: [] }, flash: { slot: 0, l: null, spec: null, t: 0 }, atk: 0, aim: 0, line: 0, shield: aims.s.length > 0, no: { n: 0, slot: 'a', why: 'locked' } } }); }
     else if (show === 'set') { const l = (p.get('types') ?? 'silverfish,beetle,ant').split(',') as EnemyId[], gap = Number(p.get('gap') ?? 2.2), per = Number(p.get('per') ?? 4); l.forEach((y, i) => mk(y, (i % per - (Math.min(per, l.length) - 1) / 2) * gap, (Math.floor(i / per) - (Math.ceil(l.length / per) - 1) / 2) * gap * 0.9, spin)); camFromParams(engine, p, [0, 38, 13, 0, 0.2, 0, 26]); }
     else if (show === 'crowd') { const n = Number(p.get('n') ?? 200); const ps = [11, 14, 17, 20].map((r, i) => new Path(Array.from({ length: 33 }, (_, k) => { const a = (k / 32) * Math.PI * 2 + i; return [Math.sin(a) * r * 1.25, Math.cos(a) * r * 0.8] as [number, number]; }), 3)); const small = ENEMY_IDS.filter((y) => !ENEMIES[y].boss); for (let i = 0; i < n; i++) mk(small[i % small.length], 0, 0, 0, ps[i % 4]); camFromParams(engine, p, [0, 48, 46, 0, 0, 0, 30]); }
     else if (show === 'none') camFromParams(engine, p, [0, 28, 14, 0, 0.5, 0, 26]);
     else { // board, roughly by size
-      const rows: EnemyId[][] = [['silverfish', 'ant', 'beetle', 'spiderling', 'dustling', 'dustbunny', 'moth'], ['pillbug', 'earwig', 'larva', 'woodworm', 'weevil', 'mold', 'hornet', 'stag'], ['mouse', 'spider', 'hawkmoth'], ['centipede']], Z = [8.5, 5, -1.5, -8.5];
+      const rows: EnemyId[][] = [['silverfish', 'ant', 'beetle', 'sapper', 'spiderling', 'dustling', 'dustbunny', 'moth', 'bats'], ['pillbug', 'earwig', 'larva', 'woodworm', 'weevil', 'knight', 'mold', 'shade', 'hornet', 'balloon', 'wyvern', 'stag'], ['mouse', 'spider', 'hawkmoth', 'dragon'], ['centipede']], Z = [8.5, 5, -1.5, -8.5];
       rows.forEach((r, j) => { const w = j === 2 ? 9.5 : j === 1 ? 3.1 : 2.6; r.forEach((y, i) => mk(y, (i - (r.length - 1) / 2) * w, Z[j], j === 3 ? Math.PI / 2 : 0.5)); }); camFromParams(engine, p, [0, 42, 46, 0, 0, 0.5, 30]);
     }
     if (p.has('hit')) hit = Number(p.get('hit')); const die = p.has('die') ? Number(p.get('die')) : -1; const lead = Math.max(pre, die + 0.6); if (die >= 0) dieAt = t + lead - die; engine.setDay(day);

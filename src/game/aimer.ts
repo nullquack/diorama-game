@@ -37,6 +37,8 @@ export interface AimerWorld {
   /** monsters, each where it will be so many seconds from now, on this screen */ foes(sec: number): readonly AimFoe[];
   towers(): readonly AimTower[]; /** the other Wardens who are up */ friends(): readonly AimFriend[];
   readonly ground: Ground;
+  /** A game with numbers of its own (the night): the shape of an ability as its rules have it, where those rules let it land, and the place they choose when nobody points. All three or none. Missing = the rows of the day. What is drawn must be what they do */
+  shape?(slot: AbilitySlot): ShapeSpec; land?(slot: AbilitySlot, at: Aim, mark: Mark | null): Landing; auto?(slot: AbilitySlot, foes: readonly AimFoe[]): Aim & { id: number };
   /** the point under the mouse, on the ground or, beside the island, on the plane the Warden stands on; null = there is no mouse */ aimPoint(): Aim | null;
   /** where the line of sight through the mouse is at this height of the world: assist() asks with the middle of each body. null = it never gets there */ rayAt(y: number): Aim | null;
   send(c: Cast): void;
@@ -208,9 +210,10 @@ export class Aimer {
   // ---- an ability ----------------------------------------------------------------------------------------------------
   /** The hero with rank and form of each, as autoAim() wants him, whichever game he is in. */
   private full(h: AimHero): Hero { const w = this.who, W = this.world; w.hero = h.hero; w.x = h.x; w.z = h.z; w.aim = h.aim; w.petX = h.petX; w.petZ = h.petZ; for (const s of SLOTS) { w[`${s}R`] = W.rank(s); w[`${s}F`] = W.form(s); } return w; }
+  private spec(h: AimHero, slot: AbilitySlot): ShapeSpec { const W = this.world; return W.shape?.(slot) ?? shapeOf(abilityOf(h.hero, slot).id, W.form(slot), W.rank(slot)); }
   /** Where the hand points with this ability, in the world. Sets `away` as it goes. */
   private hand(h: AimHero, slot: AbilitySlot, dt: number): Aim {
-    const W = this.world, d = this.input.device(0), S = shapeOf(abilityOf(h.hero, slot).id, W.form(slot), W.rank(slot)), from = standOf(S, h);
+    const W = this.world, d = this.input.device(0), S = this.spec(h, slot), from = standOf(S, h);
     if (d === 'kbm') { const p = W.aimPoint(); if (p) { const l = Math.hypot(p.x - h.x, p.z - h.z); if (l > OUT) this.away = true; return p; } }
     else if (d === 'touch') {
       const q = this.input.pull, l = Math.hypot(q.x, q.y); if (l > PULL && !this.taken) { this.taken = true; this.input.buzz(8); } if (l > GONE) this.away = true;
@@ -219,7 +222,7 @@ export class Aimer {
       // it springs back when the thumb leaves it, through everything between: what moves that fast does not point
       const q = this.input.hand(0), T = this.stick, fast = dt > 0 && (q.m - T.was) / dt < -3; T.was = q.m; if (q.m > 0 && !fast) { T.on = true; T.a = q.a; T.m = q.m; } if (T.on) return this.out1(from, T.a, S, T.m);
     }
-    const F = this.free; if (F.t <= 0) { const q = autoAim(W.foes(S.delay + W.lag), W.towers(), W.ground, this.full(h), slot); F.x = q.x; F.z = q.z; F.id = q.id; F.t = THINK; } else { F.t -= dt; const f = F.id > 0 ? W.foes(S.delay + W.lag).find((q) => q.id === F.id) : undefined; if (f) { F.x = f.x; F.z = f.z; } } return F;
+    const F = this.free; if (F.t <= 0) { const foes = W.foes(S.delay + W.lag), q = W.auto?.(slot, foes) ?? autoAim(foes, W.towers(), W.ground, this.full(h), slot); F.x = q.x; F.z = q.z; F.id = q.id; F.t = THINK; } else { F.t -= dt; const f = F.id > 0 ? W.foes(S.delay + W.lag).find((q) => q.id === F.id) : undefined; if (f) { F.x = f.x; F.z = f.z; } } return F;
   }
   /** So far out of its reach, in that direction. Never nothing at all, or a line would not know where to. */
   private out1(from: Aim, a: number, S: ShapeSpec, m: number): Aim { const r = Math.max(0.3, (S.reach || 6) * m); return { x: from.x + Math.sin(a) * r, z: from.z + Math.cos(a) * r }; }
@@ -231,8 +234,8 @@ export class Aimer {
   }
   private ability(h: AimHero, slot: AbilitySlot, dt: number, pushed: boolean): void {
     const W = this.world, u = this.ui, M = this.more, D = u.device, was = M.t; M.t += dt; if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0) { this.rest(); this.refuse(slot, 'cooldown'); return; } } else if (was < SHOW && M.t >= SHOW && !this.go) this.hooks.sound?.('ab_aim');
-    const rank = W.rank(slot), form = W.form(slot), S = shapeOf(abilityOf(h.hero, slot).id, form, rank), from = standOf(S, h), foes = W.foes(S.delay + W.lag), at = this.upon(this.hand(h, slot, dt), S, foes);
-    const mark: Mark | null = settle(S, from, at, foes, S.shape === 'tower' ? W.towers() : [], S.ally ? W.friends() : []), l = landing(W.ground, h, slot, form, rank, at, mark, this.l), one = S.shape === 'unit' || S.shape === 'tower';
+    const rank = W.rank(slot), form = W.form(slot), S = this.spec(h, slot), from = standOf(S, h), foes = W.foes(S.delay + W.lag), at = this.upon(this.hand(h, slot, dt), S, foes);
+    const mark: Mark | null = settle(S, from, at, foes, S.shape === 'tower' ? W.towers() : [], S.ally ? W.friends() : []), l = W.land ? this.own(W.land(slot, at, mark), S) : landing(W.ground, h, slot, form, rank, at, mark, this.l), one = S.shape === 'unit' || S.shape === 'tower';
     const left = W.left(slot), share = W.ready(slot), soon = left <= 0 || (slot === 'r' ? share >= EARLY_R : left <= EARLY), none = one && !mark;
     const was2 = u.state; u.slot = num(slot); u.l = l; u.spec = S; u.ready = left <= 0 ? 1 : Math.min(0.999, share); u.x = at.x; u.z = at.z; this.count(l, S, foes);
     const back = D === 'kbm' ? this.away && this.back(h) : D === 'touch' && this.away && Math.hypot(this.input.pull.x, this.input.pull.y) < BACK;
@@ -246,6 +249,7 @@ export class Aimer {
     const to: Aim = S.shape === 'path' ? l : mark ?? at, id = mark?.id ?? 0, F = M.flash; W.send({ slot, x: fine(to.x), z: fine(to.z), ...(id ? { id } : {}) });
     if (M.t < 0.15) { copy(l, this.lf); F.slot = num(slot); F.l = this.lf; F.spec = S; F.t = FLASH; } this.rest(); this.out.hold = 0;
   }
+  private own(l: Landing, S: ShapeSpec): Landing { copy(l, this.l); this.l.shape = S.shape; /* a road by day is a line at night */ return this.l; }
   private back(h: AimHero): boolean { const p = this.world.aimPoint(); return !!p && Math.hypot(p.x - h.x, p.z - h.z) <= FEET; }
   /** Who is in it. */
   private count(l: Landing, S: ShapeSpec, foes: readonly AimFoe[]): void {
@@ -258,6 +262,6 @@ export class Aimer {
   private second(h: AimHero, blocked: boolean): void {
     const A = this.more.again, W = this.world, slot = h.again > 0 ? SLOTS[h.again - 1] : null, id = slot && !blocked ? abilityOf(h.hero, slot).id : ''; A.inside.length = 0;
     if (!slot || id !== 'calledhome' && id !== 'shadowstep' && id !== 'ride') { A.slot = 0; A.l = A.spec = null; return; }
-    const form = W.form(slot), rank = W.rank(slot), S = shapeOf(id, form, rank), l = again(W.ground, h, slot, form, rank, null, this.la); A.slot = num(slot); A.l = l; A.spec = S; if (id === 'calledhome') for (const f of W.foes(S.delay + W.lag)) if (!f.hidden && hits(l, S, f.x, f.z, f.r, f.air, f.low, f.id, f.path)) A.inside.push(f.id);
+    const form = W.form(slot), rank = W.rank(slot), S = this.spec(h, slot), l = again(W.ground, h, slot, form, rank, null, this.la); A.slot = num(slot); A.l = l; A.spec = S; if (id === 'calledhome') for (const f of W.foes(S.delay + W.lag)) if (!f.hidden && hits(l, S, f.x, f.z, f.r, f.air, f.low, f.id, f.path)) A.inside.push(f.id);
   }
 }

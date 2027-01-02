@@ -59,7 +59,7 @@ export class Timeline {
       if (this.tick < 0 || k - this.tick > 20) { // joined, or came back from a hidden tab: jump, keep only what matters
         const from = k - 6; this.events = this.events.filter((e) => e.tick >= from || !isCosmetic(e.ev)); this.tick = k; this.write(k, true); this.release(k);
       } else while (this.tick < k) { this.tick++; this.write(this.tick, true); this.release(this.tick); }
-    } else this.release(this.tick);
+    } else { if (k < this.tick && this.head.still) { this.tick = k; this.write(k, false); } this.release(this.tick); }   // ran on for a tick before it heard that the host stands still: back to where it stands
     this.alpha = Math.min(1, Math.max(0, R - (this.tick - 1)));
     while (this.frames.length > 2 && this.frames[1].tick <= this.tick - 1 && this.frames.length > 1) this.frames.shift();
   }

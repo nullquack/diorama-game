@@ -10,7 +10,7 @@ import { mendLamp } from '../lamp';
 import { memory } from '../memory';
 import { putBack, root, shakeLoose, taken, weaken } from '../states';
 import { along, near } from '../towers/core';
-import { EF, HF, type LampState } from '../types';
+import { EF, HF } from '../types';
 import { Q, TICK, type HeroX, type HitSrc, type Mob, type Shot, type TowerX, type World } from '../world';
 import { loose, type Attack } from './basic';
 import { T, talent } from './core';
@@ -130,11 +130,9 @@ function glow(w: World, L: { k: number; t: number }): void {
   for (const t of w.towers) if (!t.hard || t.hard.t <= w.time || t.hard.k < L.k) t.hard = L;
   for (const o of w.heroes) if (o.h.state === 'alive' && (o.hasteT <= w.time || o.haste < L.k || o.haste === L.k && o.hasteT < L.t)) { o.haste = L.k; o.hasteT = L.t; }
 }
-/** Not Yet has happened: once per island, for all of her together. It stands next to what the Hearth itself keeps for such a moment (LampState.spare), so a new host knows of it as well. */
-type Once = LampState & { yet?: boolean };
 /** Not Yet. The Hearth would go out now: sim.ts asks here before it does. True if it does not. */
 export function notYet(w: World): boolean {
-  const l: Once = w.state.lamp; if (l.yet) return false;
+  const l = w.state.lamp; if (l.yet) return false;   // once an island, for all of her together; it stands beside LampState.spare, so a new host knows of it as well
   for (const x of w.heroes) { if (x.h.hero !== 'naal' || x.h.state !== 'alive' || !talent(x, 'naal20b') || !ready(x, 'r')) continue; l.yet = true; w.state.lampHp = 1; w.state.lampHitT = w.time; castCommand(w, x, { t: 'cast', slot: 'r' }); return true; } return false;
 }
 

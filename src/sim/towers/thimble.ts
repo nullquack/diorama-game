@@ -18,7 +18,7 @@ const PIECE = { dmg: 0.42, r: 1.5, near: 1.3, far: 2.7, ap: 2 };
 /** Where a stone does most good: crowds first, of those with most health, and whoever is furthest along. away: not within `apart` of that one. */
 function crowd(w: World, x: TowerX, list: readonly Mob[], away: Mob | null = null, apart = 0): Mob | null {
   const st = x.st, r2 = st.radius * st.radius, lim = Math.min(list.length, 40); let m: Mob | null = null, bs = 0;
-  for (let i = 0; i < lim; i++) { const a = list[i], pa = a.e.x, pz = a.e.z; if (w.isAir(a) || a.mode === 'raid') continue; if (away && (pa - away.e.x) ** 2 + (pz - away.e.z) ** 2 < apart * apart) continue; let n = 1; for (let j = 0; j < lim; j++) if (j !== i && (list[j].e.x - pa) ** 2 + (list[j].e.z - pz) ** 2 < r2 && !w.isAir(list[j])) n += Math.min(1, 0.4 + list[j].e.hp / (st.dmg * 2)); const v = n + (a.boss ? 2 : 0) + a.e.s / a.path.length + (a.mode === 'lamp' ? 2 : 0); if (v > bs) { bs = v; m = a; } }
+  for (let i = 0; i < lim; i++) { const a = list[i], pa = a.e.x, pz = a.e.z; if (w.isAir(a) || a.seat) continue; if (away && (pa - away.e.x) ** 2 + (pz - away.e.z) ** 2 < apart * apart) continue; let n = 1; for (let j = 0; j < lim; j++) if (j !== i && (list[j].e.x - pa) ** 2 + (list[j].e.z - pz) ** 2 < r2 && !w.isAir(list[j])) n += Math.min(1, 0.4 + list[j].e.hp / (st.dmg * 2)); const v = n + (a.boss ? 2 : 0) + a.e.s / a.path.length + (a.mode === 'lamp' ? 2 : 0); if (v > bs) { bs = v; m = a; } }
   return m;
 }
 

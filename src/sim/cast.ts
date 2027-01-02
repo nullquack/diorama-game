@@ -56,10 +56,12 @@ export function restOf(w: World, x: HeroX, slot: AbilitySlot): { rest: number; l
 export function startCd(w: World, x: HeroX, slot: AbilitySlot): void { if (slot === 'r') return; const r = restOf(w, x, slot), i = at(slot), M = mem(x); setRest(x, slot, r.rest + M.owed[i]); M.owed[i] = 0; x.least[i] = r.least; }
 /** So many seconds of rest and not one more: for an ability whose own form has other times. */
 export function setRest(x: HeroX, slot: AbilitySlot, sec: number): void { if (slot === 'r') return; x.h[`${slot}Cd`] = x.h[`${slot}CdMax`] = sec; x.least[at(slot)] = Math.min(x.least[at(slot)], sec); }
+/** With more than one in store the dial has to run out by itself, or tickCasts never sees it end and the one it was for is lost: a hair of it is left. */
+const hair = (x: HeroX, slot: 'a' | 'b' | 'c'): number => (x.h[`${slot}Cd`] > 0 && maxCharges(x, slot) > 1 ? 1e-4 : 0);
 /** Somebody or something else shortens the rest: wells, cards, stars, a friend. Never under HeroX.least. */
-export function hurry(x: HeroX, slot: AbilitySlot, sec: number): void { if (slot === 'r') return; const k = `${slot}Cd` as const; x.h[k] = Math.min(x.h[k], Math.max(x.least[at(slot)], x.h[k] - sec)); }
+export function hurry(x: HeroX, slot: AbilitySlot, sec: number): void { if (slot === 'r') return; const k = `${slot}Cd` as const; x.h[k] = Math.min(x.h[k], Math.max(x.least[at(slot)], hair(x, slot), x.h[k] - sec)); }
 /** Only what the ability's own card, form or talent gives back: goes under the floor, and takes the floor down with it. */
-export function refund(x: HeroX, slot: AbilitySlot, sec: number): void { if (slot === 'r') return; const k = `${slot}Cd` as const, i = at(slot); x.h[k] = Math.max(0, x.h[k] - sec); x.least[i] = Math.max(0, x.least[i] - sec); }
+export function refund(x: HeroX, slot: AbilitySlot, sec: number): void { if (slot === 'r') return; const k = `${slot}Cd` as const, i = at(slot); x.h[k] = Math.max(hair(x, slot), x.h[k] - sec); x.least[i] = Math.max(0, x.least[i] - sec); }
 /** It may be pressed once more within so many seconds: for the hammer, the copy, the dragon. Of a ride this is its length as well: when the time is up she comes down by herself (move.ts, tickAgain), here and on the guest's side in the same tick. */
 export function window(x: HeroX, slot: AbilitySlot, sec: number, px: number, pz: number): void { const h = x.h; h.again = sec > 0 ? 1 + at(slot) : 0; h.againT = Math.max(0, sec); h.againX = px; h.againZ = pz; }
 /** Every tick: the dials, the charges, the windows. */

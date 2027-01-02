@@ -55,6 +55,8 @@ export interface Look {
   /** the ability goes off, also the second press. loud: 1 = mine, .55 = a friend's */ cast?(c: Core, e: Ev<'cast'>, v: ViewCtx, loud: number): void;
   /** the wind-up of an awakened tower; the blow is drawn by `after: e.t` */ wake?(c: Core, e: Ev<'wake'>, v: ViewCtx): void;
   tower?(c: Core, e: Ev<'tower'>, v: ViewCtx): void;
+  /** lightning that jumps from one to the next */ chain?(c: Core, e: Ev<'chain'>, v: ViewCtx): void;
+  /** everybody within r at once */ pulse?(c: Core, e: Ev<'pulse'>, v: ViewCtx): void;
   /** each frame, in place of today's drawing of a shot of this one's. `t` is where it is in this frame */ shots?: Partial<Record<ProjectileKind, (c: Core, p: Projectile, t: Track, v: ViewCtx) => void>>;
   /** each frame, k = 0..1 of its time */ zones?: Partial<Record<ZoneKind, (c: Core, z: Zone, k: number, v: ViewCtx) => void>>;
   bursts?: Partial<Record<BurstKind, (c: Core, e: Ev<'burst'>, v: ViewCtx, loud: number) => void>>;

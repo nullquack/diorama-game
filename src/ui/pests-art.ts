@@ -1,65 +1,91 @@
 /**
- * The pests as ink drawings, seen from above like a pinned specimen (96×96). `w` shapes are flat colour with a hard-edged shade
- * laid over them; the shade is left out where drawings are small, and CSS fattens the line there.
+ * The monsters as ink drawings, face to face (96×96): what stands in the wave card, on the arrow at the edge and wherever the painted portrait is not there yet. `w` shapes are flat colour with a hard-edged shade
+ * laid over them; the shade is left out where drawings are small, and CSS fattens the line there. At 20 px only the outline is left, so each is told by its outline: a kin shares its head (ears, drop, slab, smoke, wings) and everybody
+ * wears the one thing that nobody else has.
  */
-import { perPest } from '@/content/standins';
 import type { EnemyId } from '@/sim/types';
 import { draw } from './icons';
 
-const { p, f, k, s, c } = draw;
+const { p, k, s, c } = draw;
 const w = (d: string): string => `<path class="w" d="${d}"/><path class="sh" d="${d}"/>`;
-const wc = (x: number, y: number, r: number): string => `<circle class="w" cx="${x}" cy="${y}" r="${r}"/><circle class="sh" cx="${x}" cy="${y}" r="${r}"/>`;
+/** flat colour with its line · the same in cream */
+const b = (d: string): string => w(d) + p(d), q = (d: string): string => `<path class="w2" d="${d}"/>${p(d)}`;
+const oval = (x: number, y: number, rx: number, ry = rx): string => `M${x - rx} ${y}a${rx} ${ry} 0 1 0 ${rx * 2} 0a${rx} ${ry} 0 1 0 ${-rx * 2} 0Z`;
 /** mirror the right half onto the left */
 const m = (x: string): string => `${x}<g transform="matrix(-1 0 0 1 96 0)">${x}</g>`;
-/** half contour that starts and ends on the axis: wash + outline without a seam */
-const hb = (d: string): string => w(d + 'Z') + p(d);
 const legs = (...d: string[]): string => `<path class="l" d="${d.join('')}"/>`;
-const disc = (x: number, y: number, r: number): string => wc(x, y, r) + c(x, y, r);
+/** a pair of eyes: cream with a slit · only light · solid and round */
+const slit = (x: number, y: number, r = 6): string => m(`<path class="w2" d="${oval(48 + x, y, r, r * 0.9)}"/>` + s(oval(48 + x - 1, y + 0.5, r * 0.42, r * 0.72)));
+const light = (x: number, y: number, r = 5, lean = 3): string => m(`<path class="w2" d="M${48 + x - r} ${y + lean * 0.4}Q${48 + x} ${y - r} ${48 + x + r} ${y - lean}Q${48 + x + r * 0.7} ${y + r} ${48 + x - r * 0.3} ${y + r}Q${48 + x - r} ${y + r * 0.6} ${48 + x - r} ${y + lean * 0.4}Z"/>`);
+const dots = (x: number, y: number, r = 3.6): string => m(c(48 + x, y, r, 's'));
 
-/** A wobbling fluffy outline. */
-const fluff = (cx: number, cy: number, r: number, n: number, amp: number): string => {
-  let d = ''; for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2, a0 = ((i - 0.5) / n) * Math.PI * 2, rr = r + amp * Math.sin(i * 2.4), ro = r + amp * 2.1 + amp * Math.cos(i * 1.7); const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr; d += i ? `Q${(cx + Math.cos(a0) * ro).toFixed(1)} ${(cy + Math.sin(a0) * ro).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}` : `M${x.toFixed(1)} ${y.toFixed(1)}`; }
-  return d + 'Z';
+// ---- goblins: ears out to both sides, a nose that hangs, one tooth
+const ears = (y: number, l = 1): string => m(b(`M66 ${y - 6}C${74 + 6 * l} ${y - 16} ${84 + 7 * l} ${y - 17} ${87 + 6 * l} ${y - 12}C${84 + 6 * l} ${y + 2} ${78 + 4 * l} ${y + 9} 65 ${y + 10}Z`));
+const head = (y: number, r = 1): string => b(`M48 ${y - 21 * r}C64 ${y - 21 * r} 71 ${y - 10} 70 ${y + 2}C69 ${y + 15 * r} 60 ${y + 22 * r} 48 ${y + 22 * r}C36 ${y + 22 * r} 27 ${y + 15 * r} 26 ${y + 2}C25 ${y - 10} 32 ${y - 21 * r} 48 ${y - 21 * r}Z`);
+const nose = (y: number): string => b(`M44 ${y - 4}C40 ${y + 8} 42 ${y + 13} 48 ${y + 13}C54 ${y + 13} 56 ${y + 8} 52 ${y - 4}`);
+const goblin = (y: number, l = 1): string => ears(y, l) + head(y) + slit(11, y - 2, 6.5) + nose(y + 1);
+// ---- gloom: points of smoke along the lower edge · wings: a skin between three fingers
+const wing = (y: number, span = 1): string => m(b(`M54 ${y}C${58 + 8 * span} ${y - 18} ${66 + 14 * span} ${y - 26} ${78 + 14 * span} ${y - 24}C${80 + 13 * span} ${y - 8} ${78 + 12 * span} ${y + 4} ${74 + 12 * span} ${y + 14}C${70 + 10 * span} ${y + 4} ${66 + 6 * span} ${y + 4} ${64 + 5 * span} ${y + 14}C61 ${y + 6} 58 ${y + 8} 54 ${y + 14}Z`));
+const horns = (y: number): string => m(b(`M57 ${y + 4}C60 ${y - 6} 68 ${y - 12} 76 ${y - 12}C74 ${y - 4} 72 ${y + 4} 65 ${y + 10}Z`));
+
+const ART: Record<EnemyId, string> = {
+  // a pointed hood
+  beetle: ears(60) + head(60) + b('M24 56C24 30 40 14 66 5C60 16 68 32 72 56C58 46 38 46 24 56Z') + slit(11, 62, 6.5) + nose(65),
+  // the spear, longer than he is, and a saucepan
+  ant: p('M84 92V22') + b('M84 3L92 17L84 28L76 17Z') + `<g transform="translate(-9 0)">${goblin(66, 0.5) + q('M28 54V40C28 32 68 32 68 40V54Z') + p('M22 54H74')}</g>`,
+  // a mask, and a sack larger than himself
+  earwig: b('M34 44C10 34 8 8 36 6C34 2 52 0 52 6C84 4 92 30 66 44Z') + k('M42 8c2 5 8 5 10 0') + ears(66) + head(66) + `<path class="s" d="M26 62C34 54 42 57 48 60C54 57 62 54 70 62C68 73 58 74 48 68C38 74 28 73 26 62Z"/>` + `<path class="w2" d="${oval(37, 64, 4)}${oval(59, 64, 4)}"/>` + nose(72),
+  // two eyes between rim and lid of a barrel
+  larva: m(b('M68 24C78 12 86 10 92 14C90 26 82 34 70 36Z')) + b('M26 30C18 48 18 66 26 84H70C78 66 78 48 70 30Z') + q('M24 22C32 15 64 15 72 22V31H24Z') + p('M20 48H76M20 68H76') + s('M30 34H66V45H30Z') + `<path class="w2" d="${oval(40, 39.5, 4.4)}${oval(56, 39.5, 4.4)}"/>` + legs('M36 85v7', 'M60 85v7'),
+  // the ladle in the air, and it drips
+  weevil: `<g transform="translate(-6 4)">${goblin(64, 0.7) + q('M30 47C26 32 36 30 38 32C42 22 56 22 58 32C62 30 70 34 66 47Z')}</g>` + p('M82 90L82 34') + b('M66 14H96C96 30 90 36 81 36C72 36 66 30 66 14Z') + s('M72 38C69 46 70 50 73 50C76 50 77 46 74 38Z'),
+  // a hat of twigs and feathers, antlers of it
+  mold: p('M34 46C26 34 22 24 20 8M26 27L12 18M62 46C70 34 74 24 76 8M70 27L84 18') + q('M48 2C58 14 58 30 52 42H44C38 30 38 14 48 2Z') + k('M48 10v28') + ears(62) + head(62) + b('M24 54C32 42 64 42 72 54C60 50 36 50 24 54Z') + slit(11, 62, 5.5) + nose(66),
+  // behind a door
+  knight: m(b('M72 28C82 18 88 18 93 22C90 34 84 40 74 40Z')) + b('M22 90V38C22 12 74 12 74 38V90Z') + k('M35 22V90M61 22V90') + p('M22 76H74') + s('M30 36H66V51H30Z') + `<path class="w2" d="${oval(40, 43.5, 5)}${oval(56, 43.5, 5)}"/>` + q(oval(48, 65, 7)),
+  // a keg over his head, and it burns
+  sapper: goblin(74, 0.8) + b('M22 24C20 32 20 40 22 48H74C76 40 76 32 74 24Z') + p('M34 24V48M62 24V48M48 24C48 14 54 12 60 12') + q('M68 0L71 8L80 9L73 14L76 22L68 17L60 22L62 14L56 9L65 8Z'),
+  // a hill of jelly with a wave on top
+  dustbunny: b('M8 84C4 56 16 32 42 24C44 14 54 8 66 10C60 14 60 20 62 26C82 36 92 58 88 84C76 90 20 90 8 84Z') + dots(13, 56, 5) + p('M40 68C44 73 52 73 56 68') + k('M20 62C20 50 26 42 34 37'),
+  // a drop
+  dustling: b('M26 74C16 52 34 38 46 14C50 10 56 12 54 18C60 38 80 52 70 74C62 86 34 86 26 74Z') + dots(9, 58, 5) + p('M44 69C46 72 50 72 52 69'),
+  // plates
+  pillbug: m(b('M62 22C64 12 72 8 78 12C80 20 76 28 68 32Z')) + b('M6 78C6 40 24 20 48 20C72 20 90 40 90 78Z') + p('M20 78C22 52 32 38 48 38C64 38 74 52 76 78M34 78C35 64 40 56 48 56C56 56 61 64 62 78') + dots(7, 68, 3) + k('M14 54C20 38 30 30 40 27'),
+  // two spades and a candle
+  woodworm: b('M22 78C20 50 32 36 48 36C64 36 76 50 74 78C64 86 32 86 22 78Z') + b('M30 42C32 30 64 30 66 42C56 48 40 48 30 42Z') + q('M44 32V16H52V32Z') + s('M48 2C53 8 53 14 48 15C43 14 43 8 48 2Z') + dots(10, 56, 3) + q('M48 56L52 64L60 65L54 71L56 79L48 75L40 79L42 71L36 65L44 64Z') + m(b('M70 62C78 50 88 50 94 56L92 88C82 92 74 88 70 82Z') + k('M79 62v20M86 60v22')),
+  // ram's horns round two slits
+  stag: m(b('M58 22C78 6 96 24 92 46C90 62 72 64 70 50C76 54 82 48 79 40C76 32 66 34 60 38Z')) + b('M30 28C38 18 58 18 66 28L70 62L60 88H36L26 62Z') + `<path class="w2" d="M33 46L45 52V57L33 53ZM63 46L51 52V57L63 53Z"/>` + p('M33 46L45 52V57L33 53ZM63 46L51 52V57L63 53Z') + k('M48 20V42M38 74L48 68L58 74'),
+  // the dragon's head of a stave church
+  centipede: b('M14 92C8 60 18 30 44 20C40 14 42 8 48 4C52 10 56 14 62 16C76 20 90 32 94 44C90 52 84 52 78 48L74 54L66 50C60 50 56 54 58 60C66 64 76 62 82 58C80 70 66 76 54 72C48 78 46 84 48 92Z') + `<path class="w2" d="M52 32C58 26 66 28 70 34C64 40 56 40 52 32Z"/>` + c(62, 33, 3, 's') + k('M24 88C20 64 26 44 40 32M34 88C32 70 36 56 44 46') + c(85, 41, 2, 's'),
+  // night with a tail
+  silverfish: b('M10 88C4 64 14 44 30 38C26 26 28 12 34 6C38 14 44 20 48 24C52 20 60 14 66 8C70 18 70 30 66 40C76 52 76 66 64 72C70 76 80 74 92 62C90 82 78 92 58 88C50 92 48 84 40 90C34 84 24 92 10 88Z') + light(10, 46, 7, 4),
+  spiderling: m(legs('M62 50C74 36 82 32 90 40', 'M64 56C78 50 88 54 92 64', 'M62 64C74 64 82 72 84 84', 'M58 46C64 30 68 24 76 18')) + b(oval(48, 56, 22, 21)) + light(8, 52, 6, 2) + `<path class="w2" d="${oval(40, 42, 2.4)}${oval(56, 42, 2.4)}"/>`,
+  // an empty hood
+  shade: b('M48 4C66 10 76 28 74 48C88 52 92 64 90 78C84 72 78 72 74 76C76 84 72 90 66 92C62 84 58 84 54 92C50 84 46 84 42 92C38 84 34 84 30 92C24 90 20 84 22 76C18 72 12 72 6 78C4 64 8 52 22 48C20 28 30 10 48 4Z') + s('M48 22C60 24 64 36 60 50C56 60 40 60 36 50C32 36 36 24 48 22Z') + light(6, 42, 5, 2),
+  // eight eyes under a crown
+  spider: m(legs('M62 42C72 18 82 8 88 20L93 44', 'M66 52C80 36 90 42 94 60', 'M64 62C78 58 88 70 90 90', 'M58 66C68 72 72 82 70 93')) + b(oval(48, 52, 23, 22)) + q('M30 34L26 10L38 22L48 4L58 22L70 10L66 34C56 28 40 28 30 34Z') + light(9, 50, 6.5, 2) + `<path class="w2" d="${oval(33, 42, 2.6)}${oval(63, 42, 2.6)}${oval(43, 39, 2.4)}${oval(53, 39, 2.4)}${oval(42, 62, 2)}${oval(54, 62, 2)}"/>`,
+  // hair of fire
+  moth: wing(58, 1) + b('M27 60C26 44 30 34 26 20C34 24 38 28 40 32C40 20 44 10 52 3C52 14 58 20 60 30C64 26 68 22 74 20C69 32 71 44 69 60C67 74 58 82 48 82C38 82 29 74 27 60Z') + light(11, 56, 7, 5) + p('M38 70C44 75 52 75 58 70'),
+  // a W with two ears
+  bats: wing(50, 1.1) + m(b('M52 36C54 22 62 14 70 12C72 24 70 36 64 44Z')) + b(oval(48, 52, 18, 17)) + dots(7, 50, 3.6) + q('M43 60L45.500 67L48 60L50.500 67L53 60Z'),
+  // stripes, a sting, and somebody on its back
+  hornet: m(b('M56 46C72 28 90 26 94 36C94 48 76 56 58 54Z')) + b('M48 44C62 44 66 56 62 70C58 82 52 88 48 95C44 88 38 82 34 70C30 56 34 44 48 44Z') + p('M33 60H63M35 72H61') + `<g transform="translate(19.200 -8) scale(.6)">${goblin(54, 0.9)}</g>`,
+  // patches, a basket and ears over the edge
+  balloon: b('M48 3C74 3 90 20 88 38C86 54 68 64 60 70H36C28 64 10 54 8 38C6 20 22 3 48 3Z') + k('M34 6C26 22 26 50 42 69M62 6C70 22 70 50 54 69') + q('M48 20C58 28 60 38 54 44H42C36 38 38 28 48 20Z') + p('M38 70L36 78M58 70L60 78') + b('M32 78H64L60 94H36Z') + m(s('M62 78L74 71L68 82Z')),
+  // arms that are wings
+  wyvern: wing(46, 1.15) + b('M48 8C58 12 62 24 58 36L54 46C62 56 60 72 52 82L56 94L46 86C38 76 34 58 42 46L38 36C34 24 38 12 48 8Z') + m(b('M54 14C60 8 66 4 72 4C70 12 66 20 59 24Z')) + light(6, 27, 4.4, 3) + k('M44 56h9M44 64h9M45 72h7'),
+  // a round face that was asleep
+  hawkmoth: m(b('M62 30C82 20 94 32 94 56C88 76 76 86 62 88Z') + k('M84 40C86 54 82 68 76 78')) + b('M20 10C30 16 40 16 48 16C56 16 66 16 76 10C80 26 78 40 74 52C76 74 64 92 48 92C32 92 20 74 22 52C18 40 16 26 20 10Z') + m(`<path class="w2" d="${oval(61, 42, 13)}"/>` + p(oval(61, 42, 13)) + c(60, 42, 5.5, 's')) + q('M43 50L48 62L53 50Z') + k('M36 72l4 4 4-4 4 4 4-4 4 4 4-4'),
+  // a belly with a crown
+  mouse: m(b('M72 44C84 36 90 36 94 42C92 54 84 60 74 60Z')) + b('M48 32C68 32 78 44 77 62C76 82 64 93 48 93C32 93 20 82 19 62C18 44 28 32 48 32Z') + q('M24 38L20 8L34 22L48 4L62 22L76 8L72 38C58 31 38 31 24 38Z') + slit(14, 54, 6) + b('M40 52C34 66 38 76 48 76C58 76 62 66 56 52') + q('M32 82L35 68L40 82ZM64 82L61 68L56 82Z'),
+  // horns like burnt branches
+  dragon: m(p('M62 26C72 20 76 12 76 2M71 17L84 14M76 10L70 4')) + wing(50, 1.2) + b('M48 16C62 16 68 26 66 40C65 50 60 56 60 68C60 82 54 92 48 92C42 92 36 82 36 68C36 56 31 50 30 40C28 26 34 16 48 16Z') + light(10, 38, 6, 5) + m(c(53, 78, 2.2, 's')) + k('M48 22V44M42 86h12'),
 };
-const spokes = (cx: number, cy: number, r0: number, r1: number, n: number, bend = 0.3): string => { let d = ''; for (let i = 0; i < n; i++) { const a = (i / n) * 6.283 + Math.sin(i * 3.1) * 0.2, q = r1 * (0.8 + 0.25 * Math.sin(i * 5.3)); d += `M${(cx + Math.cos(a) * r0).toFixed(1)} ${(cy + Math.sin(a) * r0).toFixed(1)}Q${(cx + Math.cos(a + bend) * (r0 + q) * 0.55).toFixed(1)} ${(cy + Math.sin(a + bend) * (r0 + q) * 0.55).toFixed(1)} ${(cx + Math.cos(a + bend * 0.4) * q).toFixed(1)} ${(cy + Math.sin(a + bend * 0.4) * q).toFixed(1)}`; } return d; };
-
-const centipede = (): string => {
-  const pt = (t: number): [number, number, number] => { const y = 14 + t * 68, x = 48 + Math.sin(t * 5.6 + 0.2) * 13; const dx = Math.cos(t * 5.6 + 0.2) * 13 * 5.6, dy = 68; return [x, y, Math.atan2(dy, dx)]; };
-  let body = '', leg = ''; const N = 15;
-  for (let i = 0; i < N; i++) {
-    const [x, y, a] = pt(i / (N - 1)); const r = i === 0 ? 5.6 : 5.2 - i * 0.12; const nx = -Math.sin(a), ny = Math.cos(a);
-    for (const sd of [-1, 1]) { const bx = x + nx * r * sd, by = y + ny * r * sd; const L = 9 + Math.sin(i * 1.3 + sd) * 1.6; const kx = bx + nx * L * 0.6 * sd - Math.cos(a) * 2.5, ky = by + ny * L * 0.6 * sd - Math.sin(a) * 2.5; leg += `M${bx.toFixed(1)} ${by.toFixed(1)}Q${kx.toFixed(1)} ${ky.toFixed(1)} ${(bx + nx * L * sd + Math.cos(a) * 3.5).toFixed(1)} ${(by + ny * L * sd + Math.sin(a) * 3.5).toFixed(1)}`; }
-    body = `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${((a * 180) / Math.PI - 90).toFixed(1)})"><ellipse class="w" rx="${r}" ry="3.700"/><ellipse rx="${r.toFixed(1)}" ry="3.700"/><path class="k" d="M-${(r * 0.5).toFixed(1)} -1.500v3"/></g>` + body;
-  }
-  return legs(leg) + p('M50 12C46 4 38 2 30 5M56 11c4-6 11-8 18-5M50 82c-2 5-6 9-11 10M54 82c1 5 4 9 9 10') + body;
+/** One flat colour each, near that of the living one: goblins green to ochre, slimes sky blue, stone slate, gloom violet, wings warm. */
+export const PEST_WASH: Record<EnemyId, string> = {
+  beetle: '#8cc05a', ant: '#62b886', earwig: '#a3c656', larva: '#d59a58', weevil: '#7fb04c', mold: '#8fb98a', knight: '#c98a4f', sapper: '#d8664a', mouse: '#9db487',
+  dustbunny: '#4cc2f2', dustling: '#6fe0e0', pillbug: '#a6a9cf', woodworm: '#b98aa8', stag: '#9297bd', centipede: '#8fa3a8',
+  silverfish: '#7a68d6', spiderling: '#9470e0', shade: '#5f55b4', spider: '#6a4fc0', moth: '#ff8a3c', bats: '#c084de', hornet: '#ffbe3c', balloon: '#f0a860', wyvern: '#5f86e6', hawkmoth: '#8f7ad8', dragon: '#dcd9ea',
 };
-
-const ART: Record<EnemyId, string> = perPest({
-  silverfish: p('M48 77v16') + m(p('M52 21C57 9 69 5 82 11M50 77c3 8 9 13 18 14') + legs('M59 36l10 3 4 6M60 43l9 5 3 7M58 51l8 6 2 7') + hb('M48 19C57 19 62 26 62 35C62 52 55 66 50.500 78H48') + k('M48 31c5 0 10 .8 13.500 2M48 37c5 0 10 .9 14 2.300M48 43c5 0 9.500 1 13 2.300M48 49c4 0 8.500 1 12 2.300M48 55c4 0 7.500 .8 10 2M48 61c3 0 6 .7 8 1.700M48 67c2 0 4.500 .5 6 1.300') + c(54, 25, 1.4, 's')),
-  beetle: m(p('M53 18c4-6 9-7 13-4') + c(67.5, 15, 2.6, 's') + legs('M69 40l9-6 3-8M74 58l11-2 6 4M70 72l10 6 3 9') + hb('M48 13C54 13 57 17 57 24H48') + hb('M48 22C59 22 67 29 70 41C62 37 55 36 48 36') + hb('M48 36C63 34 75 45 75 59C75 75 63 86 48 86') + s('M53 45c5-4 12-2 16 3-4 4-13 3-16-3ZM51 60c4-4 9 1 13-2s7-2 9 1c-1 5-7 6-11 5s-9 3-11-4ZM51 75c5-3 9-2 14-1-3 5-9 7-14 5Z') + k('M53 27c5 1 9 3 13 8M52 31c4 .5 8 2 11 4M56 53l12 2M54 70l14-1') + c(53, 17, 1.2, 's')) + p('M48 36v50'),
-  dustbunny: w(fluff(48, 54, 26, 17, 2.4)) + p(fluff(48, 54, 26, 17, 2.4)) + p('M38 31C31 20 30 9 35 6c5-2 9 8 9 22M58 31c7-11 8-22 3-25-5-2-9 8-9 22') + k(spokes(48, 54, 8, 24, 26) + spokes(48, 54, 27, 37, 18, 0.5) + 'M36 10c0 6 2 12 4 17M60 10c0 6-2 12-4 17') + c(40, 48, 3, 's') + c(56, 48, 3, 's') + p('M46 57l2 2 2-2M48 59v3'),
-  dustling: w(fluff(48, 52, 17, 12, 2)) + p(fluff(48, 52, 17, 12, 2)) + p('M42 36c-4-6-5-12-2-14 3-1 6 5 6 12M54 36c4-6 5-12 2-14-3-1-6 5-6 12') + k(spokes(48, 52, 5, 15, 16) + spokes(48, 52, 19, 27, 12, 0.5)) + c(43, 49, 2.4, 's') + c(53, 49, 2.4, 's'),
-  moth: m(p('M50 25C56 13 66 7 78 7') + hb('M48 44C62 45 80 50 83 59C80 71 60 72 48 60') + hb('M48 35C58 25 78 15 92 17C92 30 74 46 48 47') + k('M52 37C64 31 78 24 90 20M54 41c12-3 24-9 34-17M58 52c8 1 16 4 22 8M56 57c7 2 13 4 19 7M92 17c2 3 2 6 0 9M89 27l4 2M85 33l4 3M79 38l3 4M83 59l4 2M80 64l3 3M75 68l2 4') + c(72, 28, 2.2, 's') + legs('M52 40l6-6')) + m(hb('M48 21C53 21 55 25 54 30C56 36 55 42 53 48C54 58 52 70 48 78') + k('M48 52c2 0 4-.4 5-1M48 58c2 0 4-.4 5-1M48 64c2 0 3-.4 4-1M48 70c1 0 2-.3 3-.8') + c(51.5, 25, 1.7, 's')),
-  pillbug: m(p('M54 17l10-6 2-7') + legs('M71 38l7-3 3-6M74 47l8 0 4-4M74 56l8 3 5-1M71 65l7 5 5 1M65 74l5 6 4 2') + hb('M48 14C56 14 61 17 63 22H48') + hb('M48 20C65 20 75 34 75 50C75 70 63 84 48 84') + p('M48 30c9 0 18 2 23.500 6M48 38c10 0 20 2.500 25.500 7M48 46c10 0 21 3 27 7.500M48 54c10 0 20 3 26 7.500M48 62c9 0 17 2.500 22.500 6.500M48 70c7 0 13 2 18 5M48 77c4 0 8 1 11 3') + k('M62 26l5 4M66 38l5 3M67 46l5 3M66 54l5 3M63 62l5 3M52 24v5M54 33v4M54 41v4M54 49v4M54 57v4M53 65v4') + c(56, 18, 1.2, 's')),
-  ant: m(p('M52 17l12-7 8-8') + legs('M54 41l14-8 4-13M55 46l18 1 10 8M53 51l13 12 3 16') + p('M51 11c2-3 1-6-2-7') + hb('M48 10C56 10 60 15 59 21C58 27 53 30 48 30') + hb('M48 31C54 31 56 36 55.500 42C55 49 52 53 48 54') + disc(48, 57, 2.6) + hb('M48 60C60 60 66 68 64 77C62 86 55 91 48 91') + k('M49 67c6 0 11 .7 15 2M49 74c6 0 11 .8 15 2M49 81c5 0 9 .5 13 1.500M50 36l4 1M50 41l5 1M50 46l4 1') + c(55, 17, 1.6, 's')),
-  earwig: m(p('M51 13C58 4 68 3 76 9') + legs('M55 33l11-5 5-7M57 41l13 1 6 6M56 48l11 7 3 9') + hb('M48 11C54 11 57 15 56 20C55 24 52 26 48 26') + hb('M48 26C55 26 57 30 56.500 36H48') + hb('M48 36C57 36 59 41 58 47H48') + hb('M48 47H57C60 55 60 64 56 72H48') + p('M52 72C62 76 62 88 50 94C55 87 55 81 49 76') + s('M52 72C62 76 62 88 50 94C55 87 55 81 49 76Z') + k('M48 53c4 0 8 .4 10.500 1M48 59c4 0 8 .4 11 1M48 65c4 0 8 .4 10 1M51 39v6M54 39v6M51 29v5') + c(53.5, 16, 1.3, 's')) + p('M48 36v11'),
-  larva: m(p('M51 10l5-5') + legs('M54 20l8-3 2-5M54 25l9 0 3-4') + hb('M48 8C54 8 56 12 55 17H48') + hb('M48 17C54 17 55 22 54 29H48') + hb('M48 28C58 27 63 34 63 45C64 60 62 76 56 90H48') + p('M48 40c6 0 11 1 15 2.500M48 52c6 0 11 1 15.500 2.500M48 64c5 0 10 1 14.500 2.500M48 76c4 0 8 1 11.500 2.500') + k('M51 32l3 6M56 33l3 6M51 44l3 6M56 45l3 6M60 46l2 5M51 56l3 6M56 57l3 6M60 58l2 5M51 68l3 6M56 69l2 6M51 80l2 7M55 81l1 6M63 36l5-3M65 50l5-1M65 62l5 1M62 78l5 3') + c(52, 13, 1.2, 's')),
-  woodworm: m(p('M52 14c4-6 9-7 13-5') + c(66, 9.5, 2.2, 's') + legs('M60 34l9-5 3-7M61 48l11 0 5 5M60 64l9 6 2 8') + hb('M48 12C60 12 64 22 62 33H48') + hb('M48 33H61C64 48 64 68 60 78C57 85 53 88 48 88') + k('M51.500 36v48M55 36v45M58.500 37v38M51 17c4 1 7 4 9 8M50 21c4 1 6 3 8 6') + c(56, 20, 1.2, 's')) + p('M48 33v55'),
-  weevil: m(p('M50 12l10 1 6-7') + c(66.5, 5, 2.2, 's') + legs('M62 38l10-7 3-9M69 54l12-2 6 5M65 72l9 7 2 9') + hb('M48 4C51 4 51.500 7 51 12L52 23H48') + hb('M48 21C56 21 60 26 60 33H48') + hb('M48 33C64 32 72 45 71 59C70 76 60 88 48 88') + k('M52 37c1 16 1 32 0 47M56 37c3 14 3 30 1 45M60 39c5 12 5 26 2 38M64 42c5 9 5 20 3 29') + c(53.5, 24.5, 1.7, 's')) + p('M48 33v55'),
-  mold: w('M10 78C12 62 24 54 34 56C40 44 58 44 63 56C75 53 85 64 87 78Z') + p('M10 78C12 62 24 54 34 56C40 44 58 44 63 56C75 53 85 64 87 78Z') + p('M48 48V22M34 56 27 32M63 56l8-26M22 62 13 45M76 60l8-17') + disc(48, 16, 7) + disc(26, 26, 6) + disc(73, 24, 6.5) + disc(11.5, 40, 4.6) + disc(86, 38, 4.8) + c(40, 65, 2.8, 's') + c(56, 65, 2.8, 's') + k('M44 13l3 3M50 19l-3-3M52 13l-3 2M23 23l3 3M29 28l-3-2M70 21l3 3M77 26l-4-2M18 76c2-6 6-10 11-12M26 77c1-4 3-7 6-9M70 64c5 2 8 6 10 12M66 68c3 2 5 5 6 9M36 10l-3-3M60 9l3-3M38 22l-3 1M59 23l3 2') + c(36, 6, 1.2, 's') + c(62, 34, 1.4, 's') + c(38, 36, 1.3, 's') + c(91, 24, 1.2, 's') + c(7, 28, 1.2, 's'),
-  hornet: m(p('M52 14l9-6 9 0') + legs('M55 40l11-6 5-9M56 48l14 6 4 11') + hb('M48 38C64 40 80 48 86 60C80 68 62 60 48 47') + hb('M48 34C62 24 82 20 93 27C90 40 68 46 48 44') + k('M54 38c12-5 24-9 36-10M56 41c11-1 22-4 31-9M70 30l6 8M80 27l4 7M56 48c9 2 18 6 27 11')) + m(hb('M48 11C57 11 62 16 60 22C58 27 53 29 48 29') + hb('M48 29C56 29 59 36 57 43C55 49 52 51 48 51') + hb('M48 53C60 52 64 60 62 69C60 79 54 87 48 94') + s('M48 58c6 0 11 .5 15 2v5c-4-2-9-2.500-15-2.500ZM48 68c6 0 10 .5 14 2l-2 5c-3-1.500-7-2-12-2ZM48 79c4 0 7 .4 9.500 1.200L54 86c-2-1-4-1.300-6-1.300Z') + k('M50 33l5 3M50 38l6 2M50 43l5 1') + s('M57 15c3 2 3 6 0 9-2-2-2-7 0-9Z')),
-  stag: m(p('M53 24C62 20 68 12 63 3C71 8 74 17 68 25C65 28 60 30 55 30M66 12l-6 1') + s('M53 24C62 20 68 12 63 3C71 8 74 17 68 25C65 28 60 30 55 30Z') + legs('M66 45l12-6 5-9M69 58l13 1 6 7M65 72l10 8 1 10') + hb('M48 21C57 20 62 24 62 32H48') + hb('M48 32H64C69 36 70 41 69 46H48') + hb('M48 46H68C71 60 68 78 48 91') + k('M52 50c1 13 1 26 0 38M57 50c2 11 2 22 0 34M62 50c2 9 2 18 0 27M51 35v8M56 35v8M61 35v8M53 24l5 5M51 25l4 5') + c(59, 27, 1.4, 's')) + p('M48 46v45'),
-  spiderling: m(legs('M53 42C60 30 66 28 72 34M54 46c8-7 17-6 21 2M54 50c8 0 15 5 16 14M52 53c5 4 9 11 8 20') + hb('M48 36C55 36 57 42 55 48C53 51 51 52 48 52') + hb('M48 52C58 52 62 59 60 66C58 73 53 76 48 76') + k('M50 57l6 3M50 62l7 1M50 67l6 0') + c(51, 40, 1.4, 's')),
-  spider: m(legs('M54 34C62 18 70 10 78 8L84 22M56 38C68 26 80 24 88 30L92 46M56 43c12-2 22 4 28 14l-2 16M53 47c8 6 14 16 15 28l-7 14') + p('M51 27c2-3 2-6 0-8') + hb('M48 26C57 25 60 32 58 40C56 46 53 49 48 49') + hb('M48 49C64 48 71 58 69 69C67 81 57 88 48 88') + s('M48 54l6 4-3 5 6 3-4 5 5 3-4 5 2 3-8 2Z') + k('M60 53c5 5 7 13 5 20M64 56c3 5 4 11 2 17M50 35l5 3M50 40l5 1') + c(50.5, 30, 1.3, 's') + c(53.7, 31.5, 1.3, 's')),
-  centipede: centipede(),
-  mouse: p('M48 83c1 8 9 11 18 8s16-4 21 2') + m(p('M53 16l15-4M54 19l15 0M53 21l14 5') + disc(63, 28, 9) + c(63, 28, 5, 'k') + legs('M62 50l9-3M61 78l10 4') + hb('M48 7C53 9 59 20 59 31C67 40 71 52 70 63C69 77 60 84 48 84') + k('M52 40c5 3 8 8 9 14M52 48c4 3 6 7 7 12M52 56c3 3 5 6 6 10M66 52c2 6 2 12 0 18M63 74c-3 4-7 6-12 7M52 28l4 5M51 34l4 4') + c(54, 20, 2, 's')) + s('M45.500 9.500c0-3 5-3 5 0 0 1.500-1.500 2.500-2.500 2.500s-2.500-1-2.500-2.500Z'),
-  hawkmoth: m(p('M51 18C57 9 63 7 69 8l-3 4c-5 0-9 3-13 8') + hb('M48 44C62 44 78 50 80 60C77 74 60 74 48 60') + hb('M48 27C62 20 82 10 94 12C93 32 78 50 48 48') + p('M60 24c6 4 9 10 8 18M74 18c5 5 6 13 3 21M58 63c6 0 13-2 19-7M56 57c7 0 14-2 20-6') + s('M78 17c5 0 10-1 14-3-1 6-3 11-6 15-1-5-4-9-8-12Z') + k('M54 28c10-3 20-7 30-12M56 33c10-1 21-5 31-11M57 38c9 0 18-3 27-8M57 43c7 0 14-2 20-5') + c(67, 30, 1.8, 's')) + m(hb('M48 15C54 15 57 19 56 24C60 30 60 40 56 46H48') + hb('M48 46H57C59 60 55 78 48 88') + s('M48 52h9l0 4h-9ZM48 60h8.500l-.8 4H48ZM48 68h7l-1.200 4H48ZM48 76h4.500l-1.700 4H48Z') + c(53, 20, 1.5, 's')) + `<g class="skull"><path class="w2" d="M48 28c-5 0-7 3-7 7 0 3 1.500 4.500 3 5.500V44h8v-3.500c1.500-1 3-2.500 3-5.500 0-4-2-7-7-7Z"/><path d="M48 28c-5 0-7 3-7 7 0 3 1.500 4.500 3 5.500V44h8v-3.500c1.500-1 3-2.500 3-5.500 0-4-2-7-7-7Z"/>${c(45, 35, 1.8, 's')}${c(51, 35, 1.8, 's')}</g>`,
-});
-/** Watercolour tint per species. */
-export const PEST_WASH: Record<EnemyId, string> = perPest({
-  silverfish: '#9fc6dc', beetle: '#e8a13c', dustbunny: '#b9b4c9', dustling: '#cdc8da', moth: '#f2cd6b', pillbug: '#7d95bf', ant: '#d1573c', earwig: '#c96a2e', larva: '#b9cf78', woodworm: '#b57842',
-  weevil: '#6fb068', mold: '#86cdb4', hornet: '#ffc22e', stag: '#8d4a5e', spiderling: '#a58ac2', spider: '#7a5da8', centipede: '#ef6a43', mouse: '#c9b2a4', hawkmoth: '#e58f3a',
-});
 /** `small` for wave previews and list rows, otherwise the full plate. */
-export const pestArt = (id: EnemyId, small = false): string => `<svg class="ico pest${small ? ' sm' : ''}" style="--wash:${PEST_WASH[id]}" viewBox="${id === 'spiderling' && small ? '18 18 60 64' : id === 'dustling' && small ? '18 14 60 64' : '0 0 96 96'}" aria-hidden="true" focusable="false">${ART[id]}</svg>`;
-void f;
+export const pestArt = (id: EnemyId, small = false): string => `<svg class="ico pest${small ? ' sm' : ''}" style="--wash:${PEST_WASH[id]}" viewBox="0 0 96 96" aria-hidden="true" focusable="false">${ART[id]}</svg>`;

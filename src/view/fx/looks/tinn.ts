@@ -10,7 +10,7 @@ import { solid, type Look } from '../looks';
 import { col, len2, len3, rnd } from '../common';
 import type { Core } from '../core';
 import { D } from '../decals';
-import { act, AT, bodyOf, brush, dustAlong, gather, line, memo, moment, quake, reachOf, tipOf } from '../dolls';
+import { act, AT, bodyOf, brush, dustAlong, gather, line, memo, moment, quake, reachOf, release, tipOf } from '../dolls';
 import { groundWave, ironSlam, P, PLAYER, T } from '../recipes';
 import { RB } from '../ribbons';
 import { RS, SH } from '../shapes';
@@ -126,7 +126,7 @@ export const look: Look = {
   },
 
   each(c, v, x) {
-    const h = x as Hero, m = mem(c), i = h.id & 3; if (h.shotT !== m.shot[i]) { const first = m.shot[i] === -1; m.shot[i] = h.shotT; if (!first && c.now - m.punch[i] > 0.6) { const t = tipOf(c, v, h.id), sx = Math.sin(h.aim), sz = Math.cos(h.aim); c.sprites.emit(P.star, t.x + sx * 0.2, t.y, t.z + sz * 0.2, sx, 0, sz, v.localSlots.includes(h.id) ? 0.85 : 0.55, WHITE, col(RED)); } }
+    const h = x as Hero, m = mem(c), i = h.id & 3; if (h.shotT !== m.shot[i]) { const first = m.shot[i] === -1; m.shot[i] = h.shotT; if (!first && c.now - m.punch[i] > 0.6) { release(c, v, h, RED, WINE); const t = tipOf(c, v, h.id), sx = Math.sin(h.aim), sz = Math.cos(h.aim); c.sprites.emit(P.star, t.x + sx * 0.2, t.y, t.z + sz * 0.2, sx, 0, sz, v.localSlots.includes(h.id) ? 0.85 : 0.55, WHITE, col(RED)); } }
     if (m.frame === c.now) return; m.frame = c.now; for (let k = m.claws.length - 1; k >= 0; k--) if (c.now - m.claws[k].t > 1.5) m.claws.splice(k, 1);
     // whoever has been hauled out of the sky drags an iron ball behind it for as long as it has to walk
     for (const e of v.state.enemies) { if (e.held !== 3) continue; const b = bodyOf(c, v, e); let q = m.balls.get(e.id); if (!q) { if (!m.claws.some((k) => (k.x - e.x) ** 2 + (k.z - e.z) ** 2 < (k.r + 1.6) ** 2)) continue; m.balls.set(e.id, q = { t: 0, x: b.x - Math.sin(e.dir), z: b.z - Math.cos(e.dir), seen: 0, a: 0 }); } q.t += c.dt; q.seen = c.now; const L = 0.55 + 0.55 * b.s, dx = b.x - q.x, dz = b.z - q.z, d = len2(dx, dz) || 1; if (d > L) { q.x = b.x - dx / d * L; q.z = b.z - dz / d * L; q.a += (d - L) * 4; } const s = (0.30 + 0.16 * Math.sqrt(b.s)) * Math.min(1, q.t / 0.2), g = c.ground.y(q.x, q.z) + s * 0.5; lookQ(dx, 0, dz, 0); c.light.push(SH.PEBBLE, q.x, g, q.z, Q.x, Q.y, Q.z, Q.w, s * 1.1, s * 1.5, s * 1.25, col('#4b5568')); if (b.y - c.ground.y(b.x, b.z) < 1.4) chain(c, q.x, g + s * 0.3, q.z, b.x, b.y + 0.14 * b.s, b.z, 0.62, 0.1); }

@@ -9,7 +9,7 @@ import { solid, type Look } from '../looks';
 import { col, len2, rnd } from '../common';
 import type { Core } from '../core';
 import { D } from '../decals';
-import { act, AT, blotShut, bodyOf, brush, gather, INKBLOB, INKDROP, inkSplash, j1, lastChapter, LILAC, line, memo, moment, MOTE, NIGHTINK, quake, RUNE, signLands, tipOf, VIOLET } from '../dolls';
+import { act, AT, blotShut, bodyOf, brush, gather, INKBLOB, INKDROP, inkSplash, j1, lastChapter, LILAC, line, memo, moment, MOTE, NIGHTINK, quake, release, RUNE, signLands, tipOf, VIOLET } from '../dolls';
 import { P } from '../recipes';
 import { RB } from '../ribbons';
 import { Q, lookQ } from '../solids';
@@ -18,7 +18,7 @@ import type { ViewCtx } from '../../types';
 const SPIKE = solid('inkspike'), WHITE = col('#ffffff'), INK = '#1a1050';
 interface Back { x: number; z: number; t: number; n: number; s: number; y: number }
 interface Strike { x: number; z: number; r: number; t: number; loud: number }
-const mem = memo(() => ({ /** lines that are on the ground now, or were a moment ago */ lines: new Map<number, { x: number; z: number; t: number }>(), /** circles in which time has just been taken back, and who was in them */ strikes: [] as Strike[], back: new Map<number, Back>(), splash: 0, at: -1, frame: -1 }));
+const mem = memo(() => ({ shot: [-1, -1, -1, -1], /** lines that are on the ground now, or were a moment ago */ lines: new Map<number, { x: number; z: number; t: number }>(), /** circles in which time has just been taken back, and who was in them */ strikes: [] as Strike[], back: new Map<number, Back>(), splash: 0, at: -1, frame: -1 }));
 
 /** ink runs over the ground from him to where he points, a hand's breadth high */
 function run(c: Core, x0: number, y0: number, z0: number, x1: number, z1: number, dur: number, loud: number, wide = 0.26): void {
@@ -78,7 +78,7 @@ export const look: Look = {
   },
 
   each(c, v, x) {
-    void (x as Hero); const m = mem(c); if (m.frame === c.now) return; m.frame = c.now; if (!m.strikes.length && !m.back.size) return;
+    const h = x as Hero, m = mem(c), n = h.id & 3; if (h.shotT !== m.shot[n]) { if (m.shot[n] !== -1) release(c, v, h, VIOLET, NIGHTINK, '#f2e8ff'); m.shot[n] = h.shotT; } if (m.frame === c.now) return; m.frame = c.now; if (!m.strikes.length && !m.back.size) return;
     // who is taken back slides along the road for a moment: a violet brush stroke follows it, and flat pictures of it stay where it was
     for (let i = m.strikes.length - 1; i >= 0; i--) { const s = m.strikes[i]; if (c.now - s.t > 0.12) { m.strikes.splice(i, 1); continue; } for (const e of v.state.enemies) if (!m.back.has(e.id) && m.back.size < 30 && (e.x - s.x) ** 2 + (e.z - s.z) ** 2 < s.r * s.r) { const b = bodyOf(c, v, e); m.back.set(e.id, { x: b.x, z: b.z, t: c.now, n: 0, s: b.s, y: b.y }); } }
     m.back.forEach((q, id) => {

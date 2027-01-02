@@ -13,7 +13,7 @@ import type { LogicalLight } from '@/render/lights';
 import type { Bounds, LevelArt, LevelDef } from '@/levels/types';
 import type { LevelId } from '@/sim/types';
 import { Batch, type Built } from '../batch';
-import { box, type V3 } from '../geo';
+import { box, extrude, type V3 } from '../geo';
 import { AIR_STYLES, edgeDistance, planGates, type GatePlan, type GateStyle } from './plan';
 import { GROUND } from './ground';
 import { AIR } from './air';
@@ -67,7 +67,8 @@ export function raiseGates(engine: Engine | null, id: LevelId, plans: readonly G
     const spots: V3[] = p.air ? [[0, 0.02, 0], [-p.w * 0.2, -p.h * 0.2, -0.2], [p.w * 0.2, p.h * 0.18, -0.35]] : [[0.05, p.h * 0.36, 0], [-p.w * 0.25, p.h * 0.24, -0.25], [p.w * 0.24, p.h * 0.6, -0.45]]; const roof = look.stand === 'roof', back = roof ? 0.5 : Math.min(D - 0.25, 1.35);
     spots.forEach((q, k) => seats.push({ gate: p.i, at: world([q[0], q[1] + (roof ? 0.1 : 0), -back + q[2] * (roof ? 0.1 : 0.6)]), out: out.clone().multiplyScalar(back - (roof ? 0.15 : 0.35)), seed: p.i * 3.1 + k * 1.7 + 0.3, rank: k }));
     const sg = look.sign ? world([got.sign[0] * (p.air ? 1 : look.sign) + (look.signAt?.[0] ?? 0), got.sign[1] + (look.signAt?.[1] ?? 0), got.sign[2] + (look.signAt?.[2] ?? 0)]) : null; if (sg && !p.air) sg.y = height(sg.x, sg.z) + (look.signAt?.[1] ?? 0);
-    if (sg && !p.air) b.at([sg.x, sg.y, sg.z], o.face ?? 0, () => { b.add(box(0.17, 1.95, 0.17, { bevel: 0.03, grain: 'y' }), 'wood', { at: [0, 0.85, -0.12], color: look.wood }); b.add(box(0.95, 0.13, 0.14, { bevel: 0.03 }), 'wood', { at: [0, 1.74, -0.08], color: look.wood }); b.add(box(0.27, 0.08, 0.27, { bevel: 0.03 }), 'wood.paint', { at: [0, 1.86, -0.12], color: look.accent }); });
+    // a narrow stone with a sign in it: it stands there by itself, and a notice hung on it still finds its hook at 1.72
+    if (sg && !p.air) b.at([sg.x, sg.y, sg.z], o.face ?? 0, () => { b.add(extrude([[-0.27, -0.35], [0.28, -0.35], [0.25, 0.7], [0.20, 1.42], [0.03, 1.80], [-0.13, 1.66], [-0.23, 1.10]], 0.24, { bevel: 0.05 }), 'stone', { at: [0, 0, -0.16], color: look.stone }); b.add(extrude([[0, -0.20], [0.045, -0.045], [0.14, 0], [0.045, 0.045], [0, 0.20], [-0.045, 0.045], [-0.14, 0], [-0.045, -0.045]], 0.05, { bevel: 0.008 }), 'wood.paint', { at: [0, 1.22, -0.03], color: look.accent }); b.add(box(0.30, 0.06, 0.05, { bevel: 0.01 }), 'wood.paint', { at: [0.01, 0.82, -0.03], color: look.accent }); });
     const dark = new THREE.Color(look.dark).multiplyScalar(0.55), i = p.i; let opened = -1;
     const glowC = new THREE.Color(look.glow);
     gates.push({

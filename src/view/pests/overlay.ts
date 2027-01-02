@@ -21,16 +21,17 @@ class Layer {
 }
 
 /** What lies under a flyer: how `Ground.air` says it in one number, 2 + 2 · look + strength. */
-const AIR = { ring: 0, filled: 1, broken: 2 } as const;
+const AIR = { ring: 0, filled: 1, broken: 2 } as const; /** from here on it is the cold print of a foot nobody sees */ const COLD = 8;
 /** how far the ring of a flyer goes out over its shadow, units */ const RIM = 0.17;
 export class Ground extends Layer {
   constructor(cap = 640) {
     super(quad(['iA', 'iB'], cap), cap, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, side: THREE.BackSide /* the quad lies on its back */, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { uTime: U.uTime },
       // iA = xyz, yaw · iB = rx, rz, slope, strength (negative: gold ring of a crowned one · above 2: whoever flies, see AIR; then rx is the radius of the shadow and the ring lies round it)
-      vertexShader: /* glsl */`attribute vec4 iA; attribute vec4 iB; varying vec2 vP; flat varying float vA; flat varying float vR; void main(){ float k = iB.w > 2.0 ? 1.0 + ${RIM} / iB.x : 1.0; vR = iB.x; vP = position.xy * k; vA = iB.w; float s = sin(iA.w), c = cos(iA.w); vec2 q = position.xy * iB.xy * k; vec3 w = vec3(iA.x + c * q.x + s * q.y, iA.y - q.y * iB.z + 0.035, iA.z - s * q.x + c * q.y); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
+      vertexShader: /* glsl */`attribute vec4 iA; attribute vec4 iB; varying vec2 vP; flat varying float vA; flat varying float vR; void main(){ float k = iB.w > 2.0 && iB.w < ${COLD}.0 ? 1.0 + ${RIM} / iB.x : 1.0; vR = iB.x; vP = position.xy * k; vA = iB.w; float s = sin(iA.w), c = cos(iA.w); vec2 q = position.xy * iB.xy * k; vec3 w = vec3(iA.x + c * q.x + s * q.y, iA.y - q.y * iB.z + 0.035, iA.z - s * q.x + c * q.y); gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0); }`,
       fragmentShader: /* glsl */`uniform float uTime; varying vec2 vP; flat varying float vA; flat varying float vR; void main(){ float d = length(vP), w = fwidth(d);
         if (vA < 0.0) { float a = atan(vP.x, vP.y) / 6.28318, k = fract(a * 9.0 + uTime * 0.25), e = fwidth(a * 9.0); if (e > 1.0) e = 0.1; float ring = max(abs(d - 0.86) - 0.055, abs(k - 0.5) - 0.34), dot_ = abs(d - 0.70) - 0.022; float m = max(smoothstep(w, -w, ring), smoothstep(w, -w, dot_) * 0.75); if (m < 0.01) discard; gl_FragColor = vec4(vec3(1.0, 0.60, 0.10) * 1.15 * m, m * 0.55) * -vA; return; }
+        if (vA > ${COLD}.0) { float b = length(vP * vec2(1.0, 0.80) - vec2(0.0, 0.10 - 0.26 * vP.x * vP.x)), e = clamp(0.5 - (b - 0.74) / max(w, 1e-4), 0.0, 1.0), q = clamp(0.5 - (b - 0.50) / max(w, 1e-4), 0.0, 1.0), s = vA - ${COLD}.0; vec3 c = mix(vec3(0.16, 0.46, 0.95), vec3(0.80, 0.95, 1.0), q); if (e * s < 0.01) discard; gl_FragColor = vec4(c, 1.0) * e * s * 0.9; return; }
         if (vA > 2.0) { /* round and full, however high it flies: here it is, and this is where it would land */
           float look = floor((vA - 2.0) * 0.5 - 1e-4), s = vA - 2.0 - 2.0 * look, r = d * vR, q = max(w * vR, 1e-4), at = vR + 0.055, half_ = max(0.035, 0.9 * q), ring = abs(r - at) - half_, ink = ring - max(0.026, 0.8 * q);
           if (look > 1.5) { float a = abs(fract(atan(vP.x, vP.y) * 0.63662 + 0.5) - 0.5) * 1.5708 * r; /* a tear in each quarter: it is within reach of the ground */ float gap = min(0.17, 0.30 * vR) - a; ring = max(ring, gap); ink = max(ink, gap - 0.026); }
@@ -42,6 +43,7 @@ export class Ground extends Layer {
     }), -5, 'pest:ground');
   }
   add(x: number, y: number, z: number, yaw: number, rx: number, rz: number, slope: number, a: number): void { const i = this.row(); if (i < 0) return; this.put(0, i, x, y, z, yaw); this.put(1, i, rx, rz, slope, a); }
+  /** the frost a hidden one leaves where it trod */ print(x: number, y: number, z: number, yaw: number, rx: number, rz: number, a: number): void { if (a > 0.02) this.add(x, y, z, yaw, rx, rz, 0, COLD + Math.min(1, a)); }
   /** Under somebody who flies: a round shadow of radius r with the rose ring round it. `filled` = the aim has settled on it, `broken` = it is within reach of the ground. a 0..1; yaw and slope: how the ground leans there (yaw points uphill, slope < 0) */
   air(x: number, y: number, z: number, r: number, look: keyof typeof AIR, a = 1, yaw = 0, slope = 0): void { if (a > 0.02) this.add(x, y, z, yaw, r, r, slope, 2 + 2 * AIR[look] + Math.min(1, a)); }
 }

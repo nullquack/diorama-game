@@ -8,12 +8,14 @@ import { Rng } from '@/core/rng';
 import type { LevelDef } from '@/levels/types';
 import { bare, pairs } from './bless';
 import { elementMul, elementOf, elCode, mark, order, type Deal } from './elements';
+import { sew } from './heroes';
 import { weaponEl } from './heroes/core';
 import type { HeroMods, TeamMods } from './mods';
 import { doorMul, MONSTER_SIM } from './monsters';
 import { navOf, type Nav } from './nav';
 import { gateS, GATE_GRACE, Path } from './path';
 import { taken } from './states';
+import type { Signal } from './towers/pick';
 import { EF, TICK, type EnemyAct, type EnemyId, type GameState, type Hero, type HitSrc, type MoveInput, type Pickup, type Projectile, type ProjectileKind, type RunSetup, type SimEvent, type Soldier, type Tower, type Zone, type ZoneKind } from './types';
 import { born } from './xp';
 
@@ -56,7 +58,7 @@ type Enemy_ = import('./types').Enemy;
 export interface Shot {
   p: Projectile; dmg: number; ap: number; src: HitSrc; ttl: number; lob: boolean; tt: number; tx: number; ty: number; tz: number; target: number;
   pierce: number; bounce: number; bounceMul: number; hits: number[]; w: number; splash: number; splashR: number; knock: number; hero: HeroX | null; stun: number; r: number; beads: number; beadDmg: number;
-  airMul: number; poison: number; tower: TowerX | null; onLand: ((s: Shot) => void) | null; burn: number; g: number; fresh: boolean; airOnly: boolean; /** cracks shells: extra damage taken, and for how long */ crack: number; crackT: number; /** finds its own way: turns after its target, and looks for another when that one is gone */ seek: boolean; /** what held when it was made */ deal: Deal;
+  airMul: number; poison: number; tower: TowerX | null; onLand: ((s: Shot) => void) | null; burn: number; g: number; fresh: boolean; airOnly: boolean; /** cracks shells: extra damage taken, and for how long */ crack: number; crackT: number; /** finds its own way: turns after its target, and looks for another when that one is gone */ seek: boolean; /** aimed by hand: hits whoever it passes, also far over its head */ flat: boolean; /** what held when it was made */ deal: Deal;
 }
 export interface HeroX {
   h: Hero; perks: string[]; talents: ReadonlySet<string>; m: HeroMods; input: MoveInput | undefined;
@@ -74,7 +76,7 @@ export interface TowerX {
   el: number; reach: number; hit: number; quick: number; reactT: number;
   /** seconds to the great moment */ actCd: number; /** souls, charges; travels as Tower.ramp */ store: number; /** nobody passes before this */ passT: number;
   // what Wardens do for it, each thing in one field
-  /** On My Mark */ signal: { x: number; z: number; t: number; rate: number } | null; /** more damage, until then. A new one counts only if it is larger or the old one is over */ hard: { k: number; t: number } | null;
+  /** On My Mark */ signal: Signal | null; /** more damage, until then. A new one counts only if it is larger or the old one is over */ hard: { k: number; t: number } | null;
   /** Temper: so many blows count `mul`. A new one replaces the old one */ temper: { n: number; t: number; mul: number; form: string; by: number } | null; /** Lifeline: ignores armour, reaches further, cannot be jammed */ line: { t: number; far: number } | null; /** cannot be jammed until then */ free: number;
 }
 export interface SoldierX { s: Soldier; hx: number; hz: number; target: Mob | null; dmg: number; cd: number; period: number; cleave: number; ap: number; src: TowerX | HeroX | null; by: number; idle: number; slot: number; /** caught in silk until then */ webT: number; /** goes off with a bang when it leaves: radius, damage */ keg: number; kegDmg: number; /** one that only runs: along this road from s, over whom, how wide */ run: { path: Path; s: number; hits: Set<number>; width: number; stun: number; /** seconds before it sets off */ wait: number; /** frost riders */ rime: boolean } | null; /** what held when it was made */ deal: Deal }
@@ -156,7 +158,7 @@ export class World {
   // ---------- damage & statuses ----------
   /** `by`: hero slot, 100+tower id, or -1. Returns the damage that got through. */
   damage(m: Mob, amt: number, src: HitSrc, by: number, ap = 0, crit = false, dot = false, shared = false): number {
-    if (m.dead || m.inside || m.fresh || (m.burrow > 0 && src !== 'mech') || !(amt > 0)) return 0; const t = this.time, e = m.e, D = this.deal, el = D.el >= 0 ? D.el : this.elOf(by);
+    if (m.dead || m.inside || m.fresh || (m.burrow > 0 && src !== 'mech') || !(amt > 0)) return 0; const t = this.time, e = m.e, D = this.deal, el = dot && src === 'fire' ? 1 : dot && src === 'smoke' ? 4 : D.el >= 0 ? D.el : this.elOf(by);   // burning is fire and poison is wild, whoever lit it
     if (el > 0 && !dot && !shared && src !== 'react' && src !== 'mech' && src !== 'keg') mark(this, m, el, by, D.great);
     amt *= taken(this, m); if (m.sleepT > t) amt *= 1.4;
     amt = pairs(this, m, amt, src, by); if (by >= 100 && bare(this, m, src)) ap = 99;
@@ -170,7 +172,7 @@ export class World {
     const eff = Math.min(e.hp, amt) + (raw - amt); e.hp -= amt; this.credit(by, eff);
     if (dot) { if (m.dot === 0) { m.dotT = t; } m.dot += raw; m.dotSrc = src; m.dotBy = by; }
     else { e.hitT = t; const hit: Extract<SimEvent, { e: 'hit' }> = { e: 'hit', id: e.id, x: e.x, y: m.y, z: e.z, dmg: Math.round(raw * 10) / 10, crit, src }; if (door < 1) hit.g = 1; this.emit(hit); }
-    if (!shared && m.stitchT > t) this.mute(() => { for (const o of this.mobs) if (o !== m && !o.dead && o.stitch === m.stitch && o.stitchT > t) this.damage(o, raw * m.stitchK, 'needle', by, 99, false, dot, true); });   // along the thread: from no side
+    if (!shared && m.stitchT > t) sew(this, m, eff, src, by, dot);   // along the thread: from no side
     if (e.hp <= 0 && !m.dead) this.kill(m, by); const J = D.jump; if (J && J.left > 0 && !dot && !shared) this.jump(m, raw * 0.5, J); return eff;
   }
   /** A tempered blow goes on to the nearest other within three steps, for half, as storm. It comes from the one that was hit, not from the tower. */
@@ -255,7 +257,7 @@ export class World {
     else { const d = o.reach ?? 10; tx = x + Math.sin(o.dir ?? 0) * d; tz = z + Math.cos(o.dir ?? 0) * d; tt = d / v; ty = this.ground(tx, tz) + 0.8; }
     tt = Math.max(tt, 0.03); const dx = tx! - x, dz = tz! - z, d = Math.sqrt(dx * dx + dz * dz) || 1e-3;
     const p: Projectile = { id: this.nextId++, kind, x, y, z, px: x, py: y, pz: z, vx: (dx / d) * v, vy: (ty - y) / tt + 0.5 * g * tt, vz: (dz / d) * v, owner, crit: !!o.crit };
-    const s: Shot = { p, dmg, ap: 0, src, ttl: tt + 0.35, lob: false, tt, tx: tx!, ty, tz: tz!, target: m && !o.spread ? m.e.id : 0, pierce: 0, bounce: 0, bounceMul: 0.7, hits: [], w: 0.32, splash: 0, splashR: 0, knock: 0, hero: null, stun: 0, r: 0, beads: 0, beadDmg: 0, airMul: 1, poison: 0, tower: null, onLand: null, burn: 0, g, fresh: true, airOnly: false, crack: 0, crackT: 0, seek: false, deal: this.deal };
+    const s: Shot = { p, dmg, ap: 0, src, ttl: tt + 0.35, lob: false, tt, tx: tx!, ty, tz: tz!, target: m && !o.spread ? m.e.id : 0, pierce: 0, bounce: 0, bounceMul: 0.7, hits: [], w: 0.32, splash: 0, splashR: 0, knock: 0, hero: null, stun: 0, r: 0, beads: 0, beadDmg: 0, airMul: 1, poison: 0, tower: null, onLand: null, burn: 0, g, fresh: true, airOnly: false, crack: 0, crackT: 0, seek: false, flat: false, deal: this.deal };
     const { dir: _a, reach, crit: _c, spread: _s, quiet, ...rest } = o; Object.assign(s, rest); if (s.pierce > 0 || reach) s.ttl = Math.max(s.ttl, (reach ?? Math.max(d, 10) * 1.35) / v); this.state.projectiles.push(p); this.shots.push(s);
     if (!quiet) this.emit({ e: 'shot', owner, kind, x, y, z, dir: Math.atan2(dx, dz) }); return s;
   }
@@ -263,7 +265,7 @@ export class World {
   lob(kind: ProjectileKind, owner: number, x: number, y: number, z: number, tx: number, tz: number, tt: number, dmg: number, r: number, src: HitSrc, o: Partial<Shot> & { ty?: number; quiet?: boolean } = {}): Shot {
     const g = 16, ty = o.ty ?? this.ground(tx, tz) + 0.1; tt = Math.max(tt, 0.1);
     const p: Projectile = { id: this.nextId++, kind, x, y, z, px: x, py: y, pz: z, vx: (tx - x) / tt, vy: (ty - y) / tt + 0.5 * g * tt, vz: (tz - z) / tt, owner, crit: false };
-    const s: Shot = { p, dmg, ap: 0, src, ttl: tt, lob: true, tt, tx, ty, tz, target: 0, pierce: 0, bounce: 0, bounceMul: 0, hits: [], w: 0, splash: 0, splashR: 0, knock: 0, hero: null, stun: 0, r, beads: 0, beadDmg: 0, airMul: 0, poison: 0, tower: null, onLand: null, burn: 0, g, fresh: true, airOnly: false, crack: 0, crackT: 0, seek: false, deal: this.deal };
+    const s: Shot = { p, dmg, ap: 0, src, ttl: tt, lob: true, tt, tx, ty, tz, target: 0, pierce: 0, bounce: 0, bounceMul: 0, hits: [], w: 0, splash: 0, splashR: 0, knock: 0, hero: null, stun: 0, r, beads: 0, beadDmg: 0, airMul: 0, poison: 0, tower: null, onLand: null, burn: 0, g, fresh: true, airOnly: false, crack: 0, crackT: 0, seek: false, flat: false, deal: this.deal };
     const { quiet, ty: _t, ...rest } = o; Object.assign(s, rest); this.state.projectiles.push(p); this.shots.push(s); if (!quiet) this.emit({ e: 'shot', owner, kind, x, y, z, dir: Math.atan2(tx - x, tz - z) }); return s;
   }
   bank(value: number, x: number, z: number, kind: Pickup['kind'], by: number): void { if (value <= 0) return; this.state.gold += value; this.state.goldEarned += value; const h = this.heroes[by]; if (h) h.h.coins += value; this.emit({ e: 'pickup', kind, x, z, value, by }); }

@@ -1,6 +1,6 @@
 /** Everything that lies or hangs somewhere for a while: fire, smoke, ink, lines. The clock, the walk through whoever stands in it, and the end are here; what one of them does is a ZoneSim in the file of whoever makes it. Fire, and what the monsters leave behind, belong to nobody in particular and are at the bottom. */
 import { hurtSoldier } from './soldiers';
-import { order } from './elements';
+import { order, touch } from './elements';
 import { HERO_SIM } from './heroes';
 import { MONSTER_SIM } from './monsters';
 import { TOWER_SIM } from './towers';
@@ -16,7 +16,7 @@ export interface ZoneSim {
   /** line: r wide each side of len along dir */ shape?: 'disc' | 'line';
 }
 const COMMON: { zones: Partial<Record<ZoneKind, ZoneSim>> } = { zones: {
-  fire: { beat: 0.25, flat: true, hit: (w, x, m) => { if (x.slow < 1) w.slow(m, x.slow, 0.4); w.damage(m, x.dps * 0.25, 'fire', x.by, 0, false, true); w.burn(m, x.dps * 0.25, 1.2, x.by); } },
+  fire: { beat: 0.25, flat: true, hit: (w, x, m) => { if (x.slow < 1) w.slow(m, x.slow, 0.4); touch(w, m, x.by); w.damage(m, x.dps * 0.25, 'fire', x.by, 0, false, true); w.burn(m, x.dps * 0.25, 1.2, x.by); } },
   /** mends pests, wears down soldiers */ spore: { step: (w, x) => { if (x.tick > 0) return; x.tick = 0.5; const z = x.z; for (const q of w.state.soldiers) if ((q.x - z.x) ** 2 + (q.z - z.z) ** 2 < z.r * z.r) hurtSoldier(w, q, 5 * w.biteMul, w.mobs[0], true); for (const m of w.query(z.x, z.z, z.r, Q.zones)) if (!m.boss) m.e.hp = Math.min(m.e.maxHp, m.e.hp + m.e.maxHp * 0.02); } },
   web: { step: (w, { z }) => { for (const q of w.soldiers) if ((q.s.x - z.x) ** 2 + (q.s.z - z.z) ** 2 < z.r * z.r) q.webT = w.time + 0.1; } },
   dust: { step: (w, { z }) => { for (const t of w.towers) if ((t.t.x - z.x) ** 2 + (t.t.z - z.z) ** 2 < z.r * z.r) t.dust = 0.5; } },

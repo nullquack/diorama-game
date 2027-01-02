@@ -6,8 +6,9 @@ import { Path } from '@/sim/path';
 import type { LevelId } from '@/sim/types';
 import type { Bounds, Collider, GateDef, LevelDef, PathDef } from '@/levels/types';
 
-export const GROUND_STYLES = ['tunnel', 'mine', 'culvert', 'log', 'burrow', 'hatch', 'drain', 'mousehole', 'book', 'ice', 'shell', 'pipe', 'furnace', 'idol', 'jar', 'crate', 'hedge'] as const;
-export const AIR_STYLES = ['hollow', 'loft', 'lantern', 'nest', 'vent', 'cloud', 'wreck'] as const;
+/** The kit has no model of its own for arch, skull, rift (road) and maw (air): islands that use them build them (`own`), and here they fall back on tunnel, idol and hollow. The name decides how they sound and how wide their walls are. */
+export const GROUND_STYLES = ['tunnel', 'mine', 'culvert', 'log', 'burrow', 'hatch', 'drain', 'mousehole', 'book', 'ice', 'shell', 'pipe', 'furnace', 'idol', 'jar', 'crate', 'hedge', 'arch', 'skull', 'rift'] as const;
+export const AIR_STYLES = ['hollow', 'loft', 'lantern', 'nest', 'vent', 'cloud', 'wreck', 'maw'] as const;
 export type GateStyle = (typeof GROUND_STYLES)[number] | (typeof AIR_STYLES)[number];
 
 /** mouth of a gate nobody has placed */
@@ -48,7 +49,7 @@ export function planGates(def: Dioramalike): GatePlan[] {
 }
 
 /** How far the walls of a style reach beyond its opening, each side. */
-export const WALL: Partial<Record<GateStyle, number>> = { tunnel: 1.25, mine: 1.3, culvert: 1.4, burrow: 1.2, ice: 1.15, shell: 1.1, furnace: 0.75, log: 0.45, pipe: 0.35, jar: 0.9, idol: 1.05, mousehole: 1.1, book: 0.6, drain: 0.8, crate: 0.35, hatch: 0.6 };
+export const WALL: Partial<Record<GateStyle, number>> = { tunnel: 1.25, mine: 1.3, culvert: 1.4, burrow: 1.2, ice: 1.15, shell: 1.1, furnace: 0.75, log: 0.45, pipe: 0.35, jar: 0.9, idol: 1.05, mousehole: 1.1, book: 0.6, drain: 0.8, crate: 0.35, hatch: 0.6, arch: 0.8, skull: 1.0, rift: 0.35 };
 /** Heroes stay out of the tunnels: a box from the edge of the slab to just behind each mouth; a post for what stands on one leg. The doorway itself (s ≥ mouth) is free. */
 export function gateColliders(plans: readonly GatePlan[]): Collider[] {
   const out: Collider[] = [];
