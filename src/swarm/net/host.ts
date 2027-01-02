@@ -23,7 +23,7 @@ export class SwarmHostSession extends HostBase<SwarmCommand, SwarmPlayer> implem
   drain(): SwarmEvent[] { const e = this.ev; this.ev = []; return e; }
   protected step(): void {
     const s = this.sim.state, still = (): boolean => s.phase === 'draft' || s.phase === 'chest' || s.phase === 'defeat', inputs: (MoveInput | undefined)[] = [], cmds: { slot: number; cmd: SwarmCommand }[] = [], from = new Map<number, { x: number; z: number }>();
-    inputs[this.slot] = this.m; const drive = { bound: isBoundCommand, walk: (slot: number, i: MoveInput): void => { const h = s.heroes[slot]; if (!h || still()) return; if (!from.has(slot)) from.set(slot, { x: h.x, z: h.z }); stepSwarmHero(h, i, this.sim.world.grid, TICK); } };
+    inputs[this.slot] = this.m; const drive = { bound: isBoundCommand, walk: (slot: number, i: MoveInput): void => { const h = s.heroes[slot]; if (!h || still()) return; if (!from.has(slot)) from.set(slot, { x: h.x, z: h.z }); stepSwarmHero(h, i, this.sim.world.grid, TICK); }, flies: (slot: number): boolean => !still() && (s.heroes[slot]?.dashT ?? 0) > 0 };
     for (const p of this.peers.values()) p.consume(drive, inputs as never, cmds); const all = this.cmds; this.cmds = []; for (const c of cmds) all.push({ slot: c.slot, c: c.cmd }); const before = still();
     let ev: SwarmEvent[]; try { ev = this.sim.step(s.heroes.map((_, i) => inputs[i] ?? { mx: 0, mz: 0 }), all); } catch (e) { console.error('swarm step', e); ev = []; }
     for (const [slot, q] of from) { const h = s.heroes[slot]; if (h) { h.px = q.x; h.pz = q.z; } }

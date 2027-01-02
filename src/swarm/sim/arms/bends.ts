@@ -2,7 +2,7 @@
 import { FF, SHF, type Area, type Helper } from '../../types';
 import { LAST_MATCH, STILL, WEAPON_SLOTS } from '../../content/relics';
 import type { FoeX, HeroX, Hooks, HurtOpts, SwarmWorld } from '../api';
-import { TAU, beetle, blast, blow, toward } from './common';
+import { TAU, beetle, blast, blow, seen, toward } from './common';
 import { bolt } from './storm';
 import { walk } from './toys';
 
@@ -50,7 +50,7 @@ export const HOOKS: Record<string, Hooks> = {
     },
     hurt: (_w, me, d) => { if (d >= 8 && 1 + Math.floor((me.h.kills - (me.mem.stray0 ?? 0)) / 120) > (me.mem.scared ?? 0)) me.mem.scared = Math.max(me.mem.scared ?? 0, Math.floor((me.h.kills - (me.mem.stray0 ?? 0)) / 120) - 3) + 1; return d; } },
   // ---- money
-  pockethole: { tick: (w, me, dt) => { const h = me.h; if ((me.mem.hole = (me.mem.hole ?? 0) + dt) < 2 || h.gold < 1) return; const l = w.query(h.x, h.z, 9); if (!l.length) return; me.mem.hole = 0; h.gold -= 1; const m = l[w.rng.int(0, l.length - 1)], x = m.f.x, z = m.f.z; w.shoot({ kind: 'button', owner: me.slot, src: 'relic', x: h.x, z: h.z, h: 1, dir: toward(h.x, h.z, x, z), speed: Math.hypot(x - h.x, z - h.z) / 0.4, r: 0.35, life: 0.4, dmg: 0, lob: true, onEnd: (X, Z) => { blast(w, X, Z, 1.1, force(w, me, 3.5), blow(me, 'relic', PLAIN)); } }); } },
+  pockethole: { tick: (w, me, dt) => { const h = me.h; if ((me.mem.hole = (me.mem.hole ?? 0) + dt) < 2 || h.gold < 1) return; const l = seen(w, h.x, h.z, 9); if (!l.length) return; me.mem.hole = 0; h.gold -= 1; const m = l[w.rng.int(0, l.length - 1)], x = m.f.x, z = m.f.z; w.shoot({ kind: 'button', owner: me.slot, src: 'relic', x: h.x, z: h.z, h: 1, dir: toward(h.x, h.z, x, z), speed: Math.hypot(x - h.x, z - h.z) / 0.4, r: 0.35, life: 0.4, dmg: 0, lob: true, onEnd: (X, Z) => { blast(w, X, Z, 1.1, force(w, me, 3.5), blow(me, 'relic', PLAIN)); } }); } },
   savings: { hurt: (w, me, d) => { const h = me.h, left = Math.max(1, d - h.stats.armour), pay = Math.min(Math.floor(h.gold), Math.ceil(left)); if (pay <= 0) return d; h.gold -= pay; tell(w, me, 'savings', 1.2); return pay >= left ? 0 : d - pay; } },
   // ---- time and cards
   watch: { tick: (w, me, dt) => { const M = me.mem; if ((M.watch = (M.watch ?? 0) + dt) >= 60) { M.watch = 0; M.rounds = 3; M.round = 0; tell(w, me, 'watch', 3); } if ((M.rounds ?? 0) > 0 && (M.round -= dt) <= 0) { M.rounds--; M.round = 0.45; for (const o of me.h.weapons) if (o.cd > 0) o.cd = 0; } } },

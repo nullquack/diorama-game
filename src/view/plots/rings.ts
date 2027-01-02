@@ -37,7 +37,7 @@ void main(){
     if (hit < .5) { float u = hit*2., y = d - mix(R1, r*1.55, 1. - (1. - u)*(1. - u)), fl = LINE(y, .10*(1. - u))*(1. - u); o = vec4(W, 1.)*fl + o*(1. - fl); }
     o *= al;
   } else if (ty == ${RING.OWNER}) { // whose it is: a short bow in front, in their colour, with their stone in the middle
-    float r = v1.y, rel = mod(atan(q.x, q.y) - v3.z + PI, TAU) - PI, s = max(abs(d - r) - .042*(1. - .55*abs(rel)/.46), (abs(rel) - .46)*r); vec2 l = vec2(d*sin(rel), d*cos(rel) - r); float f = abs(l.x)*.85 + abs(l.y)*1.1 - .17, m = min(s, f), g = 1. - smoothstep(-px, px, m), gi = 1. - smoothstep(-px, px, m - max(.05, px*1.6)); o = vec4(vec3(.07, .04, .12), 1.)*gi*.85; o = vec4(mix(C*1.25, C + .35, step(f, 0.)*step(l.x*.5 + .02, l.y)), 1.)*g + o*(1. - g); o *= al;
+    float r = v1.y, rel = mod(atan(q.x, q.y) - v3.z + PI, TAU) - PI, s = max(abs(d - r) - .070*(1. - .60*abs(rel)/.46), (abs(rel) - .46)*r); vec2 l = vec2(d*sin(rel), d*cos(rel) - r); float f = abs(l.x)*.85 + abs(l.y)*1.1 - .22, m = min(s, f), g = 1. - smoothstep(-px, px, m), gi = 1. - smoothstep(-px, px, m - max(.05, px*1.6)); o = vec4(vec3(.07, .04, .12), 1.)*gi*.85; o = vec4(mix(C*1.25, C + .35, step(f, 0.)*step(l.x*.5 + .02, l.y)), 1.)*g + o*(1. - g); o *= al;
   } else if (ty == ${RING.LIGHT}) { // the edge of the light: a scalloped border, two flat steps of gold inside it
     float r = v1.y, a = atan(q.y, q.x), n = floor(TAU*r/2.2), f = abs(fract(a/TAU*n + uFx*.02) - .5)*2., rr = r - .34*f*f, x = d - rr; float in1 = step(x, 0.), b1 = 1. - smoothstep(-px, px, abs(x + .5) - .5), line = LINE(x, .045);
     float night = .5 + .5*uNight, fill = in1*(.05 + .10*b1)*night; o = vec4(C*fill, fill*.55); float t = line*(.45 + .3*uNight); o = vec4(C*1.05, 1.)*t + o*(1. - t); o *= al;

@@ -9,7 +9,7 @@ import { BOONS } from '../content/boons';
 import { RELICS } from '../content/relics';
 import type { StageDef } from '../stages/types';
 import { FF, PASSIVE_IDS, TICK, WEAPON_IDS, type EnemyId, type MoveInput, type PassiveId, type SwarmCommand, type SwarmEvent, type SwarmEventId, type SwarmHero, type SwarmPlayer, type SwarmSetup, type SwarmState, type SwarmStats, type WeaponId } from '../types';
-import { castA, castsLoaded } from './casts';
+import { castA, castsOver } from './casts';
 import { Director, XP_BY } from './director';
 import { DRAFT, Table } from './draft';
 import { Drops } from './drops';
@@ -78,7 +78,7 @@ export class SwarmSim {
   private freeze(): void { if (this.still) return; this.still = true; const s = this.state; for (const l of [s.heroes, s.foes, s.helpers, s.areas]) for (const q of l) { q.px = q.x; q.pz = q.z; q.pdir = q.dir; } for (const q of s.shots) { q.px = q.x; q.pz = q.z; q.ph = q.h; } for (const q of s.drops) { q.px = q.x; q.pz = q.z; } }
   private creek(): void { const c = this.stage.creek!, w = this.world; w.src = 'arena'; for (const m of w.mobs) if (!m.flying && !m.dead && m.f.act !== 'burrow' && c.at(m.f.x, m.f.z) > 0) { w.ail(m, 'slow', 0.5, c.slow); if (!m.boss) w.ail(m, 'burn', 1.2, c.dps * (1 + w.hpK * 0.25)); } }
   private end(p: 'victory' | 'defeat'): void {
-    const s = this.state, w = this.world; if (s.event) this.director.end(false); if (p === 'victory') { w.hush(); s.day = 1; s.score += 1500 * s.night; for (const m of w.mobs) if (!m.dead) { m.dead = true; w.emit({ e: 'die', id: m.f.id, type: m.type, x: m.f.x, z: m.f.z, dir: m.f.dir, scale: m.f.scale, flags: m.f.flags, by: -1, src: 'event' }); } w.tidy(); for (const h of w.heroes) if (h.h.state === 'down') this.heroes.rise(h, 0.5, -1); for (const h of w.heroes) if (h.h.state === 'alive') { this.drops.fetch(h.slot); break; } }
+    const s = this.state, w = this.world; if (s.event) this.director.end(false); if (p === 'victory') { w.hush(); /* time stands still from here on: what waits for a second press would wait for ever */ for (const h of s.heroes) castsOver(h, s.time); s.day = 1; s.score += 1500 * s.night; for (const m of w.mobs) if (!m.dead) { m.dead = true; w.emit({ e: 'die', id: m.f.id, type: m.type, x: m.f.x, z: m.f.z, dir: m.f.dir, scale: m.f.scale, flags: m.f.flags, by: -1, src: 'event' }); } w.tidy(); for (const h of w.heroes) if (h.h.state === 'down') this.heroes.rise(h, 0.5, -1); for (const h of w.heroes) if (h.h.state === 'alive') { this.drops.fetch(h.slot); break; } }
     s.stats.hurtBy = w.heroes.map((h) => h.lastBy); s.score += s.level * 40 + Math.floor(s.time) * 2; s.phase = p; w.emit({ e: 'phase', phase: p });
   }
   /** stay out: no end any more, only a best */
@@ -119,7 +119,7 @@ export class SwarmSim {
     const s = this.state, known = s.heroes.find((h) => h.playerId === p.playerId); if (known) { this.restorePlayer(known.id); return known.id; } let id = s.heroes.length; if (id > 3) { const g = at >= 0 ? s.heroes[at] : s.heroes.find((h) => h.state === 'gone'); if (!g) return null; id = g.id; }
     const h = newSwarmHero(id, p, this.stage.spawn.x, this.stage.spawn.z); s.heroes[id] = h; this.beside(h); const me = this.sit(h, p, true); if (s.draft) { s.draft.options[id] = []; s.draft.picked[id] = -1; } me.safe = this.world.now + 4; me.missed = s.level; h.gold = Math.round(Math.min(...s.heroes.filter((q) => q.id !== id && q.state !== 'gone').map((q) => q.gold), 200) * 0.5) || 0; this.sun(); this.catchUp(me, s.level - 1); return id;
   }
-  removePlayer(slot: number): void { const s = this.state, me = this.world.heroes[slot]; if (!me || me.h.state === 'gone') return; me.h.state = 'gone'; me.h.buffs.length = 0; me.h.ultT = 0; castsLoaded(me.h, s.time); me.missed = s.level; this.sun(); this.world.forget(slot); for (const m of this.world.mobs) if (m.to === slot) m.think = 0; }
+  removePlayer(slot: number): void { const s = this.state, me = this.world.heroes[slot]; if (!me || me.h.state === 'gone') return; me.h.state = 'gone'; me.h.buffs.length = 0; me.h.ultT = 0; castsOver(me.h, s.time); me.missed = s.level; this.sun(); this.world.forget(slot); for (const m of this.world.mobs) if (m.to === slot) m.think = 0; }
   restorePlayer(slot: number): void { const me = this.world.heroes[slot]; if (!me || me.h.state !== 'gone') return; const h = me.h; h.state = 'alive'; h.hp = Math.max(h.hp, h.maxHp * 0.5); me.dirty = true; me.safe = this.world.now + 3; this.beside(h); this.sun(); this.catchUp(me, this.state.level - me.missed); me.missed = this.state.level; }
   /** Plain JSON without the crowd: what is in the air stays behind. */
   save(): SwarmSave {
@@ -129,7 +129,7 @@ export class SwarmSim {
   }
   static load(save: SwarmSave, stage: StageDef): SwarmSim {
     const q = JSON.parse(JSON.stringify(save)) as SwarmSave, sim = new SwarmSim(q.setup, stage, q.state), w = sim.world, s = sim.state; w.rng.state = q.rng; w.nextId = q.nextId + 1000; for (const d of s.drops) { void d; w.dropsX.push({ v: 0, t: 0 }); }
-    s.heroes.forEach((h, i) => { const me = sim.sit(h, q.setup.players[i], false), k = q.hands[i]; me.boons = k.boons; me.mem = k.mem; me.owed = k.owed; me.given = k.given; me.missed = s.level; h.buffs = []; h.ultT = 0; castsLoaded(h, s.time); me.refresh(s.level); me.safe = s.time + 3; }); q.banned.forEach((b, i) => b.forEach((id) => sim.table.banned[i].add(id))); sim.table.seq = q.seq + 10; for (let i = 0; i < q.pending; i++) sim.table.ask('level'); sim.director.wind(q.clocks); sim.director.tune();
+    s.heroes.forEach((h, i) => { const me = sim.sit(h, q.setup.players[i], false), k = q.hands[i]; me.boons = k.boons; me.mem = k.mem; me.owed = k.owed; me.given = k.given; me.missed = s.level; h.buffs = []; h.ultT = 0; castsOver(h, s.time); me.refresh(s.level); me.safe = s.time + 3; }); q.banned.forEach((b, i) => b.forEach((id) => sim.table.banned[i].add(id))); sim.table.seq = q.seq + 10; for (let i = 0; i < q.pending; i++) sim.table.ask('level'); sim.director.wind(q.clocks); sim.director.tune();
     for (const h of s.shrines) if (h.kind === 'lamp' && h.state === 'done') w.area({ kind: 'light', owner: Math.max(0, h.by), src: 'event', x: h.x, z: h.z, r: h.r, dur: 1e5 }); for (const b of q.bosses) { sim.director.boss(b.great ? 2 : b.first ? 0 : 1, b.type); const m = w.mobs[w.mobs.length - 1]; m.f.hp = m.f.maxHp * Math.max(0.05, b.share); } return sim;
   }
 }

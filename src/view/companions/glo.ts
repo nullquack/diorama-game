@@ -208,6 +208,7 @@ const ENV: PoseEnv = { ground: () => 0, time: 0 };
 const made = new Map<string, PestModel>();
 const model = (k: string, q: number, f: () => PestModel): PestModel => { let m = made.get(k + q); if (!m) { DETAIL.q = q; DETAIL.crowd = q < 0.7; DETAIL.tuft = Math.min(1, q); try { m = f(); } finally { DETAIL.q = DETAIL.tuft = 1; DETAIL.crowd = false; } made.set(k + q, m); } return m; };
 /** where the player looks from, as the flock was last told: nobody hides behind a dragon */ const EYE = new THREE.Vector3(); let watched = false;
+/** every dragon of a run that is being shown, by its Warden (Hero.id): view/pets.ts puts them here, and the effects ask where the mouth is */ export const GLOS = new Map<number, Glo>();
 /** Draws every Glo there is. `coarse` = for the crowds of Night Horde. */
 export class GloFlock {
   private readonly crowd: Crowd; readonly group: THREE.Group; private readonly play: PestModel; private readonly breath: PestModel; private readonly swirl: PestModel; private readonly bv: BreathView[] = []; private nb = 0;

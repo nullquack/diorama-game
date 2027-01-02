@@ -117,9 +117,10 @@ function veil(s: Sculpt, c: boolean): void {
   const k: Skin = { col: hex('#a99be8'), col2: hex('#f1ecff'), a2: 0.35, pat: PAT.membrane, uv: (p) => { const q = p.u * T, i = Math.min(T - 1, Math.floor(q + 1e-6)); return [1 - Math.abs(2 * (q - i) - 1), p.v]; }, bone: (p) => (p.v < 0.30 ? [11, 11, 0] : [11, 2, ss(0.30, 0.47, p.v)]) };
   s.film(at, -T * per, c ? -9 : 18, k);
 }
-/** What she keeps behind her: nine lights in a net. */
+const EGG = hex('#22a98c');
+/** What she keeps behind her: ten lights in a net, the lower ones in the shade of the others. */
 function eggs(s: Sculpt, c: boolean): void {
-  const [, y, z] = BAG; for (const [x, h, q, R] of [[0, 0.02, 0.10, 0.27], [0.25, 0.16, 0.0, 0.21], [-0.25, 0.14, 0.02, 0.21], [0.22, -0.16, -0.06, 0.22], [-0.21, -0.18, -0.04, 0.21], [0.02, -0.06, -0.28, 0.24], [0.02, 0.30, -0.06, 0.20], [0.0, -0.34, -0.02, 0.19], [0.20, 0.06, -0.26, 0.17], [-0.21, 0.06, -0.26, 0.17]] as const) s.ball([x, y + h, z + q], R, { col: GLOOM.mint, pat: PAT.glow, bone: 3 }, c ? 7 : 9, c ? 5 : 6);
+  const [, y, z] = BAG; for (const [x, h, q, R] of [[0, 0.02, 0.10, 0.27], [0.25, 0.16, 0.0, 0.21], [-0.25, 0.14, 0.02, 0.21], [0.22, -0.16, -0.06, 0.22], [-0.21, -0.18, -0.04, 0.21], [0.02, -0.06, -0.28, 0.24], [0.02, 0.30, -0.06, 0.20], [0.0, -0.34, -0.02, 0.19], [0.20, 0.06, -0.26, 0.17], [-0.21, 0.06, -0.26, 0.17]] as const) s.ball([x, y + h, z + q], R, { col: mixc(EGG, GLOOM.mint, ss(-0.36, 0.22, h - 0.25 * Math.abs(x))), pat: PAT.glow, bone: 3 }, c ? 7 : 9, c ? 5 : 6);
   const net: Skin = { col: hex('#e9e2ff'), bone: 3 }; for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + 0.5, x = Math.sin(a), q = Math.cos(a); s.tube([[0, y + 0.62, z + 0.14], [x * 0.33, y + 0.34, z + q * 0.33], [x * 0.47, y - 0.04, z - 0.02 + q * 0.45], [x * 0.28, y - 0.44, z - 0.02 + q * 0.28], [0, y - 0.60, z - 0.02]], [0.030, 0.026, 0.026, 0.026, 0.030], net, c ? -3 : 4, c ? 6 : 10); }
   s.tube([[0, PEARL[1] - 0.24, PEARL[2] - 0.94], [0, y + 0.60, z + 0.14]], [0.10, 0.045], { ...net, col: (p) => mixc(GLOOM.night, hex('#e9e2ff'), ss(0.2, 0.7, p.v)) }, 6, 3);
 }
@@ -127,5 +128,5 @@ function eggs(s: Sculpt, c: boolean): void {
 function arm(s: Sculpt, d: number, c: boolean): void {
   const a = d > 0 ? 6 : 8, E: V3 = [0.48 * d, 1.42, 1.28], H: V3 = [0.19 * d, 1.26, 1.66]; s.limb([0.26 * d, 1.62, 0.80], E, 0.085, 0.060, { col: GLOOM.night, bone: a }, { n: 6, m: 5 }); s.limb(E, H, 0.064, 0.044, { col: GLOOM.night, col2: GLOOM.silver, pat: PAT.trim, a2: 0.74, bone: a + 1 }, { n: 6, m: 5 });
   for (const q of [-0.5, 0.5]) horn(s, [[H[0], H[1], H[2] + 0.02], [H[0] - 0.05 * d, H[1] + q * 0.12, H[2] + 0.14], [H[0] - 0.13 * d, H[1] + q * 0.10, H[2] + 0.19]], 0.028, { col: GLOOM.night }, a + 1, { n: -4, m: -2 });
-  if (d > 0) s.ball([0, 1.26, 1.80], 0.155, { col: hex('#f1ecff'), col2: hex('#b6a8ee'), pat: PAT.stripe, a2: 0.34, uv: (p) => [0, p.v * 5 + p.u * 2], bone: a + 1 }, 11, 8);
+  if (d > 0) s.ball([0, 1.26, 1.80], 0.155, { col: hex('#f1ecff'), col2: hex('#c3b7f2'), pat: PAT.stripe, a2: 0.24, uv: (p) => [0, p.v < 0.52 ? (p.y * 0.8 + p.x * 0.6) * 21 : (p.y * 0.45 - p.x * 0.9) * 19], bone: a + 1 }, 12, 8); // wound this way, then that way
 }

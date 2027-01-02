@@ -8,7 +8,7 @@ import { height } from './land';
 import { roofY } from './dome';
 
 export const ISLE: IslandOpts = {
-  look: { top: '#ffd2bc', mid: '#d88a98', low: '#5c5aa6', band: '#b86a84', moss: '#e8788a', moss2: '#ffb39a' }, crystal: 'aether', bloom: '#ffe08a', depth: 36, tones: ['#c9fbff', '#62dcf0', '#2a9cd8'],
+  look: { top: '#ffd2bc', mid: '#d88a98', low: '#5c5aa6', band: '#b86a84', moss: '#e8788a', moss2: '#ffb39a' }, crystal: 'aether', bloom: '#ffe08a', depth: 36, trees: ['#b8437c', '#ffb3a4'], tones: ['#c9fbff', '#62dcf0', '#2a9cd8'],
   // a fang with a broken neighbour, the whale's corner on the left, two splinters
   peaks: [{ x: 5, z: -4, h: 36, r: 20 }, { x: 14.5, z: 2.5, h: 25, r: 9 }, { x: -17, z: 5, h: 23, r: 13 }, { x: -24, z: -13, h: 15, r: 8 }, { x: 23, z: 11, h: 14, r: 8 }],
   outcrops: [

@@ -11,19 +11,20 @@ import type { Hand } from './hand';
 import { aimFoes, arrives, bears, groundOf, nightAuto, nightLanding, nightShape } from './lands';
 import type { World } from './world';
 
-/** seconds until it is ready again, before haste; what haste counts for; pressed so much too early it goes off all the same; from that level on … so many times as much */
+/** seconds until it is ready again, before haste; what haste counts for; pressed so much too early it goes off all the same; a second press sooner than `again` after the first is still the first, from a nervous finger; from that level on … so many times as much */
 export const CAST = {
   cd: { rootarrow: 8, goldseam: 8.5, inkline: 9, punchbolt: 9.5, flareup: 6, haulin: 8.5, calledhome: 8.5, fetch: 9, leap: 8, shadowstep: 8.5 } as Partial<Record<AbilityId, number>>,
-  haste: 0.5, early: 0.1, from: 20, late: 1.5, /** nobody can touch whoever has just come down */ safe: 0.15,
+  haste: 0.5, early: 0.1, again: 0.3, from: 20, late: 1.5, /** nobody can touch whoever has just come down */ safe: 0.15,
 };
 const N = {
   rootarrow: { dmg: 3, near: 1.5, root: 1.5, speed: 60 }, goldseam: { cut: 1.2, burst: 3 }, inkline: { dmg: 1.4, dur: 2.4, big: 1, ink: 5 }, punchbolt: { dmg: 3.8, knock: 4.5, speed: 70 },
   flareup: { dmg: 3.2, share: 0.5, near: 1.7, most: 2, burn: 3, dps: 0.5 }, haulin: { dmg: 2, at: 2.2, held: 0.8, pull: 0.22 }, calledhome: { land: 1.8, stun: 0.4, home: 3.4, w: 1.5, wait: 3, far: 8, more: 1.25, speed: 26 },
   fetch: { r: 2.4, dmg: 3.2, bite: 5, up: 0.55, pet: TRAIT.embla.helpers, see: 9 }, leap: { dmg: 3.4, slow: 0.6, slowT: 2, air: 1.4, down: 2 }, shadowstep: { r: 1.6, dmg: 1.6, dur: 3.5, k: 0.5 },
 } as const;
+/** his copy stands for so long, and so long he can trade places with it */ export const copyStays = (h: SwarmHero): number => N.shadowstep.dur * h.stats.lasting;
 /** what an ability still has lying about: gone when its owner goes */
-interface Out { /** the hammer where it fell, or the one on its way home */ hammer: Shot | null; /** pressed again before it had landed */ early: boolean; copy: Helper | null; x: number; z: number }
-const outs = new WeakMap<SwarmHero, Out>(); const out = (h: SwarmHero): Out => { let o = outs.get(h); if (!o) outs.set(h, o = { hammer: null, early: false, copy: null, x: 0, z: 0 }); return o; };
+interface Out { /** the hammer where it fell, or the one on its way home */ hammer: Shot | null; /** pressed again before it had landed */ early: boolean; copy: Helper | null; /** the first press */ at: number }
+const outs = new WeakMap<SwarmHero, Out>(); const out = (h: SwarmHero): Out => { let o = outs.get(h); if (!o) outs.set(h, o = { hammer: null, early: false, copy: null, at: -9 }); return o; };
 const grounds = new WeakMap<World, Ground>(); export const groundIn = (w: World): Ground => { let g = grounds.get(w); if (!g) grounds.set(w, g = groundOf(w.grid)); return g; };
 /** so many seconds between two of them in these hands */
 export const restOf = (h: SwarmHero): number => (CAST.cd[abilityOf(h.hero, 'a').id] ?? 8) / (1 + CAST.haste * (h.stats.haste - 1));
@@ -32,21 +33,21 @@ interface Cx { w: World; me: Hand; h: SwarmHero; l: Landing; /** radii */ K: num
 
 /** `at`: the place under the hand, null = the game chooses. Says itself when it cannot. */
 export function castA(w: World, me: Hand, at: P | null, id: number): void {
-  const h = me.h, now = w.now; if (h.state !== 'alive') return; if (h.againAt > now) { pressAgain(w, me); return; } const left = h.aAt - now; if (left > CAST.early) { w.emit({ e: 'denied', by: h.id, why: 'cooldown', slot: 'a' }); return; }
+  const h = me.h, now = w.now; if (h.state !== 'alive') return; if (h.againAt > now) { pressAgain(w, me); return; } const left = h.aAt - now; if (left > CAST.early + 1e-6) { w.emit({ e: 'denied', by: h.id, why: 'cooldown', slot: 'a' }); return; }
   const ab = abilityOf(h.hero, 'a').id, S = nightShape(ab), g = groundIn(w); let meantId = id > 0 && w.byId(id) ? id : 0;
   if (!at) { const a = nightAuto(g, h, aimFoes(w.state.foes, w.state.heroes, now, S.delay, h), 'a'); at = a; meantId = a.id; }
   let mark: { id: number; x: number; z: number } | null = null; if (S.snapAir) { const m = w.nearest(at.x, at.z, S.snap ?? 2, (q) => !q.flying); if (m && Math.hypot(m.f.x - h.x, m.f.z - h.z) <= S.reach + 0.5) mark = { id: m.f.id, x: m.f.x, z: m.f.z }; }
   const l = nightLanding(g, h, 'a', at, mark), rest = restOf(h), B = (n: number): number => beetle(w) * n * (0.5 + 0.5 * h.stats.might) * (w.state.level >= CAST.from ? CAST.late : 1);
-  w.src = 'cast'; h.aMax = rest; h.aAt = now + Math.max(0, left) + rest; w.emit({ e: 'cast', by: h.id, hero: h.hero, slot: 'a', x: h.x, z: h.z, tx: l.x, tz: l.z, dir: l.dir }); h.aim = l.dir;
+  w.src = 'cast'; out(h).at = now; h.aMax = rest; h.aAt = now + Math.max(0, left) + rest; w.emit({ e: 'cast', by: h.id, hero: h.hero, slot: 'a', x: h.x, z: h.z, tx: l.x, tz: l.z, dir: l.dir }); h.aim = l.dir;
   DO[ab]?.({ w, me, h, l, K: Math.sqrt(h.stats.area), B, q: (knock = 0, from, way = false) => ({ ...blow(me, 'cast', { crit: h.stats.crit, critMul: h.stats.critMul, knock }, from), way }), id: meantId, at });
 }
 /** home with the hammer, back to the copy */
 function pressAgain(w: World, me: Hand): void {
-  const h = me.h, o = out(h); w.src = 'cast'; if (h.hero === 'tora') { if (!o.hammer) { o.early = true; return; } comesHome(w, me); return; }
+  const h = me.h, o = out(h); if (w.now < o.at + CAST.again - 1e-6) return; w.src = 'cast'; if (h.hero === 'tora') { if (!o.hammer) { o.early = true; return; } comesHome(w, me); return; }
   const c = o.copy; h.againAt = 0; if (!c || c.ttl <= 0) return; const x = h.x, z = h.z; o.copy = null; c.ttl = 0; w.emit({ e: 'cast', by: h.id, hero: h.hero, slot: 'a', x, z, tx: c.x, tz: c.z, dir: toward(x, z, c.x, c.z) }); arrives(h, c.x, c.z); me.safe = Math.max(me.safe, w.now + 0.3);
 }
-/** the host has changed, or the night moved house: whatever was still out there is not any more */
-export function castsLoaded(h: SwarmHero, now: number): void { if (h.againAt > now) h.aAt = Math.min(h.aAt, now + h.aMax); h.againAt = 0; }
+/** the host has changed, the night moved house, or it is day: whatever was still out there is not any more */
+export function castsOver(h: SwarmHero, now: number): void { if (h.againAt > now) h.aAt = Math.min(h.aAt, now + h.aMax); h.againAt = 0; const o = outs.get(h); if (o) { o.hammer = null; o.early = false; if (o.copy) o.copy.ttl = 0; o.copy = null; } }
 
 const DO: Partial<Record<AbilityId, (c: Cx) => void>> = {
   // three arrows, each for somebody else: what it hits stays where it is, and so do the nearest of them
@@ -113,7 +114,7 @@ const DO: Partial<Record<AbilityId, (c: Cx) => void>> = {
   },
   // a step aside, and a copy for them to go for
   shadowstep(c) {
-    const { w, me, h, l, B, K } = c, R = N.shadowstep, o = out(h), x = h.x, z = h.z, dur = R.dur * h.stats.lasting; if (o.copy) o.copy.ttl = 0; bears(h, 'shadowstep', l); me.safe = Math.max(me.safe, w.now + CAST.safe); blast(w, l.x, l.z, R.r * K, B(R.dmg), c.q(0.4), false);
+    const { w, me, h, l, B, K } = c, R = N.shadowstep, o = out(h), x = h.x, z = h.z, dur = copyStays(h); if (o.copy) o.copy.ttl = 0; bears(h, 'shadowstep', l); me.safe = Math.max(me.safe, w.now + CAST.safe); blast(w, l.x, l.z, R.r * K, B(R.dmg), c.q(0.4), false);
     o.copy = decoy(w, me, x, z, dur, R.k, false, null); h.againAt = w.now + dur;
   },
 };

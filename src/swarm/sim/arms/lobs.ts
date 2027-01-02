@@ -21,7 +21,7 @@ export const mortar: Arm = {
 // ---------- iron: the toughest first ----------
 /** `air`: the irons on their way down, those that go on to the next one with them; `owed`: irons that found no room and go into the blows of the next ones */
 const aim = memory(() => ({ ids: [] as number[], steam: [] as Area[], air: [] as Shot[], owed: 0 }));
-function toughest(w: SwarmWorld, x: number, z: number, reach: number, not: number[]): FoeX | null { let b: FoeX | null = null; for (const m of w.query(x, z, reach)) if ((!b || m.f.hp > b.f.hp) && !not.includes(m.f.id)) b = m; return b; }
+function toughest(w: SwarmWorld, x: number, z: number, reach: number, not: number[]): FoeX | null { let b: FoeX | null = null; for (const m of w.query(x, z, reach)) if (!m.hid && (!b || m.f.hp > b.f.hp) && !not.includes(m.f.id)) b = m; return b; }
 function drop(w: SwarmWorld, me: HeroX, o: OwnedWeapon, s: ArmStats, t: FoeX, left: number, wait: number, worth: number): void {
   const life = 0.5 + wait; let at: FoeX | null = t;
   aim(o).air.push(w.shoot({ kind: 'iron', owner: me.slot, src: 'iron', x: t.f.x, z: t.f.z, h: 9, dir: 0, speed: 0, r: Math.min(1.2, s.area * 0.6), life, dmg: 0, lob: true, evolved: o.evolved, step: (q) => { if (at && !at.dead && w.state.time - q.bornT < life * 0.6) { q.x = at.f.x; q.z = at.f.z; } else at = null; }, onEnd: (x, z) => {

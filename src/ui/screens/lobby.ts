@@ -44,7 +44,7 @@ export class LobbyScreen extends Screen {
   private join(): void { if (this.typed.length < LOBBY_CODE_LENGTH) { this.root.querySelector<HTMLInputElement>('.codein')?.focus(); return; } if (!this.named()) return; void this.attempt(() => this.api!.join(this.typed, this.f.profile())); }
   /** give up waiting, or leave the message: back to the door */
   private toDoor(clear = false): void { this.go++; this.busy = false; this.err = ''; this.invited = false; if (clear) this.typed = ''; this.api?.leave(); this.forgetLink(); this.rebuild(); this.ui.nav.focusFirst(); }
-  private forgetLink(): void { if (new URLSearchParams(location.search).has('join')) { const u = new URL(location.href); u.searchParams.delete('join'); u.searchParams.delete('from'); history.replaceState(null, '', u); } }
+  private forgetLink(): void { const u = new URL(location.href); if (u.searchParams.has('join') || u.searchParams.has('from')) { u.searchParams.delete('join'); u.searchParams.delete('from'); history.replaceState(null, '', u); } }
   private exit(): void { this.go++; this.api?.leave(); this.forgetLink(); this.close(); }
   protected build(): void {
     const s = this.api?.state, open = s?.status === 'open'; this.root.classList.toggle('room', open); this.root.style.setProperty('--t0', (performance.now() / 1000).toFixed(1)); this.root.append(skyBehind((open ? s!.game : this.f.game) === 'swarm' ? NIGHT : DUSK)); if (open) this.root.append(h('i.lwall', { 'aria-hidden': 'true' })); if (!s) this.offline(); else if (s.status === 'open') this.room(); else if (this.busy || s.status === 'connecting') this.waiting(); else if (this.err) this.trouble(); else if (this.invited) this.invitation(); else this.door();

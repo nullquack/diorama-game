@@ -32,6 +32,7 @@ export const PAT = {
   /** an eye with a slit: col iris, col2 lid */ slit: 32, /** two-tone mirror: col lit, col2 deep */ metal: 33, /** facets with a light inside: col light, col2 deep, uv.y 0 root → 1 tip, a2 glow */ crystal: 34,
   /** a hood or cap seen from above: uv.x round (0.5 = along the top), uv.y 0 brim → 1 tip; col cloth, col2 the light seam on the ridge, a2 how wide */ hood: 36,
   /** uv.y 0..1: a light under the skin (throat, belly) in col2 where uv.y > a2; uv.x counts windows along it, 0 = one piece */ lit: 35,
+  /** the skin of a toad: col × the colour of whoever it was (S6.w), blotches of col2 on the upper side, belly where a2 > .5 */ toad: 37,
 } as const;
 /** patterns that are eyes, for portraits and faces */
 export const isEye = (pat: number): boolean => pat === PAT.eye || pat === PAT.bead || pat === PAT.lamp || pat === PAT.slit;

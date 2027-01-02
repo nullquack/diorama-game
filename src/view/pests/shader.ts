@@ -7,8 +7,8 @@ import { depthMaterialFor, patchMaterial, type Patch } from '@/render/patch';
 import { gatePatch } from '@/view/gates-emerge';
 import { PAT } from './sculpt';
 
-/** texels before the first bone: S0 flash burn poison frost · S1 elite shield phase mouth · S2 seed stitched brittle glow · S3 clock eyes blink angry · S4 look x,y pupil gate · S5 sway xyz, veil (how far it has slipped out of sight, 0..1) */
-export const HEAD = 6;
+/** texels before the first bone: S0 flash burn poison frost · S1 elite shield phase mouth · S2 seed stitched brittle glow · S3 clock eyes blink angry · S4 look x,y pupil gate · S5 sway xyz, veil (how far it has slipped out of sight, 0..1) · S6 element it wears (1..4), how strong that shows, belongs to the air 0..1, the colour it brings (packed) */
+export const HEAD = 7;
 export const TEXW = 512;
 /** what the eyes show (S3.y) */
 export const EYES = { open: 0, hurt: 1, dizzy: 2, asleep: 3, star: 4, cross: 5 } as const;
@@ -26,16 +26,22 @@ void pestBones(){
   int b = int(iBase + 0.5) + ${HEAD}, p = b + int(aBone.x + 0.5) * 3; peR0 = btx(p); peR1 = btx(p + 1); peR2 = btx(p + 2);
   float w = aBone.z / 255.0; if (w > 0.002) { p = b + int(aBone.y + 0.5) * 3; peR0 = mix(peR0, btx(p), w); peR1 = mix(peR1, btx(p + 1), w); peR2 = mix(peR2, btx(p + 2), w); }
 }
+/* The crown turns about its own middle, and so do its normals (at = 0): uv.x holds how far a point is from there, at what angle, and how the crown lies in the body at rest (index.ts, turning). Everything else comes back as it went in. */
+vec3 pestTurn(vec3 p, float at){
+  if (aBone.w < ${PAT.crown - 0.5} || aBone.w > ${PAT.crown + 0.5} || aUv.x < 50.0) return p;
+  float lie = floor(aUv.x * 0.001), r = floor(aUv.x) - lie * 1000.0, a = fract(aUv.x) * 6.28318, k = btx(int(iBase + 0.5) + 3).x * 0.9, s = sin(k), c = cos(k), t = lie > 0.5 ? (lie - 20.0) * 0.1 : 0.0, st = sin(t), ct = cos(t);
+  p.yz = vec2(ct * p.y + st * p.z, ct * p.z - st * p.y); vec2 m = at * (p.xz - r * 0.001 * vec2(sin(a), cos(a))), q = p.xz - m; p.xz = m + vec2(c * q.x + s * q.y, c * q.y - s * q.x); return vec3(p.x, ct * p.y - st * p.z, ct * p.z + st * p.y);
+}
 vec3 pestDir(vec3 v){ return vec3(dot(peR0.xyz, v), dot(peR1.xyz, v), dot(peR2.xyz, v)); }
 `;
-const VNORMAL = /* glsl */`pestBones(); objectNormal = normalize(pestDir(objectNormal) + 1e-6);`;
+const VNORMAL = /* glsl */`pestBones(); objectNormal = normalize(pestDir(pestTurn(objectNormal, 0.0)) + 1e-6);`;
 const VPOS = /* glsl */`
 #ifndef HAS_NORMAL_
   pestBones();
 #endif
   int hb = int(iBase + 0.5); vBase = iBase; vS0 = btx(hb); vS1 = btx(hb + 1); vS2 = btx(hb + 2); vS3 = btx(hb + 3); vS4 = btx(hb + 4); vVeil = btx(hb + 5).w;
   vRest = vec4(position, aGloss); vCol = aCol; vCol2 = aCol2; vPuv = vec3(aUv, aBone.w);
-  transformed = vec3(dot(peR0, vec4(position, 1.0)), dot(peR1, vec4(position, 1.0)), dot(peR2, vec4(position, 1.0)));
+  vec4 peP = vec4(pestTurn(position, 1.0), 1.0); transformed = vec3(dot(peR0, peP), dot(peR1, peP), dot(peR2, peP));
   if (aBone.w > ${PAT.tuft - 0.5} && aBone.w < ${PAT.tuft + 0.5}) { /* locks lag behind and stir */
     vec4 s5 = btx(hb + 5); float t = aUv.x * aUv.x, sc = length(vec3(peR0.x, peR1.x, peR2.x)); transformed += (s5.xyz * 0.16 + vec3(0.0, 0.018 * sin(vS3.x * 2.6 + position.x * 9.0 + position.z * 7.0), 0.0)) * t * sc; }
   if (aBone.w > ${PAT.crown - 0.5} && aBone.w < ${PAT.crown + 0.5} && vS1.x < 0.5) transformed = vec3(peR0.w, -90.0, peR2.w); /* only fine specimens wear one */ else if (aBone.w > ${PAT.crown - 0.5} && aBone.w < ${PAT.crown + 0.5}) transformed.y += (0.025 + 0.025 * sin(vS3.x * 2.4)) * length(vec3(peR0.y, peR1.y, peR2.y)); /* it floats */
@@ -222,6 +228,12 @@ const COLOR = /* glsl */`
     if (vRest.w < -0.01 && pat != ${PAT.jelly} && vS1.x < 0.5) b = peDye(b, -vRest.w); /* dyed cloth */
     if (pat == ${PAT.tuft}) gInk = 0.5;
     if (pat > 0) b = drawPattern(pat, b, c2, vCol2.a, uv);
+#ifdef PE_CORE
+    if (pat == ${PAT.toad}) { /* whoever this was, the colour stayed: blotches with a dark rim above, a pale belly with a clean border */
+      int at = int(vBase + 0.5) + 6; float n = texelFetch(tBones, ivec2(at & ${TEXW - 1}, at / ${TEXW}), 0).w; vec3 own = vec3(floor(n / 65536.0), floor(mod(n, 65536.0) / 256.0), mod(n, 256.0)) / 255.0; own *= own;
+      vec2 g = q.xz * 5.2 + vec2(q.y * 2.6, 0.0), i = floor(g), f = fract(g) - 0.5; float h = peH(i + 3.0), d = length(f - (vec2(h, peH(i + 9.0)) - 0.5) * 0.45) - 0.15 - 0.15 * h, w = fwidth(g.x) + fwidth(g.y); d += 9.0 * step(h, 0.28);
+      vec3 top = mix(own * b, own * c2, cv(d, w)); top = mix(top, own * c2 * 0.45, cv(abs(d) - 0.035, w)); b = mix(top, mix(own, vec3(1.0, 0.86, 0.60), 0.78), cv(0.5 - vCol2.a, fwidth(vCol2.a))); }
+#endif
   }
   b = mix(b * vec3(0.52, 0.48, 0.72), b, mix(1.0, vCol.a, 1.0 - face)); /* painted cooler toward the ground */
   if (face < 0.5 && pat != ${PAT.jelly} && pat != ${PAT.flame} && pat != ${PAT.membrane}) { vec3 N = normalize(vWNrm); float ink = cv(peRim(N, normalize(vWPos - cameraPosition)) - 1.1 * smoothstep(0.15, -0.35, N.y), 1.0) * smoothstep(0.15, -0.10, N.y); b = mix(b, b * 0.22, ink); peEm *= 1.0 - ink; } /* the brush presses harder on the under side */
@@ -249,6 +261,10 @@ const OUT = /* glsl */`
   { vec3 V = normalize(vViewPosition); float f = 1.0 - abs(dot(normalize(normal), V));
     outgoingLight += (diffuseColor.rgb * 0.55 + vec3(0.05, 0.07, 0.13)) * celStep(0.60, f, 0.03) * uNight * 0.75 * step(0.001, gRim); /* moon edge: nothing dark disappears */
     if (vS1.y > 0.01) outgoingLight += mix(vec3(0.25, 0.55, 1.0), vec3(0.75, 0.90, 1.0), celStep(0.80, f, 0.02)) * celStep(0.52 + 0.06 * sin(vS3.x * 2.0), f, 0.02) * vS1.y * 0.8; /* shield: a drawn shell of light */
+    vec4 s6 = texelFetch(tBones, ivec2((int(vBase + 0.5) + 6) & ${TEXW - 1}, (int(vBase + 0.5) + 6) / ${TEXW}), 0);
+    if (s6.z > 0.01) { /* whoever belongs to the air has a rose edge, and from below it is broad */ float low = dot(normalize(normal), normalize((viewMatrix * vec4(0.0, -1.0, 0.0, 0.0)).xyz)); outgoingLight += vec3(1.0, 0.115, 0.345) * celStep(0.60 - 0.34 * smoothstep(-0.15, 0.55, low), f, 0.03) * s6.z * 0.35 * step(0.001, gRim); }
+    if (s6.y > 0.01) { /* the element it wears: a thin edge in its colour, no more */ vec3 mc = s6.x < 1.5 ? vec3(1.0, 0.089, 0.016) : s6.x < 2.5 ? vec3(0.061, 0.527, 1.0) : s6.x < 3.5 ? vec3(0.254, 0.202, 1.0) : vec3(0.159, 0.745, 0.102); outgoingLight = mix(outgoingLight, mc * 1.15, celStep(0.58, f, 0.03) * s6.y * step(0.001, gRim)); }
+    if (vS1.x > 0.5) outgoingLight += vec3(1.0, 0.52, 0.10) * celStep(0.50 + 0.05 * sin(vS3.x * 3.0), f, 0.02) * 0.42 * vS1.x; /* gold along the line of the crowned */
     outgoingLight = mix(outgoingLight, outgoingLight * 0.35 + uCelGlint * vec3(0.95, 0.90, 0.80), vS0.x);
     if (vGate > 0.5) { float g = gateLit(vWPos, vGate); outgoingLight = mix(peGlow * 1.8, outgoingLight, max(g, 1.0 - peEye)); }
   }
@@ -260,16 +276,17 @@ const OUT = /* glsl */`
 export const PEST_VEIL = (veil: string): string => /* glsl */`
   if (${veil} > 0.002) {
     float k = clamp(${veil}, 0.0, 1.0), nv = abs(dot(normalize(vWNrm), normalize(vWPos - cameraPosition))), turn = atan(vRest.x, vRest.z + 1e-4) * 2.0 + vRest.y * 5.0 - vS3.x * 4.2 + vS2.x * 9.0;
-    float edge = cv(nv - 0.34, 0.10) * smoothstep(-0.25, 0.35, sin(turn) + 0.45 * sin(turn * 0.37 + 2.0 + vS3.x)) * (1.0 - peEye), keep = max(mix(1.0, 0.14, k), max(edge * 0.94, peEye));
+    float walk = sin(turn) + 0.45 * sin(turn * 0.37 + 2.0 + vS3.x), edge = step(nv, 0.42 * smoothstep(-0.35, 0.60, walk)) * step(0.045, diffuseColor.b) * (1.0 - peEye); /* a stroke that swells and thins out; none on what is dark inside */
+    float smoke = sin(vRest.y * 9.0 - vS3.x * 2.1 + 1.8 * sin(vRest.x * 6.0 + vS3.x * 0.9)), keep = max(mix(1.0, mix(0.05, 0.23, smoothstep(-0.30, 0.90, smoke)), k), max(edge, peEye)); /* 14 in a hundred, in drifts */
     ivec2 i = ivec2(gl_FragCoord.xy) & 7; int x = i.x ^ i.y, y = i.y, b8 = (x & 1) << 5 | (y & 1) << 4 | (x & 2) << 2 | (y & 2) << 1 | (x & 4) >> 1 | (y & 4) >> 2;
     if ((float(b8) + 0.5) / 64.0 > keep) discard;
-    vec3 pale = vec3(0.42, 0.46, 0.95); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, pale, edge), k); peEm += pale * edge * k * (0.18 + 0.30 * uNight) + diffuseColor.rgb * peEye * k * 0.35; peGloss *= 1.0 - k; gInk *= 1.0 - k; gRim *= 1.0 - k;
+    vec3 pale = vec3(0.42, 0.46, 0.95); diffuseColor.rgb = mix(diffuseColor.rgb, mix(mix(diffuseColor.rgb, vec3(0.16, 0.10, 0.55), 0.7 * (1.0 - peEye)), pale, edge), k); peEm += pale * edge * k * (0.18 + 0.30 * uNight) + diffuseColor.rgb * peEye * k * 0.35; peGloss *= 1.0 - k; gInk *= 1.0 - k; gRim *= 1.0 - k;
   }
 `;
 /** the drawing part of the pest shader, for the crowds of Night Swarm (src/swarm/view/crowd/material.ts), which place and pose their pests in another way */
 export const PEST_GLSL = { VARY, FPARS, COLOR, LIGHT };
 const pestPatch = (tex: THREE.IUniform): Patch => ({
-  key: 'pest-sky-5', uniforms: { tBones: tex }, vertexPars: VPARS, vertexNormal: VNORMAL, vertexPos: VPOS, fragPars: `#define PE_CORE\nuniform highp sampler2D tBones; uniform mat4 modelMatrix; flat varying float vBase; flat varying float vVeil;\n${FPARS}`, fragColor: COLOR + PEST_VEIL('vVeil'),
+  key: 'pest-sky-6', uniforms: { tBones: tex }, vertexPars: VPARS, vertexNormal: VNORMAL, vertexPos: VPOS, fragPars: `#define PE_CORE\nuniform highp sampler2D tBones; uniform mat4 modelMatrix; flat varying float vBase; flat varying float vVeil;\n${FPARS}`, fragColor: COLOR + PEST_VEIL('vVeil'),
   fragEmissive: /* glsl */`totalEmissiveRadiance += peEm;`, fragLight: LIGHT, fragOut: OUT,
 });
 

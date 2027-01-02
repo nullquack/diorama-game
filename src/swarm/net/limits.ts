@@ -1,1 +1,2 @@
 /** foes a guest can be told of at the same time (10 bits), and bits for what a blow came from */ export const MAX_FOES_SEEN = 1024, SRC_BITS = 6;
+/** The clocks of a dash, in seconds: cut off, never rounded up. A thousandth too much would be one step more for whoever counts them down at the other end, and a whole step less to walk. */ export const FINE = 1 / 1024, floor = (v: number): number => Math.floor(v / FINE + 1e-6) * FINE;

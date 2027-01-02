@@ -4,6 +4,8 @@
  *   fx=die,mortar           time strips: rows = effects, columns = offsets (`t=0.05,0.2,...`); a single fx with a single t = close-up
  *   show=projectiles|pickups|zones|status    weather=rain[&amt=1]
  *   every parameter can be changed between views (tools/shot.mjs --views "fx=die;weather=snow&day=0.7" --vstep 2.5)
+ *   show=play&play=tora/a/0[/3]   the real thing: the rules of the game on a meadow with a crowd on its road, one Warden and one ability (slot a b c r, atk, dash; way 0 1 2; rank), drawn by the systems of a run. &t=0.2 that long after the press
+ *     a following view `go=0.1` goes on from there, so much later and --vstep on top of it, instead of starting again (strips: --views "play=tora/a/0;go=0;go=0.2" --vstep 0.12) · friend=1: seen as somebody else's · again=1.3 when the key is pressed once more · n=26 how many monsters · fly=5 · color=0..3 · aim=3,-1 where the hand points · el=0..4 what Glo has in its belly
  *   day=0..1 · bg=soil|grass|paper|sand|snow|slate · level=cove (real diorama as backdrop) · gap=7 · end=2.5 (must equal --step/--vstep of the shot)
  */
 import * as THREE from 'three';
@@ -26,6 +28,19 @@ import type { ViewCtx } from '@/view/types';
 import { Vfx } from '@/view/vfx';
 import { createWeather } from '@/view/weather';
 import { createZones } from '@/view/zones';
+import { shapeOf } from '@/content/shapes';
+import { abilityOf } from '@/content/heroes';
+import { autoAim } from '@/sim/aim';
+import { foesOf, groundOf, towersOf } from '@/sim/foes';
+import { Sim } from '@/sim/sim';
+import { player } from '@/sim/setup';
+import { makeTower } from '@/sim/towers';
+import { TICK, type AbilitySlot, type Form } from '@/sim/types';
+import { createEnemies } from '@/view/enemies';
+import { createHeroes } from '@/view/heroes';
+import { createPets } from '@/view/pets';
+import { createSoldiers } from '@/view/soldiers';
+import { createTowers } from '@/view/towers';
 
 interface Env { ctx: ViewCtx; emit(e: SimEvent): void; tower(type: TowerId, x: number, z: number, o?: Partial<Tower>): number; y(x: number, z: number): number }
 type Fx = [t: number, f: (E: Env, x: number, z: number) => void];
@@ -83,11 +98,11 @@ const lab: LabFactory = async (engine, p) => {
   }
   engine.scene.add(art.group); const b = def.bounds; engine.sceneRadius = b.type === 'rect' ? Math.hypot(b.hx, b.hz) + 2 : b.r + 2; U.uWaterY.value = def.waterY ?? -1000;
   let run = stage(engine, p, def, art, !!lvl);
-  return { update: (dt, t) => run.update(dt, t), set(q) { const m = new URLSearchParams(p); for (const k of ['fx', 'show', 'weather', 'cam', 't']) if ([...q.keys()].some((x) => ['fx', 'show', 'weather'].includes(x))) m.delete(k); for (const [k, v] of q) m.set(k, v); const old = run; run = stage(engine, m, { ...def, plots: [...def.plots] }, art, !!lvl); old.dispose?.(); } };
+  return { update: (dt, t) => run.update(dt, t), set(q) { if (q.has('go')) { for (let k = Number(q.get('go')) * 60; k > 0.5; k--) run.update(1 / 60, 0); if (q.has('cam')) camFromParams(engine, q, [0, 48, 46]); return; } const m = new URLSearchParams(p); for (const k of ['fx', 'show', 'weather', 'cam', 't']) if ([...q.keys()].some((x) => ['fx', 'show', 'weather'].includes(x))) m.delete(k); for (const [k, v] of q) m.set(k, v); const old = run; run = stage(engine, m, { ...def, plots: [...def.plots] }, art, !!lvl); old.dispose?.(); } };
 };
 /** one show: its own pools, state and event queue */
 function stage(engine: Engine, p: URLSearchParams, def: LevelDef, art0: LevelArt, lvl: boolean): Lab {
-  const day = Number(p.get('day') ?? 0.2), end = Number(p.get('end') ?? 2.5), art = { ...art0, group: new THREE.Group() }; engine.scene.add(art.group);
+  if (p.get('show') === 'play') return play(engine, p, def, art0); const day = Number(p.get('day') ?? 0.2), end = Number(p.get('end') ?? 2.5), art = { ...art0, group: new THREE.Group() }; engine.scene.add(art.group);
   const wk = p.get('weather'); if (wk) art.weather = wk.split(',').map((k) => ({ kind: k as 'rain', amount: Number(p.get('amt') ?? 1), color: p.get('wcolor') ?? undefined }));
   engine.setAtmosphere(art.atmosphere); const w = art.wind ?? { dir: 80, strength: Number(p.get('wind') ?? 0.35), gust: 0.5 }; U.uWind.value.set(Math.sin(w.dir / 57.3), Math.cos(w.dir / 57.3), w.strength, w.gust);
   const hero = (i: number): Hero => ({ id: i, playerId: '', name: '', hero: (['linnea', 'tinn', 'flint', 'naal', 'saga', 'rune'] as const)[i], color: i % 4, x: 0, z: 90, px: 0, pz: 90, dir: 0, pdir: 0, aim: 0, moving: 0, hp: 9, maxHp: 9, shield: 0, state: 'gone', flags: 0, charms: [], dashT: 0 }) as unknown as Hero;
@@ -118,5 +133,21 @@ function stage(engine: Engine, p: URLSearchParams, def: LevelDef, art0: LevelArt
     },
     dispose() { for (const s of [...sys].reverse()) s.dispose?.(); art.group.removeFromParent(); },
   };
+}
+
+/** One Warden, one ability, a crowd on its road: the rules of a run, drawn by the systems of a run (show=play). The ground is the meadow of the bench. */
+function play(engine: Engine, p: URLSearchParams, def0: LevelDef, art0: LevelArt): Lab {
+  const [id, what, way = '0', rk = '3'] = (p.get('play') ?? 'tora/a/0').split('/') as [HeroId, AbilitySlot | 'atk' | 'dash', string?, string?], slot = (['a', 'b', 'c', 'r'] as string[]).includes(what) ? (what as AbilitySlot) : null, form = Number(way) as Form, rank = Number(rk), friend = p.has('friend'), color = Number(p.get('color') ?? 0), n = Number(p.get('n') ?? 26), fly = Number(p.get('fly') ?? 5), T0 = Number(p.get('t') ?? 0.1), day = Number(p.get('day') ?? 0.2), AGAIN = Number(p.get('again') ?? 1.3), hand = (p.get('aim') ?? '').split(',').map(Number);
+  const def: LevelDef = { ...def0, id: 'cove', index: 1, paths: [{ pts: [[32, 0], [-32, 0]], width: 3 }], airPaths: [{ pts: [[32, 0], [-32, 0]], width: 3 }], plots: [{ x: 1, z: -4.6, kind: 'std' }, { x: -5.5, z: -4.4, kind: 'std' }, { x: 7.5, z: -4.4, kind: 'std' }], lamp: { x: -32, z: 0, y: def0.height(-32, 0) + 2 }, spawn: { x: 0, z: 0 }, roster: { intro: [{ enemy: 'dustbunny', wave: 1, weight: 1 }], miniboss: { enemy: 'dustbunny', wave: 1 }, boss: { enemy: 'dustbunny' }, threat: 1 } } as unknown as LevelDef;
+  const sim = new Sim({ levelId: 'cove', mode: 'campaign', difficulty: 'proper', seed: Number(p.get('seed') ?? 5), mutators: [], players: [player({ hero: id, color, talents: (p.get('talents') ?? '').split(',').filter(Boolean) })], patient: true }, def), w = sim.w, x = w.heroes[0], h = x.h, art = { ...art0, group: new THREE.Group() }; engine.scene.add(art.group); engine.setAtmosphere(art.atmosphere); U.uWind.value.set(0.98, 0.17, 0.35, 0.5);
+  const at = (p.get('at') ?? '-4.2,2.6').split(',').map(Number); h.x = h.px = at[0]; h.z = h.pz = at[1]; h.petX = h.x - 0.9; h.petZ = h.z; h.dir = h.pdir = h.aim = 1.9; h.rCharge = 1; for (const s of ['a', 'b', 'c', 'r'] as const) { h[`${s}R`] = s === slot ? rank : 0; h[`${s}F`] = s === slot ? form : 0; } sim.state.day = day; (['watch', 'globe', 'leyden'] as const).forEach((t, i) => makeTower(w, i, t, 50, 0, 0, 2)); for (const t of w.towers) t.cd = p.has('towers') ? 0 : 99;
+  const rng = new Rng('crowd'), kinds: EnemyId[] = ['dustbunny', 'beetle', 'silverfish', 'ant', 'earwig', 'dustbunny']; for (let i = 0; i < n; i++) { const m = w.spawn(kinds[i % kinds.length], 0, 32 - (-3.5 + (i / Math.max(1, n - 1)) * 15 + rng.range(-0.4, 0.4)), { lane: rng.range(-1.2, 1.2), out: true }); m.e.hp = m.e.maxHp *= p.has('weak') ? 1 : 30; } for (let i = 0; i < fly; i++) { const m = w.spawn('moth', 0, 32 - (-1 + i * 2.1), { lane: rng.range(-1, 1), out: true }); m.e.hp = m.e.maxHp *= p.has('weak') ? 1 : 30; }
+  const ctx: ViewCtx = { engine, def, art, y: def.height, state: sim.state, alpha: 1, now: 0, dt: 0, localSlots: friend ? [3] : [0], vfx: new Vfx() }, sys = [createTowers, createHeroes, createEnemies, createSoldiers, createProjectiles, createZones, createPets].map((f) => f(ctx)); sys.push(ctx.vfx);
+  let t = -0.6, fired = false, twice = false, left = 0; camFromParams(engine, p, [0, 44, 24, 1.2, 1, 0, 30]);
+  const press = (): void => { if (!slot) return; const s = sim.state, S = shapeOf(abilityOf(id, slot).id, form, rank), a = autoAim(foesOf(s, def, S.delay), towersOf(s), groundOf(def, s.towers), h, slot); if (slot !== 'r') { h[`${slot}N`] = Math.max(1, h[`${slot}N`]); h[`${slot}Cd`] = 0; } const aim = hand.length === 2 && Number.isFinite(hand[0]); cmds.push({ slot: 0, cmd: { t: 'cast', slot, x: aim ? hand[0] : a.x, z: aim ? hand[1] : a.z, id: a.id } }); };
+  const cmds: Parameters<Sim['step']>[1] = []; const tick = (): void => { t += TICK; if (what !== 'atk') x.cd = 9; if (!fired && t >= 0) { fired = true; if (what === 'dash') cmds.push({ slot: 0, cmd: { t: 'dash' } }); press(); } if (fired && !twice && t >= AGAIN && slot && h.again > 0) { twice = true; press(); } const go = what === 'dash' || p.has('run') || (id === 'embla' && slot === 'r' && t > 0.5) ? { mx: 1, mz: p.has('run') ? 0 : -0.25, pour: false, focus: 0 } : undefined; const ev = sim.step([go], cmds.splice(0)); ctx.state = sim.state; if (p.has('el')) h.petEl = Number(p.get('el')); for (const e of ev) { if (p.has('log') && e.e !== 'hit') console.log('[v]', t.toFixed(2), JSON.stringify(e).slice(0, 160)); for (const s of sys) s.onEvent?.(e, ctx); } };
+  const frame = (dt: number): void => { left += dt; while (left >= TICK) { left -= TICK; tick(); } ctx.alpha = left / TICK; ctx.dt = dt; ctx.now = sim.state.time - (1 - ctx.alpha) * TICK; engine.setDay(day); for (const s of sys) s.update(ctx); art0.update?.(dt, engine.time, day, engine.night); if (p.has('follow')) { engine.camera.position.x += h.x - engine.focus.x; engine.focus.x = h.x; } };
+  while (t < T0 - Number(p.get('vs') ?? 0.1)) frame(1 / 60); // the first view adds its own --vstep; say so with &vs=
+  return { update: (dt) => frame(dt), dispose() { for (const s of [...sys].reverse()) s.dispose?.(); art.group.removeFromParent(); } };
 }
 export default lab;

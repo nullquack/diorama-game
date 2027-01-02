@@ -8,7 +8,7 @@ import { height } from './land';
 const CLAM = { hole: Array.from({ length: 21 }, (_, i): [number, number] => { const a = (i / 20) * Math.PI; return [-1.68 * Math.cos(a), 2.0 * Math.sin(a)]; }), z0: -0.8, z1: -2.7, taper: 0.42 };
 
 /** the coral pipe: a whole circle that begins inside the thickness of its lip (inner radius 0.86) and bends down with the pipe, short of the other pipes that stand behind it. The floor lies below the circle: nothing of it is cut away */
-const PIPE = { hole: Array.from({ length: 25 }, (_, i): [number, number] => { const a = -Math.PI / 2 + (i / 24) * Math.PI * 2; return [0.91 * Math.cos(a), 0.91 * Math.sin(a)]; }), z0: 0.05, z1: -1.5, taper: 0.66, floor: -0.93, bend: [0, -0.3] as [number, number] };
+const PIPE = { hole: Array.from({ length: 25 }, (_, i): [number, number] => { const a = Math.PI * 1.5 - (i / 24) * Math.PI * 2; return [0.91 * Math.cos(a), 0.91 * Math.sin(a)]; }), z0: 0.05, z1: -1.25, taper: 0.66, floor: -0.93, bend: [0, -0.3] as [number, number] };
 
 export const gates = (engine: Engine, def: LevelDef): GateSet => {
   const set = placeGates(engine, def, { ground: height, own: [0, 1, 2, 3], all: { top: 'none', wood: '#b98a9c', metal: '#e9b64e', accent: '#ff6a7a' }, looks: [

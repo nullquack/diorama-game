@@ -35,6 +35,10 @@ export function setGateMouths(list: readonly GateMouth[], nRoads: number): void 
 export function gateIndex(air: boolean, path: number, s: number, half = 1): number { const i = air ? roads + path : path; return i < count && s < mouthS[i] + half + 2.4 ? i + 1 : 0; }
 /** Flyers: from the height of the opening to the height they fly at, over the first few units. */
 export function gateLift(gate: number, s: number, y: number): number { if (!gate || GATE_U.uGateA.value[gate - 1].w < 0.5) return y; const i = gate - 1; return mouthY[i] + (y - mouthY[i]) * smooth(mouthS[i] + 0.2, mouthS[i] + 5.5, s); }
+/** Is it time for the doors to fly open? A quarter of a second before the first one is out, but never later than a moment before the front of a body touches the planks: a big or slow one fills the doorway long before its middle has passed it.
+ *  `gap` = units from the front of the foremost to the doorway (Infinity when nobody is in there), `speed` = how fast it walks. A boss is allowed to hammer on the door first. */
+export const doorDue = (since: number, dur: number, gap: number, speed: number, boss: boolean): boolean => since >= dur - 0.25 || (gap < 0.22 * Math.max(1, speed) && since > (boss ? dur * 0.6 : 0));
+/** how far in front of its middle a body reaches */ export const frontOf = (radius: number, scale: number): number => radius * 1.25 * scale + 0.15;
 /** A star balloon is too tall for a low opening: it comes out folded and fills with air over the first three units. A factor for the size it is drawn in; 1 for everybody else. */
 export function gateSize(type: EnemyId, gate: number, s: number): number { if (type !== 'balloon' || !gate || GATE_U.uGateB.value[gate - 1].w >= 2) return 1; const m = mouthS[gate - 1]; return 0.55 + 0.45 * smooth(m, m + 3, s); }
 /** 0 in the dark … 1 half a unit out: for contact shadows, health bars, badges. */

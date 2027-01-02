@@ -271,7 +271,7 @@ export const ylva: HeroSpec = {
   },
   /** when winter starts in her, everything loose on her blows upward */
   late(f) {
-    const k = f.st.cold ?? 0; if (k < 0.01) return; const r = f.rig;
+    f.object.userData.fig = f; /* view/pets.ts lays her hand on the wolf */ const k = f.st.cold ?? 0; if (k < 0.01) return; const r = f.rig;
     GALE.forEach(([c, x, y, z], n) => { for (let i = 0; i < c.pts.length - 1; i++) { const b = r.index(c.name + i), a = c.pts[i], e = c.pts[i + 1], w = sin(f.t * 11 - i * 1.15 + n * 2); D0.set(e[0] - a[0], e[1] - a[1], e[2] - a[2]).normalize().applyQuaternion(r.quat[b]); D1.set(x + 0.28 * w, y, z + 0.16 * sin(f.t * 8.3 - i + n)).normalize().lerp(D0, 1 - k * (i ? 0.92 : 0.70)).normalize(); QA.setFromUnitVectors(D0, D1).multiply(QB.copy(r.quat[b])); r.anchor(b, P0); r.set(b, P0, QA, r.scale[b]); } });
   },
 };

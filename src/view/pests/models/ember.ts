@@ -3,9 +3,10 @@ import { clamp01, lerp } from '@/core/math';
 import { chomp, ease, flinch, pulse } from '../anim';
 import { blaze, FIRE, flicker, type Tongue } from '../fire';
 import { fade, horn, paw, SKY } from '../kit';
-import { DETAIL, far, hex, PAT, prof, Sculpt, ss, type V3 } from '../sculpt';
+import { DETAIL, far, hex, mixc, PAT, prof, Sculpt, ss, type Pt, type V3 } from '../sculpt';
 import type { PestModel } from '../types';
 import { flap, hover, wing, wingSkin } from '../wings';
+import { clear } from './bats';
 import { royal } from './goblins';
 import { crown, mouth } from './parts';
 import { lightWing } from './wyvern';
@@ -40,13 +41,13 @@ export function moth(): PestModel {
   s.tube([[0, -0.300, -0.060], [0, -0.400, -0.180], [0, -0.380, -0.340], [0, -0.260, -0.440], [0, -0.160, -0.440]], [0.036, 0.028, 0.022, 0.019, 0.017], { col: coal, bone: (p) => [TAIL, TIP, ss(0.35, 0.85, p.v)] }, lo ? -3 : 5, lo ? -4 : 8); blaze(s, lo ? thin(TAILFIRE).slice(0, 1) : TAILFIRE, { sweep: [0.5, -0.85], hot: FIRE.hot });
   (lo ? lightWing : wingSkin)(s, W, { r: [0.036, 0.028, 0.024, 0.017, 0.006], bone: { col: coal }, skin: { col: ruby, col2: hot, pat: PAT.membrane, a2: 0.75 }, body: 1, scallop: 0.20, sag: 0.10, nu: 3, nv: 3, claw: { col: horned }, n: 5 });
   // the crowned one has four: a second pair behind, blacker, with edges of gold
-  for (const d of [1, -1]) { const A = W.arm(d), F = W.fore(d), P = ([[0.045, -0.100, -0.170], [0.300, -0.060, -0.140], [0.640, -0.090, -0.330], [0.800, -0.160, -0.640], [0.560, -0.150, -0.640], [0.500, -0.170, -0.880], [0.300, -0.150, -0.720], [0.170, -0.180, -0.860], [0.045, -0.120, -0.440]] as V3[]).map(([x, y, z]) => [x * d, y, z] as V3), rim = [0, 0, 0.5, 1, 0.75, 1, 0.75, 1, 0.5], w = (p: { x: number }): [number, number, number] => [A, F, ss(0.28, 0.45, Math.abs(p.x))], f = [[0, 1, 8], [1, 6, 8], [6, 7, 8], [1, 4, 6], [4, 5, 6], [1, 2, 4], [2, 3, 4]]; for (const u of [d > 0, d < 0]) s.facets(P, f.map((q) => (u ? q : [q[0], q[2], q[1]])), rim, { ...royal(hex('#a8123e'), hex('#ffc24a')), bone: w }); }
+  for (const d of [1, -1]) { const A = W.arm(d), F = W.fore(d), P = ([[0.045, -0.150, -0.160], [0.260, -0.170, -0.260], [0.520, -0.200, -0.520], [0.700, -0.260, -0.900], [0.470, -0.235, -0.780], [0.400, -0.270, -1.060], [0.245, -0.235, -0.800], [0.120, -0.260, -0.960], [0.045, -0.170, -0.420]] as V3[]).map(([x, y, z]) => [x * d, y, z] as V3), rim = [0, 0, 0.5, 1, 0.75, 1, 0.75, 1, 0.5], w = (p: { x: number }): [number, number, number] => [A, F, ss(0.28, 0.45, Math.abs(p.x))], f = [[0, 1, 8], [1, 6, 8], [6, 7, 8], [1, 4, 6], [4, 5, 6], [1, 2, 4], [2, 3, 4]]; for (const u of [d > 0, d < 0]) s.facets(P, f.map((q) => (u ? q : [q[0], q[2], q[1]])), rim, { ...royal(hex('#3b1740'), hex('#ffc24a')), col: (q: Pt) => mixc(hex('#3b1740'), hex('#c2183f'), ss(-0.35, -0.80, q.z)), bone: w }); }
   crown(s, [0.06, 0.850, -0.06], 0.125, HEAD);
   return {
     type: 'moth', bones: WING + W.bones, body: s.build(), top: 0.78, head: [HEAD, 0, 0.34, 0.10], foot: [0.50, 0.40], dieDur: 0.24, dust: '#c9b2c4', dust2: '#ff7a2e', half: 0.42, flying: true,
     pose(r, v) {
       const t = v.clock, sd = v.seed * 6.28318, w = t * 18.75 + sd, ph = w / 6.28318, s1 = chomp(v) * v.attack, f = Math.max(0, flinch(v)), out = v.death >= 0 ? ease(v.death / 0.16) : 0, hit = Math.max(0, s1), cs = Math.cos(v.yaw), sn = Math.sin(v.yaw), wx = cs * v.swX - sn * v.swZ, wz = sn * v.swX + cs * v.swZ;
-      hover(r, v, { pitch: 0.16, bob: 0.085, wob: 0.07, lift: W.lift(ph) * 0.040 * (1 - 0.5 * v.sleep), lean: 0.26, big: v.death >= 0 });
+      hover(r, v, { pitch: 0.16, bob: 0.085, wob: 0.07, lift: W.lift(ph) * 0.040 * (1 - 0.5 * v.sleep) + clear(v, 0.56), lean: 0.26, big: v.death >= 0 });
       if (v.death >= 0) { const k = clamp01(v.death / 0.24); r.joint(1, 0, 0, 0, 0, 0.5 * k, v.deathDir * 2.4 * k * k, v.deathDir * 0.5 * k, 0, 0.10 * pulse(k * 1.4) - 0.34 * k * k, 0, 1 - 0.25 * k, 1 + 0.10 * pulse(k) - 0.25 * k, 1 - 0.25 * k); } // out like a match: it folds up, and there is a little smoke
       r.joint(HEAD, 1, 0, 0.0, 0.01, -0.12 - 0.20 * v.run + Math.sin(t * 2.3 + sd) * 0.09 + 0.40 * v.sleep + 0.30 * s1 + 0.55 * hit + 0.5 * out, Math.sin(t * 1.3 + sd) * 0.26 * (1 - v.sleep), Math.sin(t * 1.9 + sd) * 0.10 - 0.4 * f * v.deathDir);
       flicker(r, v, MANE, HEAD, { fan: 0.30 * v.run + 0.3 * wz, side: -0.3 * wx, k: (1 + 0.22 * v.glow + 0.15 * v.attack) * (1 - 0.55 * v.sleep) * (1 - 0.35 * f) * (1 - 0.97 * out) });

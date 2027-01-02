@@ -30,9 +30,9 @@ export function wisp(s: Sculpt, pts: V3[], w: number, bone: Skin['bone'], o: Wis
 export const nightSkin = (seam = 0.16): Skin => ({ col: GLOOM.night, col2: GLOOM.edge, a2: seam, pat: PAT.hood });
 
 /** Cloth that is torn into tongues at its end: `f(angle, t)` runs round and along, t 0 → 1. `cut(i)` = how much shorter than 1 tongue i is; between two of them it is open to about a third. */
-export function rag(s: Sculpt, f: (a: number, t: number) => V3, o: { teeth: number; cut: (i: number) => number; n: number; m: number; deep?: number; turn?: number }, k: Skin): void {
+export function rag(s: Sculpt, f: (a: number, t: number) => V3, o: { teeth: number; cut: (i: number) => number; n: number; m: number; deep?: number; turn?: number; /** seen from within */ lining?: boolean }, k: Skin): void {
   const T = o.teeth, n = -Math.abs(o.n) * T, end = (u: number): number => { const q = ((u * T) % T + T) % T, i = Math.floor(q), e = q - i, tri = 1 - Math.abs(2 * e - 1), c = 1 - o.cut(i % T), lo = 0.64 - (o.deep ?? 0); return lerp(lo, c, Math.pow(tri, 1.35)); };
-  s.film((u, v) => f(u * 6.28318 + Math.PI + (o.turn ?? 0), (1 - Math.pow(1 - v, 1.15)) * end(u)), n, o.m, { ...k, uv: k.uv ?? ((p) => [p.u, p.v]) }, true);
+  s.film((u, v) => f(u * 6.28318 + Math.PI + (o.turn ?? 0), (1 - Math.pow(1 - v, 1.15)) * end(u)), n, o.m, { ...k, uv: k.uv ?? ((p) => [p.u, p.v]) }, !o.lining);
 }
 
 // ------------------------------------------------------------------ the shade
@@ -64,8 +64,8 @@ export function shade(): PestModel {
   // sleeves: long, wide, torn and empty, always a little behind
   for (const d of [1, -1]) {
     const b = d > 0 ? 3 : 4, P = curve([[0.12 * d, 0.655, 0.02], [0.265 * d, 0.600, 0.095], [0.375 * d, 0.440, 0.200], [0.415 * d, 0.230, 0.290]]), W = prof([[0, 0.060], [0.3, 0.088], [0.7, 0.125], [1, 0.175]]);
-    rag(s, (a, t) => { const p = P(t), q = P(Math.min(1, t + 0.02)), o = P(Math.max(0, t - 0.02)), D: V3 = [q[0] - o[0], q[1] - o[1], q[2] - o[2]], l = Math.hypot(...D), x = D[0] / l, yy = D[1] / l, z = D[2] / l, h = Math.hypot(x, z) || 1e-4, X: V3 = [z / h, 0, -x / h], Yv: V3 = [-x * yy / h, h, -z * yy / h], r = W(t), ca = Math.sin(a), sa = Math.cos(a) * 0.72; return [0, 1, 2].map((i) => p[i] + (X[i] * ca + Yv[i] * sa) * r) as V3; }, { teeth: 4, cut: (i) => [0.30, 0.10, 0.26, 0.02][i], m: c ? -3 : 7, n: c ? -2 : 4 }, { ...nightSkin(0.15), bone: b });
-    const E = P(0.72), e = W(0.72) * 0.94; s.lens(E, [e, e * 0.72, -0.02], Math.atan2(0.11 * d, 0.14), -0.95, { col: GLOOM.deep, shade: 0.6, bone: b }, c ? -6 : 10, 1);
+    const bell = (k: number) => (a: number, t: number): V3 => { const p = P(t), q = P(Math.min(1, t + 0.02)), o = P(Math.max(0, t - 0.02)), D: V3 = [q[0] - o[0], q[1] - o[1], q[2] - o[2]], l = Math.hypot(...D), x = D[0] / l, yy = D[1] / l, z = D[2] / l, h = Math.hypot(x, z) || 1e-4, X: V3 = [z / h, 0, -x / h], Yv: V3 = [-x * yy / h, h, -z * yy / h], r = W(t) * k, ca = Math.sin(a), sa = Math.cos(a) * 0.72; return [0, 1, 2].map((i) => p[i] + (X[i] * ca + Yv[i] * sa) * r) as V3; }, sleeve = { teeth: 4, cut: (i: number) => [0.30, 0.10, 0.26, 0.02][i] };
+    rag(s, bell(1), { ...sleeve, m: c ? -3 : 7, n: c ? -2 : 4 }, { ...nightSkin(0.15), bone: b }); rag(s, bell(0.95), { ...sleeve, m: c ? -1 : 3, n: c ? -1 : 2, lining: true }, { col: GLOOM.deep, shade: 0.8, bone: b });
   }
   lantern(s, [0.40, 0.10, 0.335], 3); crown(s, [0, 1.13, -0.16], 0.16, 2);
   s.paint(0.05, 0.55, 0.72);

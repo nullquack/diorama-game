@@ -33,6 +33,7 @@ export class Crowd {
     D[h + 8] = v.seed; D[h + 9] = v.stitch; D[h + 10] = v.brittle; D[h + 11] = v.glow;
     D[h + 12] = v.clock % 1000; D[h + 13] = v.eyes; D[h + 14] = v.blink; D[h + 15] = v.angry;
     D[h + 16] = v.lookX; D[h + 17] = v.lookY; D[h + 18] = v.pupil; D[h + 19] = v.gate; D[h + 20] = v.swX; D[h + 21] = v.swY; D[h + 22] = v.swZ; D[h + 23] = v.veil;
+    D[h + 24] = v.mark; D[h + 25] = v.markW; D[h + 26] = v.air * (1 - v.low); D[h + 27] = v.tint;
     (b.base.array as Float32Array)[b.n++] = this.cur; this.cur += need;
   }
   end(): void {

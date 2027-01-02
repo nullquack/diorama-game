@@ -14,7 +14,7 @@ import { circle, Make, star } from './towers/make';
 import { cloth, glow, metal, uberMaterial, wood } from './towers/paint';
 
 const GOLD = '#ffc93c', W = 0.9, DEEP = 0.58, TALL = 0.4, HINGE: readonly [number, number] = [TALL - 0.01, -DEEP / 2 + 0.02];
-const OAK = wood('#6b4226'), DARK = wood('#4a2c1c'), SILVER = metal('#dfe6f2', 0.84), VELVET = cloth('#27348f'), LIGHT = glow('#ffd873', 0.5, 0.85), CRYSTAL = glow('#1f86ff', 0.34, 0.6), HEART = glow('#bfe6ff', 0.6, 0.9);
+const OAK = wood('#6b4226'), DARK = wood('#4a2c1c'), SILVER = metal('#eceee8', 0.84), VELVET = cloth('#27348f'), LIGHT = glow('#ffd873', 0.5, 0.85), CRYSTAL = glow('#1f86ff', 0.34, 0.6), HEART = glow('#bfe6ff', 0.6, 0.9);
 let parts: readonly [THREE.BufferGeometry, THREE.BufferGeometry] | null = null;
 /** dark oak with silver bands and one blue crystal in the lock: the box, foot at 0, front toward +z, and the lid, which turns about its own origin */
 export function chestParts(): readonly [THREE.BufferGeometry, THREE.BufferGeometry] {
@@ -46,9 +46,11 @@ export function createGrowth(ctx: ViewCtx): ViewSystem {
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), s = new THREE.Vector3(), lidAt = new THREE.Matrix4(), turn = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1); let time = 0;
   const drop = (x: number, z: number, t: number): Chest => { const cam = c.ctx.engine.camera.position; if (list.length >= MAX) list.shift(); const k: Chest = { x, y: ctx.def.height(x, z), z, yaw: Math.atan2(cam.x - x, cam.z - z) + rnd(-0.3, 0.3), t, landed: 0, open: -1, gone: -1, seed: Math.random(), card: false }; list.push(k); return k; };
   const nearest = (x: number, z: number): Chest | undefined => list.filter((k) => k.open < 0).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
+  /** a column of light, a step behind what it is for, seen from the camera: it lights the face and never covers it */
+  const beam = (x: number, y: number, z: number, tall: number, w: number, dur: number, back: number): void => { const cam = c.ctx.engine.camera.position, dx = x - cam.x, dz = z - cam.z, d = Math.hypot(dx, dz) || 1, bx = x + (dx / d) * back, bz = z + (dz / d) * back; c.stroke(bx, y, bz, bx, y + tall, bz, w, col('#ffd75e'), dur); c.stroke(bx, y, bz, bx, y + tall * 0.72, bz, w * 0.45, col('#fffbe6'), dur * 0.75); };
   function open(x: number, z: number): void {
     const k = nearest(x, z) ?? drop(x, z, 9); k.open = 0; k.t = Math.max(k.t, 2); const y = k.y + 0.4;
-    if (!calm()) { c.stroke(k.x, y, k.z, k.x, y + 4.6, k.z, 0.8, col(GOLD), 0.6); c.stroke(k.x, y, k.z, k.x, y + 3.2, k.z, 0.34, col('#fff6d8'), 0.45); c.decals.add(D.RING, k.x, k.z, 3.2, col(GOLD), 0.45, { p: 1, alpha: 0.7, delay: 0.1 }); }
+    if (!calm()) { beam(k.x, y, k.z, 4.6, 0.4, 0.6, 0.3); c.decals.add(D.RING, k.x, k.z, 3.2, col(GOLD), 0.45, { p: 1, alpha: 0.7, delay: 0.1 }); }
     c.sprites.emit(R.P.rays, k.x, y + 0.35, k.z, 0, 0, 0, 1.7, col('#ffe9a6'), null, 0.08, 1.3); c.puff(R.P.glint, 20, k.x, y + 0.2, k.z, 2.4, 4.4, 0.4, 1.15, null, null, 0.1, 1.5); c.flash(k.x, y + 0.9, k.z, '#ffd98a', 7, 6, 0.6);
   }
   function update(v: ViewCtx): void {
@@ -79,10 +81,10 @@ export function createGrowth(ctx: ViewCtx): ViewSystem {
         case 'draft': { const k = list.find((x) => x.open >= 0 && !x.card), d = v.state.draft; if (!k || !d) break; k.card = true; const seen = [...new Set(v.localSlots.flatMap((i) => d.options[i] ?? []))]; for (const id of seen) c.puff(R.P.petal, 6, k.x, k.y + 0.6, k.z, 2.2, 5, 0.25, 1.2, col(blessing(id).color), col('#ffffff'), 0.12); break; }
         case 'levelup': {
           if (calm()) break; const L = v.def.lamp, top = ev.level >= 12; c.decals.add(D.RING, L.x, L.z, 14, col(GOLD), 0.6, { p: 1, alpha: 0.35 }); if (top) c.decals.add(D.RING, L.x, L.z, 14, col('#fff0c0'), 0.7, { p: 1, alpha: 0.35, delay: 0.16 });
-          for (const h of H) { if (h.state === 'gone') continue; const y = c.y(h.x, h.z); c.stroke(h.x, y + 0.05, h.z, h.x, y + 3, h.z, 0.5, col(GOLD), 0.45); c.stroke(h.x, y + 0.05, h.z, h.x, y + 2.2, h.z, 0.2, col('#fff6d8'), 0.34); c.wheel(R.P.glint, 8, h.x, h.z, 0.55, 0.3, 0.15, 2.6, 0.9, 1.1); c.flash(h.x, y + 1.4, h.z, '#ffd98a', 3.5, 4, 0.4); } break;
+          for (const h of H) { if (h.state === 'gone') continue; const y = c.y(h.x, h.z); beam(h.x, y + 0.05, h.z, 3, 0.3, 0.45, 0.6); c.wheel(R.P.glint, 8, h.x, h.z, 0.6, 0.3, 0.15, 2.6, 0.9, 1.25); c.flash(h.x, y + 1.4, h.z, '#ffd98a', 3.5, 4, 0.4); } break;
         }
         // something done well: nothing but light, rising into every one of them
-        case 'boon': for (const h of H) { if (h.state === 'gone') continue; const y = c.y(h.x, h.z); c.decals.add(D.POOL, h.x, h.z, 1.25, col('#ffb52e'), 0.5, { alpha: 0.6 }); c.wheel(R.P.firefly, 7, h.x, h.z, 0.7, 0.2, -0.5, 2.4, 1.2, 1.2); c.sprites.emit(R.P.glint, h.x, y + 1.9, h.z, 0, 0.4, 0, 1.6, null, null, 0.22); } break;
+        case 'boon': for (const h of H) { if (h.state === 'gone') continue; const y = c.y(h.x, h.z); c.decals.add(D.POOL, h.x, h.z, 1.25, col('#ffb52e'), 0.5, { alpha: 0.6 }); c.wheel(R.P.firefly, 6, h.x, h.z, 0.7, 0.2, -0.5, 2.4, 1.2, 1.2); for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.4; c.sprites.emit(R.P.glint, h.x + Math.cos(a) * 0.62, y + 0.35, h.z + Math.sin(a) * 0.62, -Math.sin(a) * 0.7, 2.3, Math.cos(a) * 0.7, 1.2, col(GOLD), null, 0.07 * i, 1.5); } c.sprites.emit(R.P.glint, h.x, y + 2.1, h.z, 0, 0.3, 0, 2, null, null, 0.45); } break;
         // the card has become light and comes to rest in the ring, in the colour of its kind
         case 'charm': { const h = H[ev.by]; if (!h) break; const hue = col(blessing(ev.id).color), y = c.y(h.x, h.z); c.decals.add(D.POOL, h.x, h.z, 1.1, hue, 0.6, { alpha: 0.7 }); for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU; c.sprites.emit(R.P.glint, h.x + Math.cos(a) * 0.55, y + 0.95, h.z + Math.sin(a) * 0.55, -Math.sin(a) * 1.3, 0.1, Math.cos(a) * 1.3, 1.25, hue, null, 0.05 * i, 1.3); } break; }
       }

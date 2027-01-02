@@ -15,7 +15,7 @@ import { glow, metal, uberMaterial } from './towers/paint';
 type Thing = 'coin' | 'silver' | 'drop' | 'spark';
 const THINGS: readonly Thing[] = ['coin', 'silver', 'drop', 'spark'], CAP: Record<Thing, number> = { coin: 260, silver: 60, drop: 40, spark: 40 }, KIND: Record<PickupKind, Thing> = { coin: 'coin', bigcoin: 'coin', oil: 'drop', spark: 'spark', silver: 'silver' }, SIZE: Record<PickupKind, number> = { coin: 0.27, bigcoin: 0.46, oil: 0.4, spark: 0.36, silver: 0.33 };
 /** what it leaves behind on its way to somebody */ const WAKE: Record<Thing, string> = { coin: '#ffd23f', silver: '#cfe0ff', drop: '#7fd0ff', spark: '#6fb8ff' };
-const SILVER = metal('#dbe4f4', 0.9), PALE = glow('#c3d2f0', 0.06, 0.4), COLD = glow('#7f9be0', 0.06, 0.4), SKY = glow('#59bdff', 0.16, 0.5), CORE = glow('#eefaff', 0.5, 0.95), cache = new Map<Thing, THREE.BufferGeometry>();
+const SILVER = metal('#eef0ea', 0.9), PALE = glow('#dde5ee', 0.06, 0.4), COLD = glow('#7f9be0', 0.06, 0.4), SKY = glow('#59bdff', 0.16, 0.5), CORE = glow('#eefaff', 0.5, 0.95), cache = new Map<Thing, THREE.BufferGeometry>();
 /** about 1 unit in radius, upright, facing +z. Silver: thinner than gold, with eight corners and a four-pointed star, so that the two are told apart by their outline too. Drop: nothing but light, a small star in the middle */
 function shape(k: Thing): THREE.BufferGeometry {
   if (k === 'coin' || k === 'spark') return trinket(k); const had = cache.get(k); if (had) return had; const b = new Make('thing-' + k); b.vary = 0;

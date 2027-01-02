@@ -16,7 +16,7 @@ export class OwnFigure {
   private h: SwarmHero | null = null; private p = { x: 0, z: 0, dir: 0 }; private ox = 0; private oz = 0; private od = 0; /** last correction in units, before smoothing */ error = 0; readonly grid: Grid; private readonly ground: Ground;
   constructor(stage: StageDef) { this.grid = new Grid(stage); this.ground = groundOf(this.grid); }
   /** where it really stands by our reckoning */ get at(): { x: number; z: number } | null { return this.h; }
-  /** where it is drawn */ shown = { x: 0, z: 0 };
+  /** where it is drawn */ shown = { x: 0, z: 0 }; /** where the last ability of ours led to */ readonly to = { x: 0, z: 0, dir: 0 };
   forget(): void { this.h = null; }
   hear(w: OwnWord, like: SwarmHero, pending: Pending[], still: boolean): void {
     const was = this.h, n: SwarmHero = { ...like, ...w, px: w.x, pz: w.z, pdir: w.dir, flags: w.dashT > 0 ? like.flags | SHF.DASHING : like.flags & ~SHF.DASHING, stillT: was?.stillT ?? 0, moving: was?.moving ?? 0 }; let prev = { x: n.x, z: n.z, dir: n.dir };
@@ -29,7 +29,9 @@ export class OwnFigure {
     const h = this.h; if (!h) return null; this.p = { x: h.x, z: h.z, dir: h.dir }; if (still) { h.moving = 0; return null; } const at = { x: h.x, z: h.z }, d = e.dash && startSwarmDash(h, e.in); if (e.go) { this.go(h, e.go); this.p = { x: h.x, z: h.z, dir: h.dir }; } stepSwarmHero(h, e.in, this.grid, TICK); return d ? { ...at, dir: h.dashDir } : null;
   }
   /** the same steps as the rules' own (sim/casts.ts), from where it stands by now */
-  private go(h: SwarmHero, w: Way): void { if (w.back) { arrives(h, w.back.x, w.back.z); return; } bears(h, abilityOf(h.hero, 'a').id, nightLanding(this.ground, h, 'a', w.at, w.mark)); }
+  private go(h: SwarmHero, w: Way): void {
+    if (w.back) { this.to.dir = Math.atan2(w.back.x - h.x, w.back.z - h.z); this.to.x = w.back.x; this.to.z = w.back.z; arrives(h, w.back.x, w.back.z); return; } const l = nightLanding(this.ground, h, 'a', w.at, w.mark); this.to.x = l.x; this.to.z = l.z; this.to.dir = l.dir; bears(h, abilityOf(h.hero, 'a').id, l);
+  }
   /** the same place the rules would choose when nobody has pointed */ get land(): Ground { return this.ground; }
   /** `a`: part of our own tick, `alpha`: the picture's. The picture shows lerp(px, x, alpha): the pair keeps the true speed while it lands exactly where the figure is. */
   show(o: SwarmHero, a: number, alpha: number, dt: number): void {

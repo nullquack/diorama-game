@@ -4,7 +4,7 @@ import { SHF, type MoveInput, type SwarmHero } from '../types';
 import type { Grid } from './grid';
 
 export const HERO_R = 0.45;
-/** a dash: how far, how long, seconds until the next (times HeroStats.dash) */ export const DASH = { dist: 5.2, time: 0.2, cd: 2.6 };
+/** a dash: how far, how long, seconds until the next (times HeroStats.dash) */ export const DASH = { dist: 5.2, time: 0.2, cd: 2.6 }; /** so little of the pause is none: a guest hears of it rounded to a thousandth, and both must say yes in the same step */ const NEARLY = 0.002;
 const ANG = [0, 0.5, -0.5, 1, -1, 1.4, -1.4], p = { x: 0, z: 0 };
 /** a step that glides along walls, shores and the rim */
 export function glide(h: { x: number; z: number }, dx: number, dz: number, g: Grid, r = HERO_R): void {
@@ -16,7 +16,7 @@ export function glide(h: { x: number; z: number }, dx: number, dz: number, g: Gr
 }
 /** Begin a dash: where the stick points, else where the figure looks. False when it is not possible right now. */
 export function startSwarmDash(h: SwarmHero, m: MoveInput | undefined): boolean {
-  if (h.state !== 'alive' || h.dashCd > 0 || h.dashT > 0) return false; if (m && Math.hypot(m.mx, m.mz) > 0.1) h.dir = Math.atan2(m.mx, m.mz);
+  if (h.state !== 'alive' || h.dashCd > NEARLY || h.dashT > 0) return false; if (m && Math.hypot(m.mx, m.mz) > 0.1) h.dir = Math.atan2(m.mx, m.mz);
   h.dashDir = h.dir; h.dashT = DASH.time; h.dashV = DASH.dist / DASH.time; h.dashCd = h.dashCdMax; h.stillT = 0; h.flags |= SHF.DASHING; return true;
 }
 /** An ability that carries the figure along: a leap over their heads, or (not `over`) a run through the crowd. The dash keeps its own clock. */

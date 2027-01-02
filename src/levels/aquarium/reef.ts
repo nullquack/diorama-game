@@ -10,6 +10,7 @@ import { Batch, ball, sheet } from '@/kit';
 import { rocks } from '@/kit/rocks';
 import { buildGrass } from '@/kit/grass';
 import { clamp01, lerp, noise2, smooth } from '@/core/math';
+import { detail } from '@/core/detail';
 import { MOUNDS, MOUTHS, PLACES as P, ROAD_W, height, plots, roads } from './land';
 import { onDome, roofY } from './dome';
 import { ISLE } from './isle';
@@ -35,7 +36,7 @@ definePlants({
   /** cauliflower coral: a stout trunk and round heads heaped like a summer cloud */
   aqCloud: { variants: 3, h: 1.1, underwater: true, vary: 0.08, sink: 0.04, shade: [0.6, 0.45], build({ s, r, lod, col }) {
     const c = col('flower', '#ff7f8f') as V, t = col('flower2', '#ffe0dc') as V; s.swayAmt = 0; s.use(null); s.rough = 0.85; s.trans = 0; s.flutter = 0; s.branch = 0; const n = [9, 8, 6][lod]; for (let i = 0; i < n; i++) { const q = Math.sqrt(i / n), a = i * GA, R0 = lerp(0.36, 0.24, q) * r.range(0.9, 1.12), p: V = [Math.cos(a) * q * 0.58, 0.86 - q * q * 0.42 - (i ? 0 : -0.04), Math.sin(a) * q * 0.58]; if (i < 6) s.tube(limb(r, [Math.cos(a) * 0.1 * q, -0.06, Math.sin(a) * 0.1 * q], add(p, [0, -0.08, 0]), 3, 0.05), (u) => lerp(0.13, 0.10, u), { sides: [7, 6, 5][lod], tintFn: () => mul(c, 0.72), aoFn: (u) => lerp(0.4, 0.7, u) });
-      knob(s, p, R0, 0.86, [5, 4, 3][lod], r.range(0, 6), (m) => mixV(c, t, smooth(0.35, 0.9, m[1])), (m) => lerp(0.55, 1, smooth(-0.6, 0.3, m[1]))); } } },
+      knob(s, p, R0, 0.86, [5, 4, detail.name === 'low' ? 2 : 3][lod], r.range(0, 6), (m) => mixV(c, t, smooth(0.35, 0.9, m[1])), (m) => lerp(0.55, 1, smooth(-0.6, 0.3, m[1]))); } } },
   /** plate coral: three thick round trays on one foot, scalloped, with a pale rim */
   aqPlate: { variants: 2, h: 1.15, underwater: true, vary: 0.06, sink: 0.04, shade: [0.8, 0.5], build({ s, r, lod, col }) {
     const c = col('flower', '#7a62d4') as V, t = col('flower2', '#d9c6ff') as V; s.swayAmt = 0; s.use(null); s.rough = 0.85; s.trans = 0; s.flutter = 0; s.branch = 0; const a0 = r.range(0, TAU);
@@ -133,11 +134,11 @@ export function buildReef(ctx: ArtContext, land: Terrain): { group: THREE.Group;
     rk(stones, '#c9a6dc', 'c'); }
   // ---- behind the clam and behind the skull the road is cut through the rise, out to the very rim. Nobody walks there, and everybody sees the cut: the reef has filled it with what fell in, and grown over that
   { const wall: Spots = [], set = (k2: K, x: number, z: number, s: number, y: number): void => { const b = beds.get(k2), o = { ...spot(x, z, s, y), nx: 0, ny: 1, nz: 0 }; if (b) b.push(o); else beds.set(k2, [o]); };
-    for (const [x, z, s, y] of [[-29.7, 2.3, 2.5, 0.6], [-28.5, 3.2, 2.7, 0.6], [-27.3, 4.1, 2.2, 0.7], [-29.8, 4.7, 2.9, 0.4], [-29.6, 6.5, 2.4, 0.6], [-28.9, 1.8, 1.4, 3.3], [-29.9, 8.0, 1.5, 2.2], [29.7, -20.4, 2.2, 1.7], [28.9, -19.3, 2.5, 1.7], [27.9, -18.5, 2.1, 1.8], [29.8, -18.4, 2.8, 1.5], [29.7, -16.8, 2.2, 1.7], [28.5, -20.3, 1.2, 4.0]]) wall.push({ ...spot(x, z, s, y), nx: 0, ny: 1, nz: 0 });
+    for (const [x, z, s, y] of [[-29.7, 2.3, 2.5, 0.6], [-28.5, 3.2, 2.7, 0.6], [-27.1, 3.8, 1.8, 0.7], [-29.8, 4.7, 2.9, 0.4], [-29.95, 6.9, 1.9, 0.6], [-28.9, 1.8, 1.4, 3.3], [-29.9, 8.0, 1.5, 2.2], [29.7, -20.4, 2.2, 1.7], [29.1, -19.5, 2.5, 1.7], [28.0, -18.6, 1.7, 3.6], [30.0, -18.6, 2.8, 1.5], [30.4, -16.1, 1.6, 1.7], [28.5, -20.3, 1.2, 4.0]]) wall.push({ ...spot(x, z, s, y), nx: 0, ny: 1, nz: 0 });
     rk(wall.filter((w) => w.x < 0), '#e0a6b4', 'd'); rk(wall.filter((w) => w.x > 0), '#b9a8de', 'e');
     for (const [k2, x, z, s, y] of [['fan', -28.6, 4.3, 1.6, 2.55], ['cloudRose', -27.5, 3.5, 1.5, 2.6], ['tube', -29.5, 3.2, 1.9, 2.6], ['tablePink', -29.9, 5.0, 1.7, 2.9], ['finger', -28.6, 5.9, 2.0, 1.6], ['stagHot', -29.9, 7.0, 2.0, 2.5], ['cloudGold', -28.4, 2.2, 1.3, 3.5], ['finger', -26.6, 4.6, 1.7, 2.0], ['cloudRose', -29.6, 9.0, 1.1, 2.0], ['cloudGold', -26.1, 5.2, 0.9, 1.3],
       ['table', 29.3, -19.5, 1.7, 3.6], ['stagBlue', 28.2, -18.8, 1.8, 3.2], ['cloudVio', 30.0, -18.0, 1.6, 3.5], ['fanVio', 27.3, -18.2, 1.6, 2.7], ['cloudPearl', 29.2, -20.9, 1.2, 4.2], ['vase', 29.8, -16.5, 1.3, 3.2], ['cloudAqua', 27.3, -19.0, 1.2, 3.6], ['finger', 29.9, -15.3, 1.5, 3.6]] as [K, number, number, number, number][]) set(k2, x, z, s, y); }
-  for (const [k, s] of beds) { const d: Kind = KINDS[k], g = plant(engine, d.name, s, { terrain: land, vary: 0.06, variants: 2, castShadow: true, ...d.o }); alight(g, glow(d.bio[0], d.bio[1])); group.add(g); }
+  for (const [k, s] of beds) { const d: Kind = KINDS[k], g = plant(engine, d.name, s, { terrain: land, vary: 0.06, variants: 2, castShadow: true, lod: engine.quality.name === 'medium' && d.name === 'aqCloud' ? 2 : 'auto', ...d.o }); alight(g, glow(d.bio[0], d.bio[1])); group.add(g); }
 
   // ---- kelp: a wood along the back, thinning down the sides
   const kelp = sow('kelp', 64, 1.35, (x, z) => { const back = smooth(-16, -21, z) * smooth(8.4, 11, Math.abs(x)) * (x < 0 && z > -21.6 ? 0 : 1), side = smooth(24.5, 28, Math.abs(x)) * smooth(-5, -12, z) * 0.55 * (x < 0 ? smooth(2, -3, z) : 1); return clamp01(back + side) * smooth(10.5, 13, roofY(x, z)); }, [1.2, 1.9], { road: 1.3, plot: 1.0, tall: 9, edge: 0.9, cluster: 0.6 }).map((s) => ({ ...s, scale: Math.min(s.scale, (roofY(s.x, s.z) - s.y - 1.4) / 7.0) })).filter((s) => s.scale > 0.7);
@@ -174,6 +175,6 @@ export function buildReef(ctx: ArtContext, land: Terrain): { group: THREE.Group;
   const grass = buildGrass(engine, def, { kind: 'seagrass', on: [], mask: (x: number, z: number) => MEADOWS.reduce((v, [mx, mz, r]) => Math.max(v, smooth(r, r * 0.45, Math.hypot(x - mx, z - mz) + 1.2 * (noise2(x * 0.5, z * 0.5) - 0.5))), 0), density: 1.3, height: 0.95, root: '#2f7f68', tip: '#93d47c', dry: '#d8dc7a', dryness: 0.25, road: 0.6, plot: 0.5 }); group.add(grass.group); bin.push(grass);
 
   // ---- what the corals throw on the sand when they are on
-  for (const [x, y, z, c, i, r] of [[-20.6, 2.6, -8.6, '#ff4a8a', 26, 11], [-25.0, 2.2, 3, '#ff7a3a', 20, 9], [22.6, 2.4, -2.6, '#3a9cff', 26, 11], [13, 2.6, -8, '#a45aff', 24, 10], [3.6, 2.8, 4.4, '#46ffc0', 16, 8], [-6.4, 2.2, 3.4, '#ff5a9a', 16, 8], [21, 4, -20, '#30e0a8', 22, 11]] as const) engine.lights.add({ x, y: height(x, z) + y, z, color: c, intensity: i, radius: r, night: 1, priority: 2 });
+  for (const [x, y, z, c, i, r] of [[-21.4, 2.4, -9.4, '#ff5a98', 20, 10], [-28.4, 3.0, 3.4, '#ff8f7a', 12, 8], [22.6, 2.4, -2.6, '#3a9cff', 26, 11], [13, 2.6, -8, '#a45aff', 24, 10], [3.6, 2.8, 4.4, '#46ffc0', 16, 8], [-6.4, 2.0, 3.4, '#ff6aa8', 11, 7], [21, 4, -20, '#30e0a8', 22, 11]] as const) engine.lights.add({ x, y: height(x, z) + y, z, color: c, intensity: i, radius: r, night: 1, priority: 2 });
   return { group, homes, dispose() { for (const x of bin) x.dispose(); } };
 }

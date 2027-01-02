@@ -48,6 +48,9 @@ export function makeRoom(w: SwarmWorld, live: Area[], most: number): void { cons
 /** alone or in twos one may have more about than in a company of three or four */
 export const solo = (w: SwarmWorld, alone: number, company: number): number => (w.heroes.length > 2 ? company : alone);
 
+/** who can be chosen: a shade in the dark is nobody's aim. In the world's own list, which the next question uses again */
+export function seen(w: SwarmWorld, x: number, z: number, r: number): FoeX[] { const l = w.query(x, z, r); let n = 0; for (const m of l) if (!m.hid) l[n++] = m; l.length = n; return l; }
+
 const near: FoeX[] = [], dist: number[] = [];
 /** the n nearest, nearest first, and if `half` is given only those so close to the line `dir`, without `not`; the list is used again by the next call */
 export function closest(w: SwarmWorld, x: number, z: number, reach: number, n: number, dir = 0, half = 9, not: FoeX | null = null): readonly FoeX[] {
@@ -60,7 +63,7 @@ const spots: Spot[] = [], taken: Spot[] = [], tx: number[] = [], tz: number[] = 
 /** a keg among its friends is what one wants to hit */ const KEG = 3;
 /** the n best places for something round of radius r, apart from each other; fewer if there are not that many */
 export function thick(w: SwarmWorld, x: number, z: number, reach: number, r: number, n: number): readonly Spot[] {
-  taken.length = 0; const l = w.query(x, z, reach); let c = 0; for (const m of l) if (!m.hid) l[c++] = m; l.length = c; if (!c) return taken; tx.length = tz.length = tn.length = 0; for (const m of l) { tx.push(m.f.x); tz.push(m.f.z); tn.push(m.type === 'sapper' ? KEG : 1); }
+  taken.length = 0; const l = seen(w, x, z, reach), c = l.length; if (!c) return taken; tx.length = tz.length = tn.length = 0; for (const m of l) { tx.push(m.f.x); tz.push(m.f.z); tn.push(m.type === 'sapper' ? KEG : 1); }
   const tries = Math.min(c, 10 + n * 4), step = c / tries, r2 = r * r; spots.length = 0;
   for (let i = 0; i < tries; i++) { const q = Math.floor((i + w.rng.next()) * step), m = l[Math.min(c - 1, q)], X = m.f.x, Z = m.f.z; let k = m.boss ? 5 : m.elite ? 2 : 0; for (let j = 0; j < c; j++) { const dx = tx[j] - X, dz = tz[j] - Z; if (dx * dx + dz * dz < r2) k += tn[j]; } spots.push({ x: X, z: Z, n: k }); }
   spots.sort((a, b) => b.n - a.n); const gap = (r * 1.3) ** 2;

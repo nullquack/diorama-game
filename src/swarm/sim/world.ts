@@ -101,8 +101,8 @@ export class World implements SwarmWorld {
   /** takes it away without a word */ remove(m: Mob): void { m.dead = true; m.f.hp = 0; }
   hurt(m0: FoeX, dmg: number, o: HurtOpts): boolean {
     const m = m0 as Mob, f = m.f; if (m.dead || f.flags & FF.RISING || !(dmg > 0)) return false; const me = this.heroes[o.by]; this.depth++; let crit = false;
-    if (me) { dmg = me.deal(this, m, dmg, o); if (o.crit && this.rng.next() < o.crit) { crit = true; dmg *= o.critMul ?? me.h.stats.critMul; } }
-    const named = m.elite || m.boss || (f.flags & FF.THIEF) !== 0, el = named && me && this.elements ? bend(m, o.src, me.h.hero) : 0; if (el) dmg *= bend.times; if (o.way && o.from && m.type === 'knight' && this.door(m, o.from.x, o.from.z)) dmg *= DOOR.mul;
+    if (me && !o.keg) { dmg = me.deal(this, m, dmg, o); if (o.crit && this.rng.next() < o.crit) { crit = true; dmg *= o.critMul ?? me.h.stats.critMul; } }
+    const named = m.elite || m.boss || (f.flags & FF.THIEF) !== 0, el = named && me && !o.keg && this.elements ? bend(m, o.src, me.h.hero) : 0; if (el) dmg *= bend.times; if (o.way && o.from && m.type === 'knight' && this.door(m, o.from.x, o.from.z)) dmg *= DOOR.mul;
     const plate = m.armour > 0 && !o.pure && this.now >= m.bareT ? m.armour * (this.now < m.softT ? 0.5 : 1) : 0; if (plate > 0) dmg = Math.max(dmg * 0.3, dmg - plate * this.armourK); if (f.flags & FF.CURLED) dmg *= 0.25; if (f.flags & FF.ASLEEP) dmg *= 1.5;
     if (f.flags & FF.SHIELDED && m.type === 'larva') { m.a += dmg; if (m.a > f.maxHp * 0.6) { f.flags &= ~FF.SHIELDED; m.pace *= 2.1; } dmg *= 0.35; }
     const real = Math.min(dmg, f.hp); f.hp -= dmg; f.hitT = this.now; m.by = o.by; if (o.knock && o.from) { const dx = f.x - o.from.x, dz = f.z - o.from.z, l = Math.hypot(dx, dz) || 1; this.push(m, dx / l * o.knock, dz / l * o.knock); }
@@ -221,7 +221,7 @@ export class World implements SwarmWorld {
   tidy(): void { const l = this.mobs, fs = this.state.foes; let n = 0; for (let i = 0; i < l.length; i++) { const m = l[i]; if (m.dead) { this.ids.delete(m.f.id); if (m.boss) { const k = this.state.bosses.indexOf(m.f.id); if (k >= 0) this.state.bosses.splice(k, 1); } continue; } l[n] = m; fs[n] = m.f; n++; } l.length = n; fs.length = n; }
   /** everything the foes have in the air or on the ground, gone (dawn) */
   forget(slot: number): void { for (const x of this.shotsX) if (x.s.owner === slot) x.s.life = 0; for (const x of this.areasX) if (x.a.owner === slot && x.a.dur < 9e4) x.a.dur = 0; for (const h of this.state.helpers) if (h.owner === slot) h.ttl = 0; }
-  hush(): void { for (const x of this.shotsX) if (x.s.owner < 0) x.s.life = 0; for (const x of this.areasX) if (x.a.owner < 0) x.a.dur = 0; }
+  hush(): void { for (const x of this.shotsX) if (x.s.owner < 0) x.s.life = 0; else if (x.o.src === 'cast') { x.s.life = 0; x.o.onEnd = undefined; } for (const x of this.areasX) if (x.a.owner < 0 || x.o.src === 'cast') x.a.dur = 0; }
 }
 export const isGlim = (k: DropKind): boolean => k === 'glim1' || k === 'glim2' || k === 'glim3';
 export const glimKind = (v: number): DropKind => (v < 5 ? 'glim1' : v < 25 ? 'glim2' : 'glim3');

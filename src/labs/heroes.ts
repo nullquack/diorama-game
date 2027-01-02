@@ -21,9 +21,9 @@ import { Stags } from '@/view/figures/stag';
 import { syncFx } from '@/view/fx/common';
 import type { HeroId } from '@/sim/types';
 
-const ORDER: HeroId[] = ['linnea', 'saga', 'rune', 'tinn', 'flint', 'naal'], MID = (ORDER.length - 1) / 2;
+const ORDER: HeroId[] = ['linnea', 'saga', 'rune', 'tinn', 'flint', 'naal', 'tora', 'embla', 'ylva', 'ravn'], MID = (ORDER.length - 1) / 2;
 const TURN: Partial<Record<ActPose, number>> = { runaim: 1.2, aim: 0.6 };
-const KEYS: [ActPose, number][] = [['idle', 1.6], ['run', 0.62], ['run', 0.80], ['aim', 0.52], ['aim', 0.72], ['runaim', 0.7], ['steady', 0.9], ['dash', 0.22], ['q', 0.16], ['q', 0.42], ['r', 0.22], ['r', 0.60], ['cheer', 0.42], ['build', 0.36], ['pour', 1.0], ['free', 0.8], ['startle', 0.14], ['hello', 0.6], ['victory', 1.2], ['defeat', 1.6]];
+const KEYS: [ActPose, number][] = [['idle', 1.6], ['run', 0.62], ['run', 0.80], ['aim', 0.52], ['aim', 0.72], ['runaim', 0.7], ['steady', 0.9], ['dash', 0.22], ['a', 0.14], ['a', 0.36], ['b', 0.20], ['b', 0.45], ['c', 0.16], ['c', 0.45], ['r', 0.22], ['r', 0.60], ['cheer', 0.42], ['build', 0.36], ['pour', 1.0], ['free', 0.8], ['startle', 0.14], ['hello', 0.6], ['victory', 1.2], ['defeat', 1.6]];
 class Actor {
   readonly fig: HeroFigure; readonly act: Act;
   constructor(hero: HeroId, color: number, readonly pose: ActPose, readonly yaw: number, game = false, charms: string[] = [], night = false) { this.fig = night ? makeSwarmHero(hero, PLAYER_COLORS[color]) : game ? makeHero(hero, PLAYER_COLORS[color]) : new HeroFigure(heroes[hero], PLAYER_COLORS[color]); if (game && !night) { const r = new CharmRack(hero); r.set(charms); this.fig.onRigid = (f, dt) => r.update(f, dt); } this.act = new Act(this.fig, yaw); }

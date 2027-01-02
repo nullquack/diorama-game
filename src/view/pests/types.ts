@@ -19,6 +19,14 @@ export class PestView {
   eyes = 0; blink = 0; angry = 0; lookX = 0; lookY = 0; pupil = 1; mouth = 0;
   /** seconds since birth / death (-1 = alive) */ age = 0; death = -1; stage = 0; deathDir = 1;
   glow = 0; /** trailing health for the bar */ lag = 1;
+  // what hangs on it (view/enemies.ts)
+  /** the element it wears: 1 fire, 2 frost, 3 storm, 4 wild (Enemy.mark), how far it has come up 0..1, and when it was last put on */ mark = 0; markW = 0; markT = -9;
+  /** Enemy.held: 1 rooted, 2 lifted, 3 down, 4 lured, 5 in claws or jaws */ held = 0;
+  /** 1 = the door is between it and the world, 0 = it is not; undefined = nobody has said so, and the knight looks at himself */ guard: number | undefined = undefined; /** seconds since something was caught by the door, -1 = long ago */ knock = -1;
+  /** a flyer everybody on the ground can reach: eased, and since when */ low = 0; lowT = -9; /** how high it is over the ground it flies over */ over = 0; /** 1 = belongs to the air: the rose edge from below */ air = 0;
+  /** the Hex Totem's work, 1 = it is a toad */ toad = 0; /** the colour it brings into a body that is not its own, see `tintOf` in toad.ts */ tint = 0;
+  /** brackets: how far they have closed 0..1, and how they look */ aim = 0; aimGold = 0; aimMode = 0;
+  /** hit pause: when it was caught, and how far it lags behind its place in the rules, units */ pauseT = -9; offX = 0; offZ = 0;
   /** inertia of locks and feelers, world space */ swX = 0; swY = 0; swZ = 0; vx = 0; vy = 0; vz = 0; lx = 0; ly = 0; lz = 0;
   /** road under it, for long bodies */ road: Path | null = null; s = 0; lane = 0; /** see gates-emerge.ts */ gate = 0;
   /** model scratch (springs, trails, planted feet) */ mem: Float32Array | null = null;

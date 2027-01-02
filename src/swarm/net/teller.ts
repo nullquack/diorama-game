@@ -3,7 +3,7 @@
  * of it is told again, as it is by then. There is no full picture on another lane; a guest who has just come in simply knows nothing yet, and hears of what is near first.
  */
 import { BitWriter } from '@/net/bits';
-import { MAX_FOES_SEEN, SRC_BITS } from './limits';
+import { FINE, MAX_FOES_SEEN, SRC_BITS, floor } from './limits';
 import type { SwarmEvent } from '../types';
 import { SLOT_BITS, event, isCarried, isLight, type FoeRefs } from './events';
 import { blankWord, foeFix, foeFull, foeNews, gait, isRush, stride, ticksOf, timetable, type FoeWord, type Gait } from './foes';
@@ -78,7 +78,7 @@ export class Teller implements FoeRefs {
     const io = this.out, v = this.v, s = v.s, now = v.p; let more = false;
     io.uv(s.tick - now); io.sv(v.shift); io.n(PHASES.indexOf(s.phase), 3); io.n(s.speed, 2); io.uv(this.count);
     // ---- figures
-    io.n(s.heroes.length, 3); const me = s.heroes[this.slot], at = { x: me.x, z: me.z }; io.exact(at); io.ref = { x: Math.round(at.x * 32) / 32, z: Math.round(at.z * 32) / 32 }; io.a(me.dir, 10); io.q(me.speed, 1 / 256, 12); io.q(me.dashCd, 1 / 128, 11); if (io.bit(me.dashT > 0)) { io.q(me.dashT, 1 / 256, 8); io.a(me.dashDir, 12); io.bit(me.dashV < 0); io.q(Math.abs(me.dashV), 1 / 8, 9); }
+    io.n(s.heroes.length, 3); const me = s.heroes[this.slot], at = { x: me.x, z: me.z }; io.exact(at); io.ref = { x: Math.round(at.x * 32) / 32, z: Math.round(at.z * 32) / 32 }; io.a(me.dir, 10); io.q(me.speed, 1 / 256, 12); io.q(floor(me.dashCd), FINE, 13); if (io.bit(me.dashT > 0)) { io.q(floor(me.dashT), FINE, 10); io.a(me.dashDir, 12); io.bit(me.dashV < 0); io.q(Math.abs(me.dashV), 1 / 8, 9); }
     s.heroes.forEach((h, i) => { io.n(HERO_STATES.indexOf(h.state), 2); io.a(h.aim, 8); if (i === this.slot) return; io.s(h.x, 1 / 64, 14); io.s(h.z, 1 / 64, 14); io.a(h.dir, 8); io.q(h.moving, 1 / 3, 2); io.bit(h.dashT > 0); });
     // ---- papers
     for (const name of PAPERS) { const l = v.lanes[name], q = this.papers[name]; if (!io.bit(l.ver > 0 && q.told < l.ver)) continue; const base = l.past.has(q.sure) ? q.sure : 0; io.uv(l.ver); io.uv(base ? l.ver - base : 0); io.delta(base ? l.past.get(base)! : null, l.now); q.told = l.ver; p.papers.push([name, l.ver]); }

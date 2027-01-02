@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { abilityOf } from '@/content/heroes';
 import { AIM, LOOP, Round } from '@/game/show-ability';
+import { ALOFT } from '@/game/show-tower';
 import { FIGURE_IDS, PERK_IDS } from '@/content/workbench';
 import { ENEMY_IDS, HERO_IDS, SLOTS, TICK, TOWER_IDS, type SimEvent } from '@/sim/types';
 import { art as HEROES_ART } from '@/ui/icons/heroes';
@@ -10,6 +11,8 @@ import { art as TOWERS_ART } from '@/ui/icons/towers';
 import { words } from '@/ui/words/hand';
 
 describe('an ability on a page', () => {
+  // the height map under every drawing on the ground holds no more than 100 and has 16 bits (view/fx/common.ts): higher up no aim would be seen
+  it('the place it is played on is no higher than the height map can say', () => { expect(ALOFT).toBeLessThan(100); expect(ALOFT % 1).toBe(0); });
   for (const hero of HERO_IDS) for (const slot of SLOTS) {
     it(`${hero} ${slot} goes off, and something comes of it`, () => {
       const r = new Round(); r.show({ hero, slot, form: 0, rank: 1, color: 1 }); const seen: Record<string, number> = {}, n = Math.round(LOOP / TICK); let shape = false, moved = false, zones = 0, hurt = 0; const x0 = r.sim.state.heroes[0].x, first = r.sim;

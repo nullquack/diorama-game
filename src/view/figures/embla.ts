@@ -256,7 +256,7 @@ export const embla: HeroSpec = {
     r.anchor(pad, V); Qt.setFromEuler(E.set(-0.06 * sw, 0, clamp(up - 0.10, 0, 1.4) * 0.30 - 0.06 * sw + 0.015 * sin(f.t * 1.9), 'YXZ')).premultiply(r.quat[f.bi.chest]); V.y -= 0.010 * sw; r.set(pad, V, Qt, ONE); r.fk(pe); r.fk(na); if (F > 0) { V.copy(r.pos[f.bi.armLL]).lerp(r.pos[f.bi.handL], 0.60); V.y += 0.066; r.set(pe, V.lerp(r.pos[pe], 1 - e), r.quat[f.bi.chest], ONE); } f.st.hop = sin(PI * F); r.pos[pe].y += 0.13 * f.st.hop; f.st.toot = damp(f.st.toot ?? 0, 0, 14, dt);
   },
   late(f) { // the whistle hangs from the cord, or lies between her lips
-    const r = f.rig, c = (f.st.cordI ??= r.index('cord1')), k = f.st.toot ?? 0; V.set(0, -0.070, 0).applyQuaternion(r.quat[c]).add(r.pos[c]); Qt.copy(r.quat[c]); if (k > 0.3) { V.copy(r.pos[f.bi.handR]); Qt.setFromEuler(E.set(-1.2, 0, 0)).premultiply(r.quat[f.bi.head]); } r.set(f.bi.bow, V, Qt, ONE);
+    f.object.userData.fig = f; /* view/pets.ts puts the dragon on her and her on the dragon */ const r = f.rig, c = (f.st.cordI ??= r.index('cord1')), k = f.st.toot ?? 0; V.set(0, -0.070, 0).applyQuaternion(r.quat[c]).add(r.pos[c]); Qt.copy(r.quat[c]); if (k > 0.3) { V.copy(r.pos[f.bi.handR]); Qt.setFromEuler(E.set(-1.2, 0, 0)).premultiply(r.quat[f.bi.head]); } r.set(f.bi.bow, V, Qt, ONE);
   },
 };
 /** other clothes, with a dragon of another colour to match (`HIDES` in companions/glo has the same names) */

@@ -83,6 +83,7 @@ export interface FigInput {
   steady: boolean; dash: number /* 0..1 */; dashDir: number; pouring: boolean; /** shaking a jammed tower free */ freeing: boolean; night: number; ult: number; qReady: number;
   /** sword: which blow of the chain, 1–3 (0 = none yet); it goes for something in the air */ step: number; up: boolean; /** … and it goes all the way round */ full?: boolean;
   /** the player holds this ability's key and aims: the figure winds up and waits ('' or nothing = no) */ ready?: CastName | '';
+  /** the player points with the mouse or the stick, so the eyes go there · the hand is empty, what was in it is on its way */ look?: boolean; empty?: boolean;
 }
 export const idleInput = (): FigInput => ({ dir: 0, aim: 0, moving: 0, dist: 0, hasTarget: false, shotAge: 99, shotPeriod: 0.8, steady: false, dash: 0, dashDir: 0, pouring: false, freeing: false, night: 0, ult: 0, qReady: 1, step: 0, up: false, full: false });
 

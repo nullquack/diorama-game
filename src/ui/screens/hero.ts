@@ -77,7 +77,7 @@ export class HeroScreen extends Screen {
         h('span.abpic', { html: hasUiIcon(a.id as AbilityId) ? icon(a.id as never) : icon('star') }, key ? el(key) : null), h('span.abt', null, h('b', null, t(a.name), e ? h('i.em', { class: `e-${e}`, html: elementIcon(e) }) : null, h('small', null, filled(great ? H.charge : H.secs, { n: a.cd[0] }))), h('span.abd', null, numbers(t(abilityText(a, 1))))))); }));
   }
   /** the chosen ability stands on the page instead of the figure, for as long as it has the focus; a tap keeps it there */
-  private play(k: AbilitySlot, keep = false): void { clearTimeout(this.leave); if (keep && this.act === k && !this.ui.root.classList.contains('v-nav') && matchMedia('(hover: none)').matches) { this.act = null; } else this.act = k; this.stage(); }
+  private play(k: AbilitySlot, keep = false): void { clearTimeout(this.leave); const finger = matchMedia('(hover: none)').matches; if (keep && this.act === k && !this.ui.root.classList.contains('v-nav') && finger) { this.act = null; } else this.act = k; this.stage(); if (this.act && finger) this.root.querySelector(`[data-k="ab-${k}"]`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   private rest(): void { clearTimeout(this.leave); this.leave = window.setTimeout(() => { if (this.alive && this.act) { this.act = null; this.stage(); } }, 260); }
   private stage(): void {
     const k = this.act; for (const b of this.root.querySelectorAll<HTMLElement>('.abil')) b.classList.toggle('on', b.dataset.k === `ab-${k}`); const w = this.root.querySelector('.acting'); if (w) w.textContent = k ? t(abilityOf(this.hero, k).name) : '';

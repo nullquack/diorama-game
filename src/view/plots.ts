@@ -22,7 +22,7 @@ import { holds } from '@/content/hand';
 
 export { plotUi, setPlotPreview, type PlotPreview } from './towers/ui';
 
-const COINS = 24, COIN_R = 0.155, COIN_H = 0.055, GOLD = new THREE.Color('#ffcf4a'), CREAM = new THREE.Color('#fff3d0'), OLD = new THREE.Color('#d8cdb4'), ROSE = new THREE.Color('#ff8fb8'), SUN = new THREE.Color('#ffd45a'), OWNERS = PLAYER_COLORS.map((c) => new THREE.Color(c).lerp(new THREE.Color('#ffffff'), 0.12)), OWN_HEX = PLAYER_COLORS.map((c) => parseInt(c.slice(1), 16));
+const COINS = 24, COIN_R = 0.155, COIN_H = 0.055, GOLD = new THREE.Color('#ffcf4a'), CREAM = new THREE.Color('#fff3d0'), OLD = new THREE.Color('#d8cdb4'), ROSE = new THREE.Color('#ff8fb8'), SUN = new THREE.Color('#ffd45a'), OWNERS = PLAYER_COLORS.map((c) => new THREE.Color(c).multiplyScalar(1.25).lerp(new THREE.Color('#ffffff'), 0.1)), OWN_HEX = PLAYER_COLORS.map((c) => parseInt(c.slice(1), 16));
 /** fire, frost, storm, wild: what a pylon is set to */
 const ELEMENT = ['#ff7a3c', '#5cc8ff', '#9d90ff', '#86e46e'].map((c) => new THREE.Color(c)), wrap = (a: number): number => { a = (a + Math.PI) % (2 * Math.PI); return a < 0 ? a + Math.PI : a - Math.PI; };
 /** how far a tower of that kind shows it reaches: thorns only where they stand, and the moons of an orrery draw their own ring once it is built */
@@ -68,7 +68,7 @@ export function createPlots(ctx: ViewCtx): ViewSystem {
         // whoever stands here: how far, where to, by which rule, whom it helps
         if (t) { v.aim = wrap(v.aim + wrap(t.aim - v.aim) * (1 - Math.exp(-14 * dt))); const a = Math.max(v.glow, hov); if (!pv && a > 0.3 && (n > 0.9 || hov) && t.range > 0 && !SILENT.has(t.type)) { if (!DRAWS_ITSELF.has(t.type)) ringOf(d.x, y, d.z, t.range, t.type, t.mode ?? 0, CREAM, 0.5 * a, look(t.type, t.level, t.branch, t.craft ?? 0, v.aim, t.mode ?? 0, { w: 0.8 })); helped(S, t.type, i, d.x, d.z, t.range, t.mode ?? 0, 0.7 * a); } }
         // the great moment of an awakened one draws near; whose it is, when there are several; and the staff of whoever has come as far as regalia
-        const A = t && plotUi.act.get(i); if (A) rings.act(d.x, y, d.z, path ? 2.05 : 1.74, A.c, 1, A.k, A.wind, A.hit, yaws[i]); const by = t ? t.by ?? -1 : o && o.poured > 0 ? o.by ?? -1 : -1, who = by >= 0 ? S.heroes[by] : undefined, oc = who ? (who.color ?? 0) % OWNERS.length : -1; if (oc >= 0 && S.heroes.length > 1) rings.owner(d.x, y, d.z, path ? 2.4 : 2.02, OWNERS[oc], t ? 0.55 + 0.45 * v.glow : 1, path ? yaws[i] + (Math.cos(yaws[i] - yawTo) < 0 ? Math.PI : 0) : yaws[i]);
+        const A = t && plotUi.act.get(i); if (A) rings.act(d.x, y, d.z, path ? 2.05 : 1.74, A.c, 1, A.k, A.wind, A.hit, yaws[i]); const by = t ? t.by ?? -1 : o && o.poured > 0 ? o.by ?? -1 : -1, who = by >= 0 ? S.heroes[by] : undefined, oc = who ? (who.color ?? 0) % OWNERS.length : -1; if (oc >= 0 && S.heroes.length > 1) rings.owner(d.x, y, d.z, path ? 2.4 : 2.02, OWNERS[oc], t ? 0.9 + 0.1 * v.glow : 1, path ? yaws[i] + (Math.cos(yaws[i] - yawTo) < 0 ? Math.PI : 0) : yaws[i]);
         const gold = !!t && t.hp > 0 && inGold(t.craft ?? 0) && oc >= 0; v.wear = damp(v.wear, gold && !pv ? 1 : 0, 6, dt); const blow = Math.atan2(-U.uWind.value.y, U.uWind.value.x) - yaws[i] + Math.sin(c.engine.time * 0.8 + i * 1.3) * 0.25; if (d.bonus !== 'high') { base.j('w' + i).s = v.wear < 0.01 ? 0.0001 : v.wear * (1 + 0.25 * Math.sin(Math.min(1, v.wear) * Math.PI)); base.j('p' + i).ry = blow; } wear[i] = gold ? OWN_HEX[oc] : -1;
       }
       // what is being considered

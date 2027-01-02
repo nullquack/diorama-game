@@ -27,7 +27,7 @@ const EL: Readonly<Record<ElementId, THREE.Color>> = { fire: new THREE.Color('#f
 /** seconds the preview takes to come in; how much of it is left while it waits, while it is not ready, and when nothing would come of it */
 const RISE = 0.06, WAIT = 0.55, HALF = 0.68, FAINT = 0.3;
 /** a second press lies there by itself, and as quietly as this */ const AGAIN = 0.4;
-const SMALL = 3, CUT = 1, CROSS = 2, THREAD = 2;
+const SMALL = 3, CUT = 1, CROSS = 2, THREAD = 2, SIGHT = 3;
 
 /** What both games know of what is around. */
 interface Around {
@@ -110,8 +110,9 @@ class Aiming {
         } return;
       }
       case 'path': {
-        const r = Math.max(0.7, l.end), q = Math.hypot(l.x - from.x, l.z - from.z), s = q > r ? (q - r * 0.9) / q : 0; if (s > 0) this.lane(from.x, from.z, from.x + (l.x - from.x) * s, from.z + (l.z - from.z) * s, Math.max(l.r, 0.35), al, k, c2, 1);
-        this.disc(l.x, l.z, r, al, k, c2, l.over > 0.05 ? CUT : 0); if (l.over > 0.05) this.beyond(l, hand, r, al); return;
+        // what it cuts reaches as far past the landing as it is wide (`hits`): a road wider than the landing closes round it, a narrow one ends at its edge
+        const r = Math.max(0.7, l.end), hw = Math.max(l.r, 0.35), wide = hw > r, q = Math.hypot(l.x - from.x, l.z - from.z), s = q < 0.2 ? 0 : wide ? (q + r + 0.15) / q : q > r ? (q - r * 0.9) / q : 0; if (s > 0) this.lane(from.x, from.z, from.x + (l.x - from.x) * s, from.z + (l.z - from.z) * s, hw, al, k, c2, 1);
+        this.disc(l.x, l.z, r, wide ? al * 0.8 : al, k, c2, l.over > 0.05 ? CUT : wide ? SMALL : 0); if (l.over > 0.05) this.beyond(l, hand, r, al); return;
       }
       case 'cross': {
         for (let i = 0; i < l.n; i++) { const c = l.n > 1 ? copyAt(l, S, i, this.one) : l, m = middle(c), w = Math.hypot(c.x - c.x0, c.z - c.z0) / 2; this.d.push(D.AIMPLATE, m.x, a.y(m.x, m.z), m.z, w + E, Math.max(c.r, 0.5) + E, c.dir, PAPER, al, k, this.age, 0, c2, 0); }
@@ -143,7 +144,7 @@ class Aiming {
   }
   /** Pad and finger have no cursor: a thread from the hand as far as the weapon goes, and for a blade the piece of the ground it sweeps. */
   private sight(dir: number, len: number): void {
-    const a = this.a, s = Math.sin(dir), c = Math.cos(dir); if (a.melee) { this.d.push(D.AIMCONE, a.x, a.y(a.x, a.z), a.z, len + E, len + E, dir, PAPER, 0.24, 1, 0, 0, PAPER, 0.655); return; } if (len < 1.8) return; this.lane(a.x + s * 1.3, a.z + c * 1.3, a.x + s * len, a.z + c * len, 0.16, 0.5, 1, PAPER, THREAD);
+    const a = this.a, s = Math.sin(dir), c = Math.cos(dir); if (a.melee) { this.d.push(D.AIMCONE, a.x, a.y(a.x, a.z), a.z, len + E, len + E, dir, PAPER, 0.24, 1, 0, 0, PAPER, 0.655); return; } if (len < 1.8) return; this.lane(a.x + s * 1.3, a.z + c * 1.3, a.x + s * len, a.z + c * len, 0.3, 0.85, 1, PAPER, SIGHT);
   }
 }
 /** towers that shoot at nobody: they do not hear "On My Mark" (sim/heroes/tinn.ts) */

@@ -5,7 +5,7 @@ import { autoAim, type AimFoe } from '@/sim/aim';
 import { hits, landing, middle, type Aim, type Ground, type Landing, type Mark } from '@/sim/landing';
 import type { AbilityId, AbilitySlot, Hero } from '@/sim/types';
 import { PESTS, veiled } from '../content/pests';
-import { FF, type Foe, type SwarmHero } from '../types';
+import { FF, SHF, type Foe, type Helper, type SwarmHero, type SwarmState } from '../types';
 import type { Grid } from './grid';
 import { HERO_R, glide, startSwarmLeap } from './move';
 
@@ -37,7 +37,11 @@ export function nightLanding(g: Ground, h: Pick<SwarmHero, 'hero' | 'x' | 'z' | 
 /** Those that carry the figure along, in the rules and on the screen of a guest who runs ahead: through them, over them, or there at once. Everything else leaves it where it is. */
 export const CARRIES: Partial<Record<AbilityId, 'through' | 'over' | 'there'>> = { goldseam: 'through', leap: 'over', shadowstep: 'there' };
 export function bears(h: SwarmHero, id: AbilityId, l: Landing): void { const k = CARRIES[id]; if (k === 'there') arrives(h, l.x, l.z); else if (k) startSwarmLeap(h, l.pd, l.pl, nightShape(id).time!, k === 'over'); }
-export function arrives(h: SwarmHero, x: number, z: number): void { h.x = h.px = x; h.z = h.pz = z; h.dashT = 0; }
+/** there at once; a dash it was in the middle of is over, and says so: only the end of a dash takes the sign away by itself */
+export function arrives(h: SwarmHero, x: number, z: number): void { h.x = h.px = x; h.z = h.pz = z; h.dashT = 0; h.flags &= ~SHF.DASHING; }
+
+/** The copy one trades places with. There may be others of his about, his knives' own and those of his great one: it is the one that was left when the ability went off. */
+export function leftBehind(s: SwarmState, h: SwarmHero): Helper | null { const at = h.aAt - h.aMax; let b: Helper | null = null, d = 1e9; for (const q of s.helpers) if (q.kind === 'copy' && q.owner === h.id) { const e = Math.abs(q.bornT - at); if (e < d) { d = e; b = q; } } return b; }
 
 /** The crowd as the aiming code sees it, each where it will be in `sec` seconds. What nobody can see cannot be chosen. */
 export function aimFoes(foes: readonly Foe[], heroes: readonly SwarmHero[], time: number, sec: number, from: Aim): AimFoe[] {

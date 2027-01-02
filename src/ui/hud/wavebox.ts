@@ -38,7 +38,7 @@ export class WaveBox extends View {
   constructor(private o: { def: LevelDef }) { super('wavebox'); }
   protected build(): void {
     const n = this.o.def.waveCount, mini = this.o.def.roster?.miniboss?.wave; this.wave = -1; this.wing = this.every = 0; this.num = h('b.num.wn'); this.of = h('span.wof'); this.left = h('span.wleft', { role: 'status' });
-    this.segs = Array.from({ length: n }, (_, i) => h('i', { class: i + 1 === n ? 'boss' : i + 1 === mini ? 'mini' : '' }, h('i'))); this.strip = h('div.wstrip', { 'aria-hidden': 'true' }, this.segs);
+    this.segs = Array.from({ length: n }, (_, i) => h('i', { class: i + 1 === n ? 'boss' : i + 1 === mini ? 'mini' : '' }, h('i'))); this.strip = h('div.wavebars', { 'aria-hidden': 'true' }, this.segs);
     this.root.append(h('div.wh', null, h('small', null, t(S.common.wave)), this.num, this.of, this.left), this.strip);
   }
   update(s: GameState): void {

@@ -10,7 +10,7 @@ import { EF, type EnemyId, type SimEvent } from '@/sim/types';
 import { gatesOf, type Gate, type GateSet } from '@/kit/gates';
 import type { BurstOpts } from './vfx';
 import type { ViewCtx, ViewSystem } from './types';
-import { setGateMouths } from './gates-emerge';
+import { doorDue, frontOf, setGateMouths } from './gates-emerge';
 import { Room, clearings } from './gates-notice';
 import { Signs, type Notice } from './gates-signs';
 
@@ -25,7 +25,7 @@ const TINT = Object.fromEntries(Object.entries(EYES).map(([k, v]) => [k, new THR
 const DEBRIS: Record<Gate['debris'], Partial<BurstOpts>> = {
   dust: {}, leaves: { kind: 'petal', color: '#9ccf4a', color2: '#e8b43a' }, snow: { kind: 'dust', color: '#ffffff', color2: '#cfe6ff' }, bubbles: { kind: 'splash', color: '#c8fff4' }, feathers: { kind: 'petal', color: '#ffffff', color2: '#e8dcff' }, paper: { kind: 'petal', color: '#fff4dc', color2: '#ffd9a0' }, sparks: { kind: 'spark', color: '#ffb040', color2: '#ff5a1e' }, sand: { color: '#f2cf96', color2: '#dba868' }, spray: { kind: 'splash', color: '#e8fbff' },
 };
-interface Life { g: Gate; list: Notice[]; /** 0…1 how awake */ stir: number; sign: number; signV: number; tilt: number; crumb: number; /** when it was announced, sim time; −1 = at rest */ t0: number; dur: number; n: number; boss: EnemyId | ''; blown: boolean; door: number; doorV: number; last: EnemyId | ''; glow: number; puffT: number; /** last time a thief was running home to it */ guest: number; /** who it was announced for */ who: EnemyId | ''; /** seconds to the next spark of a fuse */ fuse: number }
+interface Life { g: Gate; list: Notice[]; /** 0…1 how awake */ stir: number; sign: number; signV: number; tilt: number; crumb: number; /** when it was announced, sim time; −1 = at rest */ t0: number; dur: number; n: number; boss: EnemyId | ''; blown: boolean; door: number; doorV: number; last: EnemyId | ''; glow: number; puffT: number; /** last time a thief was running home to it */ guest: number; /** from the front of the foremost in the dark to the doorway, and its speed */ gap: number; pace: number; /** who it was announced for */ who: EnemyId | ''; /** seconds to the next spark of a fuse */ fuse: number }
 /** the cold light behind the dragon */ const COLD = new THREE.Color('#b9c6de');
 
 /** One damped spring, in steps short enough to stay calm on a slow machine too. */
@@ -37,7 +37,7 @@ export function createGates(ctx: ViewCtx): ViewSystem {
   const roads = ctx.def.paths.length, yaw = ((ctx.def.camera?.yaw ?? 0) * Math.PI) / 180, nails = set.gates.map((g) => g.sign && g.sign.clone().setY(g.sign.y + (g.air ? 0 : 1.72))), clear = clearings(ctx.def, set.gates.map((g) => g.plan));
   const signs = new Signs(nails, yaw, nails.map((n) => n && new Room([n.x, n.y, n.z], yaw, ctx.def.camera?.pitch ?? 48, clear)), roads), view = new THREE.Vector2(); set.group.add(signs.mesh);
   setGateMouths(set.gates.map((g) => ({ x: g.plan.x, y: g.plan.y, z: g.plan.z, heading: g.plan.heading, w: g.plan.w, h: g.plan.h, s: g.plan.s, air: g.air, dark: g.dark, depth: g.depth })), roads);
-  const lives: Life[] = set.gates.map((g) => ({ g, list: [], stir: 0, sign: 0, signV: 0, tilt: 0, crumb: 2, t0: -1, dur: 1, n: 0, boss: '', blown: false, door: 0, doorV: 0, last: '', glow: 0, puffT: 0, guest: -9, who: '', fuse: 0 })); let seed = 7; const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const lives: Life[] = set.gates.map((g) => ({ g, list: [], stir: 0, sign: 0, signV: 0, tilt: 0, crumb: 2, t0: -1, dur: 1, n: 0, boss: '', blown: false, door: 0, doorV: 0, last: '', glow: 0, puffT: 0, guest: -9, who: '', fuse: 0, gap: Infinity, pace: 1 })); let seed = 7; const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const vfx = ctx.vfx; const crumbs = (l: Life, n: number, s = 1): void => { const p = l.g.crumbs[Math.floor(rnd() * l.g.crumbs.length)]; if (!p) return; const d = l.g.debris === 'leaves' || l.g.debris === 'snow' || l.g.debris === 'sand' ? DEBRIS[l.g.debris] : {}; ctx.vfx.burst({ x: p.x, y: p.y, z: p.z, count: n, speed: 0.4, up: 0, size: 0.5 * s, life: 0.9, gravity: 5, spread: 0.3, color: '#d8c8b0', ...d }); };
   /** out of the opening, along the road */
   const puff = (l: Life, k: number): void => { const { g } = l, m = g.mouth, y = g.air ? m.y : m.y + 0.4; ctx.vfx.burst({ x: m.x + g.out.x * 0.5, y, z: m.z + g.out.z * 0.5, count: 7 * k, speed: 2.6, up: 1.4, size: 0.9, spread: g.plan.w * 0.6 }); if (g.debris !== 'dust') ctx.vfx.burst({ x: m.x + g.out.x * 0.7, y: y + 0.3, z: m.z + g.out.z * 0.7, count: 9 * k, speed: 3.4, up: 2.6, size: 1, spread: g.plan.w * 0.5, ...DEBRIS[g.debris] }); };
@@ -56,7 +56,7 @@ export function createGates(ctx: ViewCtx): ViewSystem {
   };
   /** the notice: biggest names first, three at most */
   const read = (c: ViewCtx): void => { for (const l of lives) l.list.length = 0; for (const n of c.state.nextWave) { const i = isFlyer(n.enemy) ? roads + (n.path % Math.max(1, set.gates.length - roads)) : n.path % roads, l = lives[i]; if (!l) continue; const o = l.list.find((q) => q.enemy === n.enemy); if (o) o.count += n.count; else l.list.push({ enemy: n.enemy, count: n.count }); } for (const [i, l] of lives.entries()) { l.list.sort((a, b) => ENEMIES[b.enemy].cost * (ENEMIES[b.enemy].boss ? 99 : 1) - ENEMIES[a.enemy].cost * (ENEMIES[a.enemy].boss ? 99 : 1)); signs.say(i, l.list); } };
-  let known = ''; const doors = set.gates.some((g) => g.hasDoor && !g.air);
+  let known = ''; const doors = set.gates.some((g) => g.hasDoor && !g.air), hinged = set.gates.some((g) => g.hasDoor);
   return {
     onEvent(e: SimEvent, c: ViewCtx) {
       if (e.e === 'gate') { const l = lives[e.gate]; if (!l) return; l.t0 = c.state.time; l.dur = Math.max(0.35, e.dur); l.n = e.n; l.who = e.type; l.fuse = 0; l.blown = false; l.puffT = 0; c.vfx.addShake(Math.min(0.22, 0.08 + e.n * 0.008)); crumbs(l, 6, 1.3); }
@@ -68,6 +68,7 @@ export function createGates(ctx: ViewCtx): ViewSystem {
     update(c: ViewCtx) {
       const s = c.state, dt = Math.min(0.1, c.dt), t = c.now, build = s.phase === 'build', key = build ? `${s.wave}:${s.nextWave.length}:${s.waveSize}` : `w${s.wave}`; if (key !== known) { known = key; if (build) read(c); }
       if (doors) for (const e of s.enemies) if (e.flags & EF.LOADED && e.path < roads) { const l = lives[e.path]; if (e.s < l.g.plan.s + 7) l.guest = t; }
+      if (hinged) { for (const l of lives) l.gap = Infinity; for (const e of s.enemies) if (e.flags & EF.INSIDE) { const d = ENEMIES[e.type], l = lives[d.alt > 0 ? roads + e.path : e.path]; if (!l?.g.hasDoor) continue; const q = l.g.plan.s - e.s - frontOf(d.radius, e.scale); if (q < l.gap) { l.gap = q; l.pace = e.speed; } } }
       for (let i = 0; i < lives.length; i++) {
         const l = lives[i], g = l.g, q = s.gates?.[i], left = q?.left ?? 0, eta = q && q.eta >= 0 ? q.eta : 99, awake = left > 0, since = l.t0 >= 0 ? t - l.t0 : 99, run = clamp01(since / l.dur), opening = l.t0 >= 0 && since < l.dur;
         // awake: the closer it gets, the more of them come forward
@@ -81,7 +82,7 @@ export function createGates(ctx: ViewCtx): ViewSystem {
         if (awake || opening) { l.crumb -= dt; if (l.crumb <= 0) { crumbs(l, opening ? 5 : 3, l.boss ? 1.5 : 1); l.crumb = opening ? (l.boss ? 0.12 : 0.22) : 1.4 + rnd() * 3.5 * (1.3 - l.stir); } }
         if (l.boss && opening && Math.floor(since * 2.6) !== Math.floor((since - dt) * 2.6)) c.vfx.addShake(0.12 + 0.3 * run);
         // the moment it gives way
-        if (l.t0 >= 0 && !l.blown && since >= l.dur - 0.25) { l.blown = true; l.doorV = l.boss ? 16 : 9; puff(l, l.boss ? 2.6 : Math.min(1.8, 0.7 + l.n * 0.06)); if (l.boss || l.n > 7) c.vfx.ring(g.mouth.x + g.out.x, g.mouth.z + g.out.z, l.boss ? 7 : 4, '#fff0cc', 0.6); if (l.boss) { for (const p of g.crumbs) c.vfx.burst({ x: p.x, y: p.y, z: p.z, count: 8, kind: 'splinter', speed: 5, up: 3, size: 1.2 }); c.vfx.addShake(0.5); } else c.vfx.addShake(0.14); }
+        if (l.t0 >= 0 && !l.blown && doorDue(since, l.dur, l.gap, l.pace, !!l.boss)) { l.blown = true; l.doorV = l.boss ? 16 : 9; puff(l, l.boss ? 2.6 : Math.min(1.8, 0.7 + l.n * 0.06)); if (l.boss || l.n > 7) c.vfx.ring(g.mouth.x + g.out.x, g.mouth.z + g.out.z, l.boss ? 7 : 4, '#fff0cc', 0.6); if (l.boss) { for (const p of g.crumbs) c.vfx.burst({ x: p.x, y: p.y, z: p.z, count: 8, kind: 'splinter', speed: 5, up: 3, size: 1.2 }); c.vfx.addShake(0.5); } else c.vfx.addShake(0.14); }
         if (l.boss && since > l.dur + 1.5) l.boss = '';   // whoever joined late never heard it step out
         if (l.t0 >= 0 && l.blown && !awake && since > l.dur + 2.2) { l.t0 = -1; l.blown = false; l.boss = ''; }
         // doors: a gap to peek through while they wait, a rattle, then wide open with a swing; they close by themselves

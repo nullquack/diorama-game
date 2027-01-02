@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { LEVEL_ORDER, loadDef } from '@/levels';
 import { Path } from '@/sim/path';
+import { ENEMY_IDS, type EnemyId } from '@/sim/types';
 import { AIR_STYLES, GROUND_STYLES, edgeDistance, gateColliders, planGates } from '@/kit/gates/plan';
 import { Batch } from '@/kit/batch';
 import { GROUND } from '@/kit/gates/ground';
@@ -10,7 +11,7 @@ import { AIR } from '@/kit/gates/air';
 import { lookOf } from '@/kit/gates/look';
 import { outline } from '@/kit/gates/shapes';
 import { Rng } from '@/core/rng';
-import { gateSize, setGateMouths, type GateMouth } from '@/view/gates-emerge';
+import { doorDue, frontOf, gateSize, setGateMouths, type GateMouth } from '@/view/gates-emerge';
 import { GROW, Room, cardBox, clearings, type Growth } from '@/view/gates-notice';
 import { NOTICE_DOWN, NOTICE_LEAN, noticeWidth } from '@/ui/notice';
 import type { GateSet } from '@/kit/gates';
@@ -36,6 +37,14 @@ describe('gates', { timeout: 120000 }, () => {
   it('a star balloon comes folded out of a low opening and is itself three units on', () => {
     const mouth = (h: number): GateMouth => ({ x: 0, y: 2, z: 0, heading: 0, w: 1.6, h, s: 3, air: true, dark: new THREE.Color(), depth: 3 }); setGateMouths([mouth(1.3), mouth(2.4)], 0);
     expect(gateSize('balloon', 1, 2)).toBeCloseTo(0.55); expect(gateSize('balloon', 1, 6.1)).toBe(1); expect(gateSize('balloon', 2, 2), 'room enough').toBe(1); expect(gateSize('wyvern', 1, 2)).toBe(1); expect(gateSize('balloon', 0, 2)).toBe(1);
+  });
+  it('throws the doors open before anybody walks through the planks', async () => {
+    /* seconds from the doors flying open until the front of the body is in the doorway; the sim announces as in sim/gates.ts */
+    const ahead = (id: EnemyId, mouth: number, scale: number, due: typeof doorDue): number => { const d = ENEMIES[id], v = Math.max(d.speed, Math.min(2.2, d.speed * 1.6)), inside = (mouth + d.radius) / v, lead = Math.min(3, inside), front = frontOf(d.radius, scale); for (let t = 0; t < 9; t += 1 / 60) { const gap = mouth - v * t - front; if (due(t - (inside - lead), lead, gap, v, false)) return gap / v; } return -9; };
+    const old: typeof doorDue = (since, dur) => since >= dur - 0.25; let through = 0;
+    const mouths = new Set<number>(); for (const id of LEVEL_ORDER) for (const p of planGates(await loadDef(id))) if (!p.air) mouths.add(Math.round(p.s * 10) / 10);
+    for (const id of ENEMY_IDS) if (!ENEMIES[id].boss && ENEMIES[id].alt === 0) for (const mouth of mouths) for (const scale of [1, 1.3]) { if (ahead(id, mouth, scale, old) < 0.05) through++; expect(ahead(id, mouth, scale, doorDue), `${id} ${mouth} ${scale}`).toBeGreaterThan(0.15); }
+    expect(through, 'the clock alone is too late').toBeGreaterThan(20); expect(doorDue(0.5, 3, 0, 1, true), 'a boss hammers first').toBe(false); expect(doorDue(2, 3, 0, 1, true)).toBe(true); expect(doorDue(0.1, 3, Infinity, 1, false)).toBe(false);
   });
   it.each(LEVEL_ORDER.map((id) => [id]))('%s: every road and air route begins in a gate on the slab, clear of roads, plots and heroes', async (id) => {
     const def: LevelDef = await loadDef(id), plans = planGates(def), walls = gateColliders(plans); expect(plans.length).toBe(def.paths.length + def.airPaths.length); expect(plans.length).toBeLessThanOrEqual(10);

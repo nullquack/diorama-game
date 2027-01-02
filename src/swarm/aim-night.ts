@@ -4,7 +4,7 @@ import type { AimerWorld, AimHero } from '@/game/aimer';
 import type { Aim, Ground } from '@/sim/landing';
 import { emptyArm, armStats } from './sim/stats';
 import { Grid } from './sim/grid';
-import { NIGHT_RANK, aimFoes, groundOf } from './sim/lands';
+import { NIGHT_RANK, aimFoes, groundOf, leftBehind } from './sim/lands';
 import type { StageDef } from './stages/types';
 import type { SwarmHero, SwarmSession } from './types';
 
@@ -17,14 +17,14 @@ export interface NightAim {
 export const groundOfStage = (stage: StageDef): Ground => groundOf(new Grid(stage));
 /** how far somebody's own weapon gets where it has no number of its own for that */ const SEEKS = 12; const arm = emptyArm();
 export function ownReach(h: SwarmHero): number { const o = h.weapons.find((w) => w.id === FIGURES[h.hero].weapon); if (!o) return 0; armStats(arm, o, h.stats); return arm.v.reach ?? (o.id === 'quill' ? SEEKS : arm.area); }
-/** What a guest's session says besides: seconds until the host hears of it, and seconds its monsters are behind that. */
-interface Ahead { early?: number; lag?: number }
+/** What a guest's session says besides: seconds until the host hears of it, seconds its monsters are behind that, and the place it has stepped away from just now. */
+interface Ahead { early?: number; lag?: number; stood?: Aim | null }
 
 export function nightWorld(o: NightAim): AimerWorld {
   const ground = groundOfStage(o.stage), who: AimHero = { hero: 'linnea', x: 0, z: 0, aim: 0, petX: 0, petZ: 0, again: 0, againT: 0, againX: 0, againZ: 0 }, me = (): SwarmHero | null => { const s = o.session(), h = s.state.heroes[s.slot]; return h && h.state === 'alive' ? h : null; };
   /** the moment at which a word spoken now is heard */ const then = (): number => { const s = o.session(); return s.state.time + ((s as Ahead).early ?? 0); };
   /** where the second press goes: to the hammer on the ground, to the copy */
-  const goal = (h: SwarmHero): Aim | null => { const s = o.session().state; if (h.hero === 'tora') return s.shots.find((q) => q.owner === h.id && q.kind === 'sledge' && q.speed === 0) ?? null; return s.helpers.find((q) => q.owner === h.id && q.kind === 'copy') ?? null; };
+  const goal = (h: SwarmHero): Aim | null => { const s = o.session().state; if (h.hero === 'tora') return s.shots.find((q) => q.owner === h.id && q.kind === 'sledge' && q.speed === 0) ?? null; return (o.session() as Ahead).stood ?? leftBehind(s, h); };
   const left = (h: SwarmHero): number => Math.max(0, h.aAt - then());
   return {
     hero: () => { const h = me(); if (!h) return null; who.hero = h.hero; who.x = who.petX = h.x; who.z = who.petZ = h.z; who.aim = h.aim; const t = h.againAt - then(), g = t > 0 ? goal(h) : null; who.again = t > 0 ? 1 : 0; who.againT = Math.max(0, t); who.againX = g?.x ?? h.x; who.againZ = g?.z ?? h.z; return who; },

@@ -18,13 +18,14 @@ import { DETAIL, far, hex, mixc, PAT, prof, Sculpt, ss, type BoneW, type Col, ty
 import type { PestModel, PestView } from '../types';
 import { wing, type Wing } from '../wings';
 import { crown } from './parts';
+import { falling } from './stone';
 
-const BODY = 1, CAGE = 2, HIPS = 3, NECK = 4, HEAD = 9, JAW = 10, TONGUE = 11, TAIL = 12, FORE = 18, HIND = 22, EMBER = 28, CHILL = 29, COLD = 30, PLUME = 31, SPARK = 33, FLAKE = 34, THROAT = 36, WING = 38, BONES = WING + 12;
+const BODY = 1, CAGE = 2, HIPS = 3, NECK = 4, HEAD = 9, JAW = 10, TONGUE = 11, TAIL = 12, FORE = 18, HIND = 22, EMBER = 28, CHILL = 29, COLD = 30, PLUME = 31, SPARK = 34, FLAKE = 35, THROAT = 37, WING = 39, BONES = WING + 12;
 /** height of the body when she stands on all fours */
 const H = 1.30, TAU = 6.28318;
 const C = {
   chalk: hex('#f6efe6'), ash: hex('#b3a7c6'), dusk: hex('#6f658c'), coal: hex('#2b2547'), soot: hex('#17132b'), rim: hex('#453a66'),
-  skin: hex('#282244'), hem: hex('#857a9e'), ember: hex('#ff7a1a'), wine: hex('#5c1226'), cold: hex('#bfeeff'), steel: hex('#4f7fd0'), eye: hex('#d4f4ff'), tongue: hex('#a4627c'),
+  skin: hex('#2b2336'), hem: hex('#8f8593'), ember: hex('#ff7a1a'), wine: hex('#5c1226'), cold: hex('#a5e2ff'), white: hex('#f2fbff'), steel: hex('#4f7fd0'), eye: hex('#d4f4ff'), tongue: hex('#a4627c'),
 } as const;
 /** chalk on top, ash in the shade; for anything lofted (u = 0.5 is the back) */
 const pale = (p: Pt): Col => mixc(C.dusk, mixc(C.ash, C.chalk, ss(0.28, 0.44, Math.min(p.u, 1 - p.u))), ss(0.08, 0.26, Math.min(p.u, 1 - p.u)));
@@ -49,7 +50,7 @@ function ashHead(s: Sculpt, at: V3, k: number): { hinge: V3; top: V3; mouth: V3 
   s.loft({ path: (t) => [0, jy(t) + 0.016, jl(0.08 + t * 0.82)], sec: (t) => [jw(0.08 + t * 0.82) * 0.80, 0.010, 0.004], n: 6, m: 3, ts: 'lin', up: [0, 1, 0] }, { col: maw, bone: JAW });
   s.loft({ path: [[0, -0.050, 0.06], [0, -0.034, 0.20], [0, -0.030, 0.34]], sec: (t) => [prof([[0, 0.056], [0.6, 0.050], [1, 0.014]])(t), 0.016, 0.010], n: 6, m: 5, ts: 'lin', up: [0, 1, 0] }, { col: (p) => mixc(C.wine, C.tongue, ss(0.05, 0.25, p.z)), bone: TONGUE });
   // the cold light: in the mouth, and out through the windows in her cheeks, where it is seen from above
-  s.ball([0, -0.060, 0.190], [0.098, 0.062, 0.190], { col: C.cold, pat: PAT.glow, bone: COLD }, 8, 5);
+  s.ball([0, -0.060, 0.190], [0.098, 0.062, 0.190], { col: C.white, pat: PAT.glow, bone: COLD }, 8, 5);
   for (const d of [1, -1]) {
     const fold = (u: number, v: number): V3 => { const z = 0.045 + 0.225 * u * (1 - 0.25 * Math.sin(Math.PI * v)), x = wide(tz(z)) * (0.90 - 0.02 * v) - 0.030 * Math.sin(Math.PI * v) * (1 - u); return [x * d, -0.028 - 0.052 * v, z]; }, sk: Skin = { col: maw, col2: C.coal, pat: PAT.stripe, a2: 0.40, uv: (p) => [0, p.u * 2.4], bone: (p) => [HEAD, JAW, ss(0.1, 0.9, p.v)] }; s.film(fold, 3, 2, sk, d > 0); s.film(fold, 3, 2, { ...sk, shade: 0.7 }, d < 0);
     // a hole where an eye should be warm, open to the sky like in a skull, and deep in it a weary light: the lid falls outwards
@@ -107,12 +108,12 @@ const KEY = {
   /** coming down: wings high, hind legs first */
   dive: K(-0.62, 0.30, 0.15, [-0.20, -0.22, 0.20, 0.34, 0.22], 0.30, 0.30, [0.20, 0.10, 0.6], 0.3, [-0.20, 0.10, 0.86, -0.10, 0.22, 0.06, 0.25, 0.15], [0.10, 0.10, 0.85, -0.05]),
   /** drawing breath: everything goes up and back */
-  wind: K(-0.26, 0.22, 0.10, [-0.62, -0.46, 0.10, 0.52, 0.44], -0.20, 0.52, [0.06, -0.10, 0.5], 1, [0.16, 0.10, 0.60, -0.42, 0.16, 0.06, 0.14, 0]),
+  wind: K(-0.20, 0.18, 0.10, [-0.52, -0.34, 0.14, 0.44, 0.34], -0.16, 0.52, [0.06, -0.10, 0.5], 1, [0.26, -0.06, 0.34, -0.14, 0.04, 0, 0.04, 0]),
   /** and out with it: low and long */
   blow: K(0.16, -0.02, -0.16, [0.20, 0.06, -0.04, -0.06, -0.06], 0.10, 0.62, [-0.10, -0.12, 0.5], -0.35, [0.05, 0.38, 0.70, -0.80, 0.10, 0.20, 0.05, 0]),
   /** empty: everything lies on the ground, only the sides go */
   pant: K(0.04, -0.05, -0.52, [0.16, 0.32, 0.02, -0.14, -0.14], -0.08, 0.36, [-0.06, 0.04, 1.7], 0.2, [0.06, -0.12, -0.30, -0.10, 0.10, 0.10, -0.04, 0]),
-  roar: K(-0.62, 0.34, 0.30, [-0.34, -0.20, 0.10, 0.34, 0.26], -0.30, 0.95, [0.10, 0.12, 0.8], 0.8, [0.50, -0.16, 0.34, 0.24, 0.10, -0.04, 0.16, 0.30], [0.25, 0.20, 0.30, 0.15]),
+  roar: K(-0.50, 0.28, 0.30, [-0.30, -0.14, 0.12, 0.30, 0.22], -0.26, 0.95, [0.10, 0.06, 0.8], 0.8, [0.56, -0.20, 0.16, 0.22, 0.00, -0.04, 0.08, 0.30], [0.25, 0.20, 0.30, 0.15]),
   eat: K(-0.44, 0.26, 0.10, [-0.06, 0.20, 0.40, 0.36, 0.16], 0.55, 0.30, [0.10, 0.10, 0.9], 0.2, [0, 0.06, 0.34, 0, 0, 0, 0, 0.9], [0.55, 0.10, 0.45, 0.05]),
   /** fallen: on her belly with her wings where they came down */
   dead: K(0.02, -0.03, -0.58, [0.16, 0.30, 0.04, -0.14, -0.14], 0.02, 0.08, [-0.05, 0.05, 2.2], -0.4, [0.05, 0.22, -0.15, -0.18, -0.04, 0.04, -0.01, 0]),
@@ -125,14 +126,14 @@ const UP = cycle([[0.0, 1], [0.13, 0.80], [0.33, -0.25], [0.52, -1], [0.62, -0.8
 export function dragon(): PestModel {
   const s = new Sculpt();
   // ------------------------------------------------ the body: high shoulders, an open cage, no belly to speak of, hips
-  const tz = (t: number): number => lerp(1.30, -1.80, t), ty = prof([[0, 0.02], [0.2, 0.14], [0.45, 0.12], [0.74, 0.06], [1, 0.04]]), tp = (t: number): V3 => [0, ty(t), tz(t)], tw = prof([[0, 0.10], [0.05, 0.42], [0.13, 0.69], [0.34, 0.82], [0.54, 0.70], [0.74, 0.40], [0.88, 0.47], [1, 0.27]]), tl = prof([[0, 1.0], [0.28, 1.16], [0.50, 1.02], [0.74, 0.74], [0.88, 0.90], [1, 0.95]]), ts = (t: number): V3 => { const q = tw(t); return [q, q * 0.90, q * tl(t)]; };
+  const tz = (t: number): number => lerp(1.30, -1.80, t), ty = prof([[0, 0.02], [0.2, 0.14], [0.45, 0.12], [0.74, 0.06], [1, 0.04]]), tp = (t: number): V3 => [0, ty(t), tz(t)], tw = prof([[0, 0.26], [0.035, 0.46], [0.09, 0.64], [0.13, 0.70], [0.34, 0.82], [0.54, 0.70], [0.74, 0.40], [0.88, 0.47], [1, 0.27]]), tl = prof([[0, 1.0], [0.28, 1.16], [0.50, 1.02], [0.74, 0.74], [0.88, 0.90], [1, 0.95]]), ts = (t: number): V3 => { const q = tw(t); return [q, q * 0.90, q * tl(t)]; };
   const tb = (p: { z: number }): BoneW => [BODY, HIPS, ss(-0.45, -1.05, p.z)], inside = (k: number) => (t: number): V3 => { const q = ts(t); return [q[0] * k, q[1] * k, q[2] * k]; };
   const hull = (a: number, b: number, n: number, m: number, skin: Skin, sec = ts): void => { s.loft({ path: (t) => tp(lerp(a, b, t)), sec: (t) => sec(lerp(a, b, t)) as [number, number, number], n, m, ts: 'lin', up: [0, 1, 0] }, skin); };
-  hull(0, 0.225, 12, 5, { ...folded(3.5), col: (p) => (p.v > 0.99 ? C.soot : pale(p)), bone: (p) => [BODY, CAGE, ss(0.2, 0.9, p.v)] }); hull(0.640, 1, 12, 6, { ...folded(5), col: (p) => (p.v < 0.01 ? C.soot : pale(p)), bone: (p) => [tb(p)[0], tb(p)[1], tb(p)[2]] });
+  hull(0, 0.225, 12, 5, { ...folded(3.5), a2: (p) => 0.26 * ss(0.36, 0.10, Math.min(p.u, 1 - p.u)) * ss(0.16, 0.40, p.v), col: (p) => (p.v > 0.99 ? C.soot : pale(p)), bone: (p) => [BODY, CAGE, ss(0.2, 0.9, p.v)] }); hull(0.640, 1, 12, 6, { ...folded(5), col: (p) => (p.v < 0.01 ? C.soot : pale(p)), bone: (p) => [tb(p)[0], tb(p)[1], tb(p)[2]] });
   hull(0.13, 0.74, 12, 6, { col: (p) => mixc(C.soot, C.coal, 0.6 * Math.sin(Math.PI * p.v)), bone: BODY }, inside(0.80));
   // what is left of the fire: cold lumps, and under them two lights that come up through them (the bones grow, see pose)
   const bell = (v: number): number => Math.sin(Math.PI * clamp01(v)), glow = (bone: number, col: Col, col2: Col): void => hull(0.19, 0.70, 12, 7, { col, col2, pat: PAT.lit, a2: 0.36, uv: (p) => [0, bell(p.v) * (0.80 + 0.20 * Math.sin(p.u * TAU * 4 + p.v * 9))], bone }, (t) => inside(0.73 + 0.13 * bell((t - 0.19) / 0.51))(t) as V3);
-  glow(EMBER, C.wine, C.ember); glow(CHILL, C.steel, C.cold);
+  glow(EMBER, C.wine, C.ember); glow(CHILL, C.cold, C.white);
   for (let i = 0; i < (far() ? 6 : 12); i++) { const d = i % 2 ? 1 : -1, t = 0.27 + 0.068 * (i >> 1) + 0.01 * rnd(i), a = (0.75 + 0.55 * rnd(i + 9)) * d, q = ts(t), c = tp(t), p: V3 = [Math.sin(a) * q[0] * 0.80, c[1] + Math.cos(a) * q[1] * 0.80, c[2]]; crystal(s, [p[0] * 0.92, p[1] - 0.03, p[2]], [Math.sin(a), Math.cos(a), 0.4 * (rnd(i + 3) - 0.5)], 0.13 + 0.05 * rnd(i + 5), 0.085, { col: C.dusk, col2: C.coal }, BODY, { sides: 4, cut: 0.55, turn: i }); }
   // ribs: four pairs with air between them, thick at the back, running down and back to the keel
   for (let i = 0; i < 4; i++) for (const d of [1, -1]) { const t0 = [0.262, 0.372, 0.480, 0.580][i], w = [0.088, 0.086, 0.078, 0.064][i]; s.loft({ path: (v) => { const a = lerp(0.16, 2.62, v), t = t0 + 0.095 * v * v + 0.02 * v, q = ts(t), c = tp(t), k = 1.0 + 0.05 * Math.sin(Math.PI * v); return [Math.sin(a) * q[0] * k * d, c[1] + Math.cos(a) * (Math.cos(a) > 0 ? q[1] : q[2]) * k, c[2]]; }, up: [0, 0, 1], sec: (v) => { const k = w * (1 - 0.45 * v); return [k * 0.72, k]; }, n: 5, m: far() ? 5 : 8, ts: 'lin' }, { col: (p) => mixc(C.chalk, C.dusk, ss(0.35, 0.95, p.v)), bone: CAGE }); }
@@ -141,7 +142,7 @@ export function dragon(): PestModel {
   const N = chain([[0, 0.20, 0.74], [0, 0.52, 1.44], [0, 0.72, 2.04], [0, 0.64, 2.58], [0, 0.40, 3.04]], NECK, 5, BODY), ns = (t: number): V3 => { const q = prof([[0, 0.50], [0.20, 0.45], [0.50, 0.295], [0.80, 0.225], [1, 0.230]])(t); return [q, q * 1.05, q * 1.12]; };
   s.loft({ path: N.path, sec: ns, n: 10, m: 13, ts: 'lin' }, { ...folded(13), bone: N.bone });
   // the cold on its way up: it shines through the skin of her throat, first low, then high (two bones, hidden under the skin until they grow)
-  const TH: V3[] = [N.path(0.27), N.path(0.60)]; s.loft({ path: (t) => { const c = N.path(lerp(0.16, 0.76, t)); return [0, c[1] - 0.030, c[2] + 0.030]; }, sec: (t) => { const q = ns(lerp(0.16, 0.76, t)), k = 0.86 * prof([[0, 0.5], [0.15, 0.95], [0.5, 1], [0.85, 0.95], [1, 0.4]])(t); return [q[0] * k * 0.92, q[1] * k * 0.5, q[2] * k]; }, n: 9, m: 9, ts: 'lin' }, { col: C.steel, col2: C.cold, pat: PAT.lit, a2: 0.40, uv: (p) => [0, 0.95 * Math.sin(Math.PI * p.v) * ss(0.42, 0.10, Math.min(p.u, 1 - p.u)) * (0.86 + 0.14 * Math.cos(p.v * TAU * 7))], bone: (p) => [THROAT, THROAT + 1, ss(0.3, 0.7, p.v)] });
+  const TH: V3[] = [N.path(0.27), N.path(0.60)]; s.loft({ path: (t) => { const c = N.path(lerp(0.16, 0.76, t)); return [0, c[1] - 0.030, c[2] + 0.030]; }, sec: (t) => { const q = ns(lerp(0.16, 0.76, t)), k = 0.86 * prof([[0, 0.5], [0.15, 0.95], [0.5, 1], [0.85, 0.95], [1, 0.4]])(t); return [q[0] * k * 0.92, q[1] * k * 0.5, q[2] * k]; }, n: 9, m: 9, ts: 'lin' }, { col: C.cold, col2: C.white, pat: PAT.lit, a2: 0.30, uv: (p) => [0, 0.95 * Math.sin(Math.PI * p.v) * ss(0.42, 0.10, Math.min(p.u, 1 - p.u)) * (0.86 + 0.14 * Math.cos(p.v * TAU * 7))], bone: (p) => [THROAT, THROAT + 1, ss(0.3, 0.7, p.v)] });
   const Q: V3 = [0, 0.38, 3.01], K0 = 2.05, hd = ashHead(s, Q, K0);
   // ------------------------------------------------ tail: chalk, then coal, then thorns
   const T = chain([[0, 0.04, -1.62], [0, 0.05, -2.25], [0, -0.07, -2.94], [0, -0.13, -3.64], [0, -0.04, -4.34], [0, 0.12, -5.00]], TAIL, 6, HIPS), tsec = (t: number): V3 => { const q = prof([[0, 0.345], [0.3, 0.235], [0.6, 0.140], [0.9, 0.060], [1, 0.016]])(t); return [q, q * 1.05, q * 1.05]; };
@@ -167,17 +168,24 @@ export function dragon(): PestModel {
   // ------------------------------------------------ wings
   const W = wing({ root: [0.52, 0.46, 0.66], elbow: [1.62, 0.74, 0.04], wrist: [2.86, 0.86, 1.00], tips: [[5.00, 0.62, 0.24], [4.66, 0.44, -1.40], [3.62, 0.30, -2.60], [2.36, 0.22, -2.90]], heel: [1.52, 0.18, -1.90], hip: [0.62, 0.20, -0.90] }, WING); rags(s, W);
   const tips = [W.d.tips[0], W.d.tips[1], W.d.tips[2], W.d.tips[3]].map((e) => Math.atan2(W.d.wrist[2] - e[2], e[0] - W.d.wrist[0]));
-  // ------------------------------------------------ her breath: long blades of ash with ice in the middle. Two bones take turns, redrawn on twos
-  for (let i = 0; i < (far() ? 5 : 9); i++) { const a = (i / (far() ? 4 : 8) - 0.5) * 0.92, L = [2.9, 4.3, 3.3, 5.0, 4.6, 5.3, 3.6, 4.4, 2.8][far() ? i * 2 : i], X = Math.sin(a), Z = Math.cos(a), m = hd.mouth; s.loft({ path: (t) => [m[0] + X * L * t, m[1] - 0.10 * L * t * t + 0.10 * Math.sin(i * 2.4) * t, m[2] - 0.15 + Z * L * t], up: [0, 1, 0], sec: (t) => { const k = L * 0.062 * prof([[0, 0.25], [0.35, 0.85], [0.62, 1], [0.85, 0.55], [1, 0]])(t); return [k, k * 0.62]; }, n: 5, m: 6, ts: 'lin' }, { col: i % 2 ? hex('#cfc8dc') : hex('#a79dba'), col2: C.cold, pat: PAT.lit, a2: 0.60, uv: (p) => [0, 1.02 - p.v * 0.95], bone: PLUME + (i % 2) }); }
+  // ------------------------------------------------ her breath: a white lance in the middle, and round it ash that rolls out with splinters of ice in it. Two bones of smoke take turns (see pose)
+  const M0 = hd.mouth, out = (a: number, q: number, z: number): V3 => [M0[0] + Math.cos(a) * q, M0[1] + Math.sin(a) * q * 0.8 - 0.02 * z * z, M0[2] - 0.15 + z];
+  for (let i = 0; i < 3; i++) { const L = [5.2, 4.1, 3.4][i], a = i * 2.1 + 0.4; s.loft({ path: (t) => out(a, 0.05 + 0.16 * i * t, L * t), up: [0, 1, 0], sec: (t) => { const k = (0.27 - 0.05 * i) * prof([[0, 0.4], [0.25, 1], [0.6, 0.7], [1, 0]])(t) * (1 + 0.16 * Math.sin(t * 21 + i)); return [k, k * 0.8]; }, n: 5, m: 7, ts: 'lin' }, { col: C.cold, col2: C.white, pat: PAT.lit, a2: 0.30, uv: (p) => [0, 1 - p.v * 0.95], bone: PLUME }); }
+  for (let b = 0; b < 2; b++) { // rolling smoke: round heads packed into a cone, pale above and soot below
+    const K = far() ? 5 : 7; for (let i = 0; i < K; i++) { const t = i / (K - 1), z = 0.75 + 3.9 * Math.pow(t, 0.9) + b * 0.28, a = i * 2.5 + b * 1.9, r = (0.20 + 0.140 * z) * (0.88 + 0.28 * rnd(i * 2 + b + 80)), c = out(a, 0.05 + 0.155 * z, z), lit = mixc(hex('#f3eef8'), hex('#b9afc9'), (i % 3) * 0.5); s.ball(c, [r, r * 0.92, r * 1.08], { col: (p) => mixc(mixc(C.coal, C.dusk, 0.55), lit, ss(-0.45, 0.50, (0.45 * (p.y - c[1]) + 0.75 * (p.z - c[2])) / r)), bone: PLUME + 1 + b }, 6, 4); }
+    for (let i = 0; i < (far() ? 2 : 4); i++) { const z = 1.9 + 0.95 * i, a = i * 2.6 + b * 1.3 + 0.5; crystal(s, out(a, 0.10 + 0.26 * z, z), [Math.cos(a) * 0.34, Math.sin(a) * 0.28, 1], 0.70 + 0.35 * rnd(i + b * 9), 0.095, { col: C.cold, col2: C.white, a2: 0.5 }, PLUME + 1 + b, { sides: 3, cut: 0.4, turn: i }); }
+  }
   // the true flame, for the very last moment: no larger than a candle
   const spark: Tongue[] = [{ at: [0, 0, 0], h: 0.60, w: 0.135, bone: SPARK }, { at: [0.07, 0, -0.03], h: 0.35, w: 0.090, bone: SPARK }, { at: [-0.06, 0, 0.03], h: 0.26, w: 0.078, bone: SPARK }]; blaze(s, spark, { sweep: [0.5, -0.5] });
   // flakes of ash that come off her and never quite stop
   for (let i = 0; i < 12; i++) { const c: V3 = [(rnd(i) - 0.5) * 5.6, 0.3 * rnd(i + 20), -0.4 - 1.8 * rnd(i + 40)], r = 0.045 + 0.045 * rnd(i + 60), a = i * 1.7, f = (u: number, v: number): V3 => { const x = (u - v) * r * 1.25, z = (u + v - 1) * r * 0.62; return [c[0] + Math.cos(a) * x - Math.sin(a) * z, c[1] + x * 0.5 - z * 0.3, c[2] + Math.sin(a) * x + Math.cos(a) * z]; }; for (const up of [false, true]) s.film(f, -1, -1, { col: i % 3 ? C.chalk : C.dusk, bone: FLAKE + (i % 2) }, up); }
   crown(s, hd.top, 0.30, HEAD);
 
+  const DUST = [-0.3, -2.0, -3.4, -1.4, 0.5, 0]; /* along her, in the order the puffs come; the contact shadow lies at the first */
   const mem = (v: PestView): Float32Array => (v.mem ??= new Float32Array(50)); /* 0-39 feet · 40 was standing · 41 last act was "out of breath" · 42 this gust is her take-off · 43-49 weights of the poses */
   return {
     type: 'dragon', bones: BONES, body: s.build(), top: 2.3, head: [HEAD, Q[0], Q[1] + 0.5, Q[2] + 0.2], foot: [1.9, 2.1], dieDur: 3.9, dust: '#e9e3ee', dust2: '#7d7396', half: 2.3, flying: true,
+    /* her dust rises behind and beside her: the head and the small flame stay in sight until the very end */ blobs: (v) => (v.death >= 0 ? falling(v, 1.9, (k) => { const o = DUST[Math.round(k * 5)] * v.scale; return [v.x + Math.sin(v.yaw) * o, v.y - v.alt, v.z + Math.cos(v.yaw) * o, v.yaw]; }, 1, 0.5) : null),
     pose(r, v, env) {
       const t = v.clock, sd = v.seed, M = mem(v), S = v.scale, p = v.actP, A = (n: string): number => (v.act === n ? v.actW : 0); if (v.fresh) M[40] = M[41] = M[42] = 0;
       // what she is doing. At night she breathes in one act (`spit`: draw, then sweep from left to right) and lies panting under the name of `curl`
@@ -223,12 +231,15 @@ export function dragon(): PestModel {
       const grow = (b: number, k: number): void => { if (k < 0.02) r.hide(b); else { const q = lerp(0.90, 1.11, k); r.joint(b, BODY, 0, ty(0.4) - 0.06, tz(0.4), 0, 0, 0, 0, 0, 0, q * (1 + (ch - 1) * 0.8), q, lerp(0.7, 1.02, k)); } }; grow(EMBER, warm * (1 - cold)); grow(CHILL, cold);
       for (let i = 0; i < 2; i++) { const k = climb(0.25 + 0.25 * i, 0.55 + 0.25 * i), q = lerp(0.84, 1.32 - 0.10 * i + 0.03 * flick, k), c = TH[i]; if (k < 0.02) r.hide(THROAT + i); else r.joint(THROAT + i, NECK + 1 + i * 2, c[0], c[1], c[2], 0, 0, 0, 0, 0, 0, q, q, q); }
       const maw = climb(0.66, 0.96); if (maw > 0.02) r.joint(COLD, HEAD, 0, Q[1] - 0.05 * K0, Q[2] + 0.10 * K0, 0, 0, 0, 0, 0, 0, lerp(0.5, 1.06 + 0.05 * flick, maw)); else r.hide(COLD);
-      const puffed = blow * ss(0, 0.12, spit > 0.01 ? (p - 0.5) * 2 : p) * (1 - ss(0.86, 1, p)); for (let i = 0; i < 2; i++) { if (puffed < 0.02) { r.hide(PLUME + i); continue; } const w = Math.floor(t * 12) + i * 5, a1 = rnd(w % 31), a2 = rnd((w % 29) + 40); r.joint(PLUME + i, HEAD, hd.mouth[0], hd.mouth[1], hd.mouth[2] - 0.15, 0.04 * (a1 - 0.5), 0.16 * (a2 - 0.5), 0.5 * (a1 - 0.5), 0, 0, 0, puffed * (0.85 + 0.3 * a2), puffed * (0.85 + 0.3 * a1), puffed * (0.78 + 0.34 * a1)); }
+      const puffed = blow * ss(0, 0.10, spit > 0.01 ? (p - 0.5) * 2 : p) * (1 - ss(0.88, 1, p)), m0 = hd.mouth; if (puffed < 0.04) for (let i = 0; i < 3; i++) r.hide(PLUME + i); else {
+        const w = Math.floor(t * 12), a1 = rnd(w % 31); r.joint(PLUME, HEAD, m0[0], m0[1], m0[2] - 0.15, 0, 0, a1 * TAU, 0, 0, 0, puffed * (0.8 + 0.4 * a1), puffed * (0.8 + 0.4 * a1), puffed * (0.86 + 0.24 * rnd((w % 29) + 40)));
+        for (let i = 0; i < 2; i++) { const e = t * 2.1 + i * 0.5, c = e - Math.floor(e), n = Math.floor(e) % 23; const q = puffed * lerp(0.50, 1.12, ease(c)); r.joint(PLUME + 1 + i, HEAD, m0[0], m0[1], m0[2] - 0.15, 0, 0, (rnd(n + i * 7) - 0.5) * 0.7 + (i ? 0.25 : -0.25) * c, 0, 0, 0, q * lerp(0.7, 1.15, c), q * lerp(0.7, 1.15, c), q); }
+      }
       // ---- and something true, at the end: she looks at it
-      if (gone && look > 0.01) { r.pt(HEAD, hd.mouth[0], hd.mouth[1], hd.mouth[2]); const gx = Math.sin(v.yaw), gz = Math.cos(v.yaw), rise = ease((dead - 1.75) / 0.9); const X = r.px + gx * 1.05 * S - v.x, Z = r.pz + gz * 1.05 * S - v.z, Y = env.ground(r.px, r.pz) + (0.30 + 0.34 * rise) * S - y, c = Math.cos(v.yaw), n = Math.sin(v.yaw); flicker(r, v, spark, 0, { k: 1 }); const o = r.o + SPARK * 12, B = r.M, z0 = look * (1 + 0.5 * pulse((dead - 1.75) / 0.5)); for (let i = 0; i < 12; i++) if (i % 4 < 3) B[o + i] *= z0; B[o + 3] = v.x + X; B[o + 7] = y + Y; B[o + 11] = v.z + Z; void c; void n; } else r.hide(SPARK);
-      for (let i = 0; i < 2; i++) { const c = fract(t * 0.36 + i * 0.5), k = Math.min(1, 6 * c) * (1 - ss(0.72, 1, c)) * (gone ? 1 - lie : 1); if (k < 0.03) r.hide(FLAKE + i); else r.joint(FLAKE + i, 0, 0, 0, 0, 0.25 * c, 0.3 * Math.sin(c * 4 + i), 0.12 * Math.sin(c * 7), 0.2 * Math.sin(c * 5 + i), (0.35 - 1.5 * c) * (low > 0.5 ? 0.6 : 1), -1.6 * c * (0.3 + v.run), 1, 1, 1); if (k < 0.99 && k >= 0.03) { const o = r.o + (FLAKE + i) * 12; void o; } }
+      if (gone && look > 0.01) { r.pt(HEAD, hd.mouth[0], hd.mouth[1], hd.mouth[2]); const gx = Math.sin(v.yaw), gz = Math.cos(v.yaw), rise = ease((dead - 1.75) / 0.9); const X = r.px + gx * 1.05 * S - v.x, Z = r.pz + gz * 1.05 * S - v.z, Y = env.ground(r.px, r.pz) + (0.30 + 0.34 * rise) * S - y; flicker(r, v, spark, 0, { k: 1 }); const o = r.o + SPARK * 12, B = r.M, z0 = look * (1 + 0.5 * pulse((dead - 1.75) / 0.5)); for (let i = 0; i < 12; i++) if (i % 4 < 3) B[o + i] *= z0; B[o + 3] = v.x + X; B[o + 7] = y + Y; B[o + 11] = v.z + Z; } else r.hide(SPARK);
+      for (let i = 0; i < 2; i++) { const c = fract(t * 0.36 + i * 0.5), k = Math.min(1, 6 * c) * (1 - ss(0.72, 1, c)) * (gone ? 1 - lie : 1); if (k < 0.03) r.hide(FLAKE + i); else r.joint(FLAKE + i, 0, 0, 0, 0, 0.25 * c, 0.3 * Math.sin(c * 4 + i), 0.12 * Math.sin(c * 7), 0.2 * Math.sin(c * 5 + i), (0.35 - 1.5 * c) * (low > 0.5 ? 0.6 : 1), -1.6 * c * (0.3 + v.run), 1, 1, 1); }
       // ---- the eyes: half shut for most of the time; wide open for the flame
-      v.glow = Math.max(0.15, 0.9 * cold, 0.8 * warm); if (gone) { v.eyes = dead < 0.5 ? 1 : 0; v.angry = 0; v.blink = dead < 1.7 ? ease((dead - 0.7) / 0.6) : 1 - look; } else { v.blink = Math.max(v.blink, 0.22 * low, 0.45 * tired); }
+      v.glow = Math.max(0.15, cold, 0.8 * warm); if (gone) { v.eyes = dead < 0.5 ? 1 : 0; v.angry = 0; v.blink = dead < 1.7 ? ease((dead - 0.7) / 0.6) : 1 - look; } else { v.blink = Math.max(v.blink, 0.22 * low, 0.45 * tired); }
     },
   };
 }

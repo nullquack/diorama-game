@@ -70,6 +70,7 @@ describe('the ribbon', () => {
   it.each(LEVEL_ORDER.map((id) => [id]))('%s: begins in the gate, never touches land or water, and ends short of the Hearth', async (id) => {
     const d = await loadDef(id); d.airPaths.forEach((p, k) => {
       const l = skyline(d, k), a = l.at[0], z = l.at[l.at.length - 1]; expect(l.length).toBeGreaterThan(10); expect(l.at.length).toBe(l.side.length); if (p.gate?.y !== undefined) expect(a[1]).toBeCloseTo(p.gate.y, 3);
+      /* it bends over cliffs and bridges and never breaks: how much steeper it gets from one half unit to the next */ const h = l.length / (l.at.length - 1), up = l.at.slice(1).map((q, i) => (q[1] - l.at[i][1]) / h); up.slice(1).forEach((u, i) => expect(Math.abs(u - up[i]), `${d.id} ${k} at ${(i * h).toFixed(1)}`).toBeLessThan(0.45));
       expect(Math.hypot(z[0] - d.lamp.x, z[2] - d.lamp.z)).toBeGreaterThan(2.2); expect(Math.hypot(z[0] - d.lamp.x, z[2] - d.lamp.z)).toBeLessThan(4.5);
       l.at.forEach((q, i) => { expect(q.every(Number.isFinite)).toBe(true); expect(Math.hypot(...l.side[i])).toBeCloseTo(1, 4); if ((i * l.length) / (l.at.length - 1) > 4) expect(q[1] - Math.max(d.height(q[0], q[2]), d.waterY ?? -1e9), `way ${k} at ${i}`).toBeGreaterThan(1); });
     });

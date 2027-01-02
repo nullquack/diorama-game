@@ -331,7 +331,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
       ['One more hammer, the other way', 'Én slegge til, den andre veien', { amount: 1 }],
       ['Flies {area%} further', 'Flyr {area%} lenger', { mul: { area: 1.2 } }],
       ['Every hit sparks over to one more monster', 'Hvert treff gnistrer over til ett monster til', { v: { spark: 0.4 } }],
-      ['Thrown {cd%} faster', 'Kastes {cd%} raskere', { mul: { cd: 0.8 } }],
+      /* the flight is the pause: it has to be faster too */ ['Thrown {cd%} faster', 'Kastes {cd%} raskere', { mul: { cd: 0.8, speed: 1.25 } }],
       ['{dmg%} more damage', '{dmg%} mer skade', { mul: { dmg: 1.5 } }],
       ['One more hammer', 'Én slegge til', { amount: 1 }]],
     evo: { with: 'clockwork', name: ['Stormwright', 'Stormsmeden'],
@@ -343,7 +343,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
     steps: [
       ['{dmg%} more damage', '{dmg%} mer skade', { mul: { dmg: 1.3 } }],
       ['Bites one more at a time', 'Biter én til om gangen', { amount: 1 }],
-      ['Reaches {area%} further with its neck', 'Når {area%} lenger med halsen', { mul: { area: 1.25 } }],
+      /* `wide`: a quarter more there too, or nobody would ever notice the neck */ ['Reaches {area%} further with its neck, and bites wider', 'Når {area%} lenger med halsen, og biter bredere', { mul: { area: 1.25 }, v: { wide: 0.425 } }],
       ['Every {breath}th bite is a whole breath of fire', 'Hvert {breath}. bitt er et helt pust med ild', { v: { breath: 5 } }],
       ['Chews {cd%} faster', 'Tygger {cd%} raskere', { mul: { cd: 0.8 } }],
       ['{dmg%} more damage', '{dmg%} mer skade', { mul: { dmg: 1.5 } }],

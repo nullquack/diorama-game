@@ -89,7 +89,7 @@ export class EdgeMarks extends View {
   /** `last`: the pests to point at because hardly any are left · `mech`: the mechanism a hint is talking about, or -1 */
   update(s: GameState, dt: number, lampHurt: boolean, last: readonly Enemy[], mech = -1): void {
     this.dt = dt;
-    if ((this.solidT -= dt) <= 0) { this.solidT = 0.5; this.solid = this.o.corners().map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0); this.sort(s); /* a turned phone or a resized window changes the type size */ this.m.forEach((k) => { if (k.hw) { const c = k.el.firstElementChild as HTMLElement; k.hw = c.offsetWidth / 2; k.hh = c.offsetHeight / 2; } }); }
+    if ((this.solidT -= dt) <= 0) { this.solidT = 0.5; this.solid = this.o.corners().map((c) => { const r = c.getBoundingClientRect(); /* a long word may stick out of its panel on the left */ return r.left < innerWidth / 2 && c.scrollWidth > r.width ? new DOMRect(r.x, r.y, c.scrollWidth, r.height) : r; }).filter((r) => r.width > 0 && r.height > 0); this.sort(s); /* a turned phone or a resized window changes the type size */ this.m.forEach((k) => { if (k.hw) { const c = k.el.firstElementChild as HTMLElement; k.hw = c.offsetWidth / 2; k.hh = c.offsetHeight / 2; } }); }
     const y = (x: number, z: number): number => this.o.def.height(x, z); this.seen.clear(); this.taken.length = 0; const l = this.o.def.lamp, d = this.o.def.mechs[mech]; if (d) this.put('mech', d.x, y(d.x, d.z) + 2.6, d.z, () => icon('mech', 'sm'), 'mechm', true);
     if (lampHurt) this.put('lamp', l.x, l.y + 1.4, l.z, () => icon('lamp', 'sm'), 'bad');
     const marks = (big: boolean): void => { for (const e of s.enemies) {

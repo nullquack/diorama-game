@@ -54,17 +54,20 @@ export class DraftView extends View {
   update(s: GameState, dt: number): void {
     this.s = s; const d = s.draft, me = this.o.slot, show = !!d && !!d.options[me]?.length; if (show !== this.shown) { this.shown = show; if (show) this.o.input.stepping.add(0); else this.o.input.stepping.delete(0); setHidden(this.root, !show); if (show) uiBus.sound('open'); }
     if (!d || !show) { this.round = -1; return; } this.grace -= dt; const x = s.heroes[me], ids = d.options[me], k = ids.join(), two = !!x?.twice && (d.more?.[me] ?? 0) > 0;
-    if (d.round !== this.round) { this.round = d.round; this.key = this.ownK = ''; this.picked = false; this.had = 0; }
+    if (d.round !== this.round) { this.round = d.round; this.key = this.ownK = ''; this.waitK = ''; this.picked = false; this.had = 0; }
     if (k !== this.key) { if (this.picked || !this.key) this.grace = 0.35; if (this.picked) this.had++; this.picked = false; this.key = k; this.ids = ids; this.deal(s); this.words(d, two); }
     else if (this.picked && d.picked[me] === null && (this.waits += dt) > 1.5) { this.picked = false; for (const c of this.cards) { setClass(c, 'taken', false); setClass(c, 'gone', false); } }   // nobody heard it: the cards are still there
     const pk = d.picked[me]; if (pk !== null && !this.picked) this.mark(this.ids.indexOf(pk)); setClass(this.root, 'done', pk !== null); this.acts(two); this.mine(x?.charms ?? []);
     const others = s.heroes.filter((y) => y.state !== 'gone' && y.id !== me && d.options[y.id]?.length), clock = d.t >= 0 && others.length > 0; setHidden(this.timer, !clock); if (clock) { setVar(this.timer, '--p', q(d.t / RULES.draftTime, 300)); setClass(this.timer, 'soon', d.t < 6); }
+    // chosen: now it is the others one waits for, and it says so where one looks
+    const slow = pk !== null ? others.filter((y) => d.picked[y.id] === null) : [], wk = slow.map((y) => y.id).join(); if (wk !== this.waitK) { this.waitK = wk; if (wk) { setText(this.title, t(S.draft.picked)); setText(this.sub, t(S.draft.waiting, { names: slow.map((y) => y.name || t(HEROES[y.hero].name)).join(', ') })); setHidden(this.sub, false); } else this.words(d, two); }
     const mk = others.map((y) => `${y.id}${d.picked[y.id] ?? '-'}`).join(); if (this.mates.dataset.k !== mk) { this.mates.dataset.k = mk; this.mates.replaceChildren(...others.map((y) => { const p = d.picked[y.id], c = p ? CHARMS[p] : null; return h('div.dmate', { class: p === null ? '' : 'has', style: { '--pc': `var(--p${y.color})` } }, h('span.mc', { html: heroPic(y.hero) }), h('span', null, h('b', null, el(playerSign(y.id)), y.name || t(HEROES[y.hero].name)), h('small', null, c ? t(c.name) : p === null ? `${t(S.draft.choosing)}…` : t(S.draft.picked))), c ? el(blessIcon(p!, 'sm')) : null); })); }
   }
   private words(d: NonNullable<GameState['draft']>, two: boolean): void {
     const W = S.draft, more = this.had > 0, late = d.round >= LATE; setClass(this.root, 'chest', !!d.chest && !more);
     setText(this.title, t(two ? W.twiceOn : more ? W.again : late ? W.late : d.chest ? W.chest : W.title)); setText(this.sub, t(two ? W.sub : more ? W.againSub : late ? W.lateSub : d.chest ? W.chestSub : W.sub)); setHidden(this.sub, two);
   }
+  private waitK = '';
   private two = false;
   /** the row of buttons: what each costs, and whether it may be pressed now */
   private acts(two = this.two): void {

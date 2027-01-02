@@ -11,11 +11,11 @@ import { showAbility } from '@/game/show-ability';
 import type { AbilitySlot, Branch, Form, HeroId, TowerId, TowerLevel } from '@/sim/types';
 import { DEFAULT_ATMO } from '@/render/engine';
 
-/** The living pictures of the Armoury and the Wardens on their own, filling the window: `screen=live&tower=watch&level=5&branch=a&steps=3` or `screen=live&hero=flint&slot=r&form=1&rank=3`; `hole=x,y,w,h` puts it into a part of it; `keep` goes on with what is there. */
+/** The living pictures of the Armoury and the Wardens on their own, filling the window: `screen=live&tower=watch&level=5&branch=a&steps=3` or `screen=live&hero=flint&slot=r&form=1&rank=3`; `hole=x,y,w,h` puts it into a part of it; `keep` goes on with what is there, `joy` makes the tower glad. */
 const live: LabFactory = (engine, first) => {
   engine.setAtmosphere([DEFAULT_ATMO]); let now: LivePicture | null = null; const c = engine.container, rect = { left: 0, top: 0, width: 1, height: 1 };
   const set = (q: URLSearchParams): void => {
-    if (q.has('keep')) return; // the same one, a little later
+    if (q.has('joy')) dispatchEvent(new Event('v-joy')); if (q.has('keep')) return; // the same one, a little later
     const g = (k: string): string => q.get(k) ?? '', n = (k: string, d: number): number => (q.has(k) ? Number(g(k)) : d), [x = 0, y = 0, w = c.clientWidth, h = c.clientHeight] = g('hole') ? g('hole').split(',').map(Number) : []; now?.leave(); Object.assign(rect, { left: x, top: y, width: w, height: h }); engine.setDay(n('day', 0.3));
     now = q.has('hero') ? showAbility(engine, { hero: g('hero') as HeroId, slot: (g('slot') || 'a') as AbilitySlot, form: n('form', 0) as Form, rank: n('rank', 1), color: n('color', 0) }) : showTower(engine, { tower: (g('tower') || 'watch') as TowerId, level: n('level', 1) as TowerLevel, branch: g('branch') as Branch, steps: n('steps', 0), color: n('color', 0) }); now.enter(engine.scene, rect);
   };

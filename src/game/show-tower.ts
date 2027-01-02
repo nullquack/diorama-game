@@ -13,7 +13,7 @@ import type { Engine } from '@/render/engine';
 import type { LogicalLight } from '@/render/lights';
 import type { Branch, TowerId, TowerLevel } from '@/sim/types';
 import { BASE_STD, Rig, design, stillFrame, variantOf } from '@/view/towers';
-import { TowerFx } from '@/view/towers/fx';
+import { Q, TowerFx } from '@/view/towers/fx';
 import { patchMaterial } from '@/render/patch';
 import { glassFov } from '@/view/towers/glass';
 import { foundations } from '@/view/plots/foundation';
@@ -24,7 +24,7 @@ export interface ShowRect { left: number; top: number; width: number; height: nu
 export interface LivePicture { enter(scene: THREE.Object3D, rect: Readonly<ShowRect>): void; frame(dt: number): void; leave(): void }
 export interface TowerPicture { tower: TowerId; level: TowerLevel; branch: Branch; /** how far it has been learned, 0..5: from 3 on it wears its regalia */ steps?: number; /** whose colours it flies, 0..3 */ color?: number }
 
-/** so high over the island on display that nothing of it gets into the picture, and under it there is only sky */ export const ALOFT = 120;
+/** so high over the island on display that nothing of it gets into the picture, and under it there is only sky. Below 100, or the height map the drawings on the ground read (view/fx/common.ts, Ground) cuts it off and no aim is seen; 96 is exact in 16 bits */ export const ALOFT = 96;
 const HUE = 'aether' as const, TURF: [string, string] = ['#2c7f6c', '#6fae5c'];
 
 // ---- a place in the sky
@@ -76,10 +76,11 @@ export function baked(e: Engine, ...what: THREE.Object3D[]): () => boolean {
 
 // ---- the camera
 const dir = new THREE.Vector3();
+/** In a small hole on a tall screen the camera would have to stand so far off that the air between swallows the tower: from here on the lens becomes wider instead. */ const FARTHEST = 64;
 /** The camera looks at a point so that `tall` and `wide` units round it fill the rectangle of the page, whatever shape that has. */
 export function frameTo(e: Engine, r: Readonly<ShowRect>, at: THREE.Vector3, o: { tall: number; wide: number; yaw: number; pitch: number; fov: number }): void {
-  const cam = e.camera, W = e.container.clientWidth || 1, H = e.container.clientHeight || 1, k = Math.max(o.tall / Math.max(1, r.height), o.wide / Math.max(1, r.width)), d = (k * H) / (2 * Math.tan((o.fov * DEG) / 2)), y = o.yaw * DEG, p = o.pitch * DEG;
-  cam.fov = o.fov; cam.position.copy(at).addScaledVector(dir.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)), d); cam.lookAt(at); cam.setViewOffset(W, H, W / 2 - (r.left + r.width / 2), H / 2 - (r.top + r.height / 2), W, H); e.focus.copy(at);
+  const cam = e.camera, W = e.container.clientWidth || 1, H = e.container.clientHeight || 1, k = Math.max(o.tall / Math.max(1, r.height), o.wide / Math.max(1, r.width)), half = (k * H) / 2, d = Math.min(FARTHEST, half / Math.tan((o.fov * DEG) / 2)), y = o.yaw * DEG, p = o.pitch * DEG;
+  cam.fov = (2 * Math.atan(half / d)) / DEG; cam.position.copy(at).addScaledVector(dir.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)), d); cam.lookAt(at); cam.setViewOffset(W, H, W / 2 - (r.left + r.width / 2), H / 2 - (r.top + r.height / 2), W, H); e.focus.copy(at);
 }
 /** While something stands up here the sun's shadow is drawn for this place alone; afterwards for the island again. */
 export class Aloft {
@@ -93,14 +94,23 @@ export class Aloft {
 interface Stand extends Place { stone: Rig }
 const stand = new Kept<Stand>((e) => { const p = place(e, 3.1), stone = foundations({ id: 'cove', plots: [{ x: 0, z: 0, kind: 'std' }] } as unknown as LevelDef, p.y, () => 0); p.group.add(stone.root); stone.j('m0').y = -0.4; stone.j('m0').s = 0.001; stone.tag('base0', 1); stone.tag('m0', 1); stone.update(); return { ...p, stone, dispose: () => { stone.dispose(); p.dispose(); } }; });
 /** seconds from one great blow of an awakened one to the next, and how long it gathers */ const GREAT = 7, GATHER = 1;
-const eye = new THREE.Vector3();
+const eye = new THREE.Vector3(), spot = new THREE.Vector3(), GOLD = new THREE.Color('#ffc93a'), PALE = new THREE.Color('#fff1c2');
+/** seconds: what the tower does when something about it has been learned. The page says so with the window event `v-joy`. */ const JOY = 1.3;
+/** A ring opens round it, a light goes up at its top, and stars climb it in a screw. */
+function joyful(fx: TowerFx, j: number, base: number, high: number): void {
+  const out = 1 - Math.pow(1 - Math.min(1, j / 0.7), 3), fade = Math.max(0, 1 - j / 0.7); spot.set(0, base + high * 0.45, 0);
+  fx.sprite(Q.RING, spot, 0.6 + high * 0.72 * out, GOLD, fade * 1.2, 0.3, 0, 0.35); if (j > 0.1) fx.sprite(Q.RING, spot, 0.4 + high * 0.55 * (1 - Math.pow(1 - Math.min(1, (j - 0.1) / 0.7), 3)), PALE, Math.max(0, 1 - (j - 0.1) / 0.7), 0.7, 0, 0.16);
+  spot.y = base + high; fx.sprite(Q.FLARE, spot, 0.5 + 1.5 * Math.sin(Math.min(1, j / 0.5) * Math.PI), PALE, Math.max(0, 1.2 - j / 0.45), 0.2, j * 1.5, 1.2);
+  for (let i = 0; i < 14; i++) { const u = (j - i * 0.03) / 0.85; if (u <= 0 || u >= 1) continue; const a = i * 2.4 + u * 4.2, q = 1.7 - 0.5 * u; spot.set(Math.sin(a) * q, base + high * (0.05 + 1.05 * (1 - (1 - u) * (1 - u))), Math.cos(a) * q); fx.sprite(i % 3 ? Q.SPARK : Q.STAR, spot, (i % 3 ? 0.3 : 0.22) * Math.sin(u * Math.PI), i % 2 ? GOLD : PALE, 1.2, i * 0.13, a, 0.4); }
+}
 
 export function showTower(engine: Engine, what: TowerPicture): LivePicture {
   const v = variantOf(what.level, what.branch), awake = what.level === 5, steps = what.steps ?? 0, sky = new Aloft(engine), color = new THREE.Color(PLAYER_COLORS[(what.color ?? 0) % PLAYER_COLORS.length]).getHex();
+  let joy = JOY; const glad = (): void => { joy = 0; };
   let rig: Rig | null = null, fx: TowerFx | null = null, lamp: LogicalLight | null = null, rect: Readonly<ShowRect> | null = null, t = 0, high = 3, ready = (): boolean => true; const aims = [0, 1, 2].map(() => new THREE.Vector3()), per = Math.min(3.4, Math.max(1.3, towerStats(what.tower, what.level, what.branch, steps).period || 2.2));
   return {
     enter(scene, r) {
-      rect = r; const s = stand.take(engine), d = design(what.tower, v); high = Math.max(2.6, d.height); rig = new Rig(d); rig.root.position.set(0, s.y(0, 0) + BASE_STD, 0); rig.root.updateMatrixWorld(true); scene.add(rig.root); rig.upgrade = true; fx = new TowerFx(); scene.add(fx.group);
+      rect = r; joy = JOY; addEventListener('v-joy', glad); const s = stand.take(engine), d = design(what.tower, v); high = Math.max(2.6, d.height); rig = new Rig(d); rig.root.position.set(0, s.y(0, 0) + BASE_STD, 0); rig.root.updateMatrixWorld(true); scene.add(rig.root); rig.upgrade = true; fx = new TowerFx(); scene.add(fx.group);
       const L = d.light; if (L) lamp = engine.lights.add({ x: 0, y: ALOFT + 2, z: 0, color: L.color, intensity: L.intensity, radius: L.radius, night: L.night, priority: 2 });
       rig.update(); ready = baked(engine, s.group, rig.root, fx.group); s.group.visible = rig.root.visible = fx.group.visible = false;
     },
@@ -108,10 +118,12 @@ export function showTower(engine: Engine, what: TowerPicture): LivePicture {
       if (!rig || !fx || !rect || !(rig.root.visible || ready())) return; if (!t) { rig.root.visible = fx.group.visible = stand.take(engine).group.visible = true; sky.enter(5, high + 2.5); } t += dt; const shot = t < 0.9 ? 9 : (t - 0.9) % per, n = Math.floor(Math.max(0, t - 0.9) / per), u = t % GREAT, gather = awake && u > GREAT - GATHER ? (GREAT - u) / GATHER : 0, woke = awake && t >= GREAT ? u : 99, aim = 0.35 + 0.55 * Math.sin(t * 0.5), base = rig.root.position.y;
       aims.forEach((g, i) => g.set(Math.sin(aim + (i ? (i * 2 - 3) * 0.7 : 0)) * 5, base + 0.4, Math.cos(aim + (i ? (i * 2 - 3) * 0.7 : 0)) * 5));
       const f = stillFrame({ t, dt, spin: t + 5, heat: t, whirl: n + 1 - Math.exp(-5 * shot), night: engine.night, live: true, aim, shot, period: per, ant: Math.max(0, 1 - (per - shot) / 0.35), ramp: 0.5 + 0.5 * Math.sin(t * 0.7), event: shot, seed: 1, act: awake ? Math.min(1, u / (GREAT - GATHER)) : 0, waking: gather, woke, acted: woke, gold: steps >= 3, color, targets: aims, nt: v === 4 ? 3 : 1 }), D = rig.data;
-      frameTo(engine, rect, eye.set(0, ALOFT + high * 0.47, 0), { tall: high * 1.16 + 0.9, wide: 4.6, yaw: 24, pitch: 15, fov: 26 }); engine.dof.aperture = 0.3; glassFov(engine.camera);
-      fx.begin(); rig.resetPose(); rig.age = t; D.heat = f.ramp; D.swirl = f.spin; D.owner = color; D.gold = f.gold ? 1 : 0; D.hush = gather ? 1 - gather : 0; D.charge = what.tower === 'leyden' ? Math.exp(-shot * 5) : 0; rig.d.anim(rig, f, fx); rig.update(); fx.end();
+      frameTo(engine, rect, eye.set(0, ALOFT + high * (awake ? 0.54 : 0.47), 0), { tall: high * (awake ? 1.3 : 1.16) + 0.9, /* an awakened one has its crown in the air over it */ wide: 4.6, yaw: 24, pitch: 15, fov: 26 }); engine.dof.aperture = 0.3; glassFov(engine.camera);
+      fx.begin(); rig.resetPose(); rig.age = t; D.heat = f.ramp; D.swirl = f.spin; D.owner = color; D.gold = f.gold ? 1 : 0; D.hush = gather ? 1 - gather : 0; D.charge = what.tower === 'leyden' ? Math.exp(-shot * 5) : 0; rig.d.anim(rig, f, fx);
+      if (joy < JOY) { joyful(fx, joy, base, high); joy += dt; const k = joy < 0.45 ? Math.sin((joy / 0.45) * Math.PI) * (1 - joy / 0.45) * 0.11 : 0; rig.root.scale.set(1 - k * 0.5, 1 + k, 1 - k * 0.5); rig.root.updateMatrixWorld(true); }
+      rig.update(); fx.end();
       if (lamp) rig.at(rig.d.light!.anchor, lamp.pos);
     },
-    leave() { rig?.dispose(); rig = null; if (fx) { fx.group.removeFromParent(); fx.dispose(); fx = null; } if (lamp) engine.lights.remove(lamp); lamp = null; sky.leave(); stand.give(); },
+    leave() { removeEventListener('v-joy', glad); rig?.dispose(); rig = null; if (fx) { fx.group.removeFromParent(); fx.dispose(); fx = null; } if (lamp) engine.lights.remove(lamp); lamp = null; sky.leave(); stand.give(); },
   };
 }

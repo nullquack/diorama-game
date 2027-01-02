@@ -11,7 +11,7 @@ import { Leg, type Rig } from '../rig';
 import { curve, far, hex, mixc, PAT, prof, Sculpt, ss, vec, type Skin, type V3 } from '../sculpt';
 import type { PestModel, PestView, PoseEnv } from '../types';
 import { crown, spine } from './parts';
-import { crack, glowing, ribbon, rock, slab, STONE } from './stone';
+import { crack, falling, glowing, ribbon, rock, slab, STONE } from './stone';
 
 const N = 21, D = 0.40, Z0 = 0.46, H = 0.40, LINKS = 9, TAU = 6.28318;
 /* bones: 0 head, 1…21 pieces */ const JAW = 22, LEG = 23 /* 23 24 left, 25 26 right */, MANE = 27 /* left, middle, right */, LIGHT = 30 /* nine, one for every link */, CLUB = 39, NB = 40;
@@ -46,7 +46,7 @@ function layout(v: PestView, env: PoseEnv): void {
 export function centipede(): PestModel {
   const s = new Sculpt(), legs: Leg[] = [], K = 1.98, hide = { lo: hex('#3c4396'), hi: STONE.hi }, bone: Skin = { col: SKY.bone, col2: SKY.boneDeep };
   // ------------------------------------------------ the head: the same skull every dragon has, cut in slate
-  const h = dragonHead(s, { at: [0, 0.470, -0.02], k: K, head: 0, jaw: JAW, lo: hide.lo, hi: hide.hi, pale: STONE.dim, ivory: SKY.bone, frill: STONE.mossMid, frill2: hex('#ff8a5a'), eye: STONE.crack, light: STONE.crack, rim: SKY.gold, under: STONE.lo, fins: false });
+  const h = dragonHead(s, { at: [0, 0.470, -0.02], k: K, head: 0, jaw: JAW, lo: hide.lo, hi: hide.hi, pale: STONE.dim, ivory: SKY.bone, frill: hex('#8c3350'), frill2: hex('#ff8a5a'), eye: STONE.crack, light: STONE.crack, rim: SKY.gold, under: STONE.lo, fins: false });
   const P = (x: number, y: number, z: number): V3 => [x * K, 0.470 + y * K, -0.02 + z * K];
   // the nose rolls up like the stem of a ship
   { const c: V3 = P(0, 0.150, 0.500), f = curve(Array.from({ length: 13 }, (_, i) => { const t = i / 12, a = -2.05 + 6.9 * t, R = lerp(0.215, 0.050, Math.pow(t, 0.8)); return [0, c[1] + Math.sin(a) * R, c[2] + 0.02 - Math.cos(a) * -R] as V3; })); s.loft({ path: f, up: [1, 0, 0], sec: (t) => { const q = prof([[0, 0.092], [0.4, 0.078], [0.85, 0.046], [1, 0.030]])(t); return [q * 1.15, q]; }, n: 6, m: 15, ts: 'lin' }, { col: SKY.bone, col2: SKY.boneDeep, pat: PAT.stripe, a2: 0.16, uv: (p) => [0, p.v * 6], bone: 0 }); }
@@ -103,6 +103,6 @@ export function centipede(): PestModel {
         r.pt(2, F[0] * (1 - 0.12 * curl) + 0.15 * d * lie, 0, F[2] + dz + 0.15 * raise); const gy = env.ground(r.px, r.pz), claw = raise * (0.55 + 0.20 * Math.sin(t * 9 + i * 2)) * s; r.leg(l, 2, r.px, lerp(Math.min(gy, PY[2] + 0.2 * s), PY[2], clamp01(raise)) + up * s + claw, r.pz, s);
       }
     },
-    blobs: (v) => v.mem,
+    /* when it dies the dust runs with the light, from the club to the head */ blobs: (v) => (v.death >= 0 && v.mem ? falling(v, [0.9, 1.5], (k) => { const M = v.mem!, j = Math.round((1 - k) * N) * 4; return [M[j], M[j + 1], M[j + 2], M[j + 3]]; }, 6, -0.7) : v.mem),
   };
 }

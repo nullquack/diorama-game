@@ -8,17 +8,17 @@ import { walk } from './toys';
 /** a helper that belongs to a weapon is renewed every step, and gone so soon after nobody does it any more */ const KEEP = 0.6;
 
 // ---------- sledge: out, and home to wherever she is by then ----------
-/** seconds after which one counts as caught, wherever it is; how close to her hand that is; how much faster home; the shortest throw; sparks a step */
-const HOME = { late: 3, pace: 1.1, least: 3, sparks: 10 };
+/** seconds after which one counts as caught, wherever it is; how close to her hand that is; how much faster home; the shortest throw; sparks a step; never faster than this */
+const HOME = { late: 3, pace: 1.1, least: 3, sparks: 10, most: 54 };
 const belt = memory(() => ({ /** of this throw: how many are still out, seconds since */ out: 0, t: 0, throw: 0, tick: -1, sparks: 0 }));
 export const sledge: Arm = {
   tick(w, me, o, s, dt) {
     const b = belt(o), h = me.h; if (b.out > 0 && (b.t += dt) > HOME.late) caught(o, s, b.out); ready(o, dt); o.cdMax = Math.max(0.05, s.cd); if (o.cd > 0 || b.out > 0) return;
     // the hand says where it turns as well: a short throw is home sooner
     const hand = spotOf(me, o, HOME.least, s.area); let first: number, far = s.area; if (hand) { first = me.point!; far = hand.d; } else { const p = thick(w, h.x, h.z, s.area, 1.6, 1)[0]; if (!p) return; first = toward(h.x, h.z, p.x, p.z); }
-    const most = solo(w, 5, 3), n = Math.min(most, s.amount), dmg = s.dmg * s.amount / n, k = ++b.throw, r = Math.min(1.3, 0.9 * Math.sqrt(h.stats.area)), out = far / s.speed, life = HOME.late + 0.5; b.out = n; b.t = 0; pose(w, me, o, first, s.cd); fire(w, me, o, first);
+    const most = solo(w, 5, 3), n = Math.min(most, s.amount), dmg = s.dmg * s.amount / n, k = ++b.throw, r = Math.min(1.3, 0.9 * Math.sqrt(h.stats.area)), /** she waits for it, so haste is in the flight as well, or it would be worth nothing */ v = Math.min(HOME.most, s.speed * h.stats.haste * quick(me)), out = far / v, life = HOME.late + 0.5; b.out = n; b.t = 0; pose(w, me, o, first, s.cd); fire(w, me, o, first);
     for (let i = 0; i < n; i++) {
-      let kept = 0; const spec: ShotSpec = { kind: 'sledge', owner: me.slot, src: 'sledge', x: h.x, z: h.z, h: 0.9, dir: first + i * TAU / n, speed: s.speed, r, life, dmg, pierce: 1e9, crit: s.crit, critMul: s.critMul, knock: s.knock, evolved: o.evolved, returns: out / life, home: HOME.pace, onTurn: () => { spec.knock = 0; },
+      let kept = 0; const spec: ShotSpec = { kind: 'sledge', owner: me.slot, src: 'sledge', x: h.x, z: h.z, h: 0.9, dir: first + i * TAU / n, speed: v, r, life, dmg, pierce: 1e9, crit: s.crit, critMul: s.critMul, knock: s.knock, evolved: o.evolved, returns: out / life, home: HOME.pace, onTurn: () => { spec.knock = 0; },
         // whoever throws has fallen: it drops, and waits for her
         step: (q, t) => { if (!standing(me)) { if (q.speed > 0) { kept = q.speed; q.speed = 0; q.h = 0; } q.life += t; return; } if (q.speed <= 0) { q.speed = kept; q.h = 0.9; } q.x += Math.sin(q.dir) * q.speed * t; q.z += Math.cos(q.dir) * q.speed * t; },
         onHit: (m) => spark(w, me, o, s, m, dmg), onEnd: () => { if (b.throw === k) caught(o, s, 1); if (s.v.ring > 0 && standing(me)) blast(w, h.x, h.z, s.v.ring * Math.sqrt(h.stats.area), dmg, blow(me, 'sledge', { crit: s.crit, critMul: s.critMul, knock: 1 }), true); } };
@@ -57,7 +57,7 @@ function hunt(w: SwarmWorld, me: HeroX, o: OwnedWeapon, b: ReturnType<typeof nes
   if (stream) { b.t = BREATH.beat * s.cd / BREATH.per; cone(BREATH.long * K, BREATH.wide + BREATH.each * s.amount, dmg * s.v.stream, 3, b.n % BREATH.told === 1); return; }
   b.t = s.cd; if (s.v.breath > 0 && b.n % s.v.breath === 0) { cone(BREATH.r * K, BREATH.half, dmg * BREATH.mul, 2, true); return; }
   fire(w, me, o, dir, s.area, 0, 1, g.x, g.z); prey.length = 0; for (const m of near) prey.push(m); w.smash(g.x, g.z, 1, me.slot);
-  for (let i = 0; i < prey.length; i++) { const m = prey[i], x = m.f.x, z = m.f.z; if (!m.dead) { q.from = h; q.knock = 0.8; if (!w.hurt(m, dmg * worth, q)) lit(m); } for (const e of w.query(x, z, s.v.wide)) if (e !== m && !w.hurt(e, dmg * s.v.splash * worth, { by: me.slot, src: 'glo', crit: s.crit, critMul: s.critMul, quiet: true })) lit(e); }
+  for (let i = 0; i < prey.length; i++) { const m = prey[i], x = m.f.x, z = m.f.z; if (!m.dead) { q.from = h; q.knock = 0.8; if (!w.hurt(m, dmg * worth, q)) lit(m); } for (const e of w.query(x, z, s.v.wide * K)) if (e !== m && !w.hurt(e, dmg * s.v.splash * worth, { by: me.slot, src: 'glo', crit: s.crit, critMul: s.critMul, quiet: true })) lit(e); }
 }
 
 // ---------- ice spear, and Grim ----------

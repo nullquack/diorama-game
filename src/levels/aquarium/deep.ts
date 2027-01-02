@@ -90,8 +90,8 @@ const PREMUL = { transparent: true, depthWrite: false, toneMapped: false, blendi
 const DEPTH_GLSL = /* glsl */`uniform sampler2D tOpaqueDepth; uniform vec2 uResolution, uCamNearFar;
 float sceneZ(){ float d = textureLod(tOpaqueDepth, gl_FragCoord.xy/uResolution, 0.0).r; return uCamNearFar.x*uCamNearFar.y/(uCamNearFar.y - d*(uCamNearFar.y - uCamNearFar.x)); }`;
 const DEPTH_U = { tOpaqueDepth: U.tOpaqueDepth, uResolution: U.uResolution, uCamNearFar: U.uCamNearFar };
-/** Where a thing goes through a skin: one thin line, as wide at the shallow end as at the steep one. d = how far the thing lies behind the skin along the ray, fd = fwidth(d), taken outside of any branch; px = one pixel out there. Where a wall of rock lies along the skin there is no edge to draw, and it draws none. */
-const SHORE_GLSL = /* glsl */`float shore(float d, float fd, float px, float w, float wob){ float g = fd/max(px, 1e-4), q = abs(d)/max(g, 0.05); w *= 0.75 + 0.5*wob; float a = max(1.2*px, 0.02); return smoothstep(w + a, w - a, q)*smoothstep(0.30, 0.85, g); }`;
+/** Where a thing goes through a skin: one thin line, as wide at the shallow end as at the steep one. d = how far the thing lies behind the skin along the ray, fd = fwidth(d), taken outside of any branch; px = one pixel out there. Where the depth jumps, at the contour of a coral, nothing is drawn either; where a wall of rock lies along the skin there is no edge to draw, and it draws none. */
+const SHORE_GLSL = /* glsl */`float shore(float d, float fd, float px, float w, float wob){ float g = fd/max(px, 1e-4), q = abs(d)/clamp(g, 0.05, 3.5); w *= 0.75 + 0.5*wob; float a = max(1.2*px, 0.02); return smoothstep(w + a, w - a, q)*smoothstep(0.30, 0.85, g)*smoothstep(8.0, 5.0, g); }`;
 /** the drop breathes: three slow swells run over it, and a knock sends one ring round the bowl. vSw = how far out the skin stands here */
 const SWELL_GLSL = /* glsl */`uniform vec4 uKnock;
 float swell(vec3 p){ return 0.15*sin(p.x*0.21 + p.y*0.30 + uTime*0.62) + 0.12*sin(p.z*0.27 - p.y*0.22 - p.x*0.10 + uTime*0.79) + 0.07*sin(p.x*0.52 - p.z*0.44 + p.y*0.5 + uTime*1.25); }
@@ -118,21 +118,21 @@ function veil(geo: THREE.BufferGeometry): THREE.Mesh {
         vec3 ro = cameraPosition, rd = vW - ro; float t1 = length(rd); rd /= t1; vec3 fw = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]); float tz = sceneZ()/max(dot(rd, fw), 0.05), t0 = uEye.x > 0.5 ? 0.0 : domeIn(ro, rd, t1), fd = fwidth(t1 - tz);
         if (tz < t1) {                                                             // something stands in the water
           if (tz <= t0 + 0.01) discard; float D = tz - t0, A = 1.0 - exp(-uHazeK.x*max(D - uHazeK.z, 0.0)), y = clamp((ro.y + rd.y*tz)/uSeaK.z, 0.0, 1.0); vec3 c = mix(uHazeLo, uHazeHi, smoothstep(0.0, 0.8, y))*A;
-          float foam = shore(t1 - tz, fd, t1*uPx, 0.17, texture2D(tNet, vW.xz*0.16).g)*step(0.3, vW.y); c = mix(c, uBeam*0.95, foam*0.55); gl_FragColor = vec4(c, mix(A, 1.0, foam*0.55)); return;
+          float foam = shore(t1 - tz, fd, t1*uPx, 0.10, texture2D(tNet, vW.xz*0.16).g)*step(0.3, vW.y); c = mix(c, uBeam*0.95, foam*0.55); gl_FragColor = vec4(c, mix(A, 1.0, foam*0.55)); return;
         }
         vec3 n = normalize(vN); vec2 w1 = web(vW, -1.0, 1.0), w2 = web(vW*1.0 + vec3(0.0, uTime*0.09, 0.0), -1.0, 0.56); float wob = w1.r - 0.3, up = vW.y/${f1(DOME.Y0 + DOME.H)};
         if (uEye.x > 0.5) {                                                        // the eye is under the surface: a window of sky, and round it the mirror
           vec3 nb = normalize(n + 0.07*vec3(w1.g - 0.5, 0.0, 0.3 - w1.r)); float line = netLine(w1, 0.9), s = dot(normalize(rd + 0.06*vec3(w1.g - 0.5, 0.0, 0.3 - w1.r)), uSunDir), b = max(fwidth(s), 0.004), h = up + 0.10*wob, e1 = max(fwidth(h), 0.004), far = 1.0 - exp(-0.040*max(t1 - 4.0, 0.0));
           // three drawn bands of water, deep at the foot, and the sky where one looks out steeply enough: k runs from 0 (only the mirror) to 1 (straight out), and the one turns into the other slowly. Just outside the mirror a soft line of light, where all of the horizon is pressed together
           float co = dot(rd, nb), k = 1.0 - 1.5876*(1.0 - co*co), kk = max(k, 0.0); vec3 rf = 1.26*rd + (sqrt(kk) - 1.26*co)*nb; rf.y = max(rf.y, 0.04);
-          vec3 deep = mix(uHazeLo*0.95, uHazeHi*0.80, smoothstep(0.02, 0.34, h)); deep = mix(deep, uHazeHi*1.10, smoothstep(0.45 - e1, 0.45 + e1, h)*0.5 + smoothstep(0.70 - e1, 0.70 + e1, h)*0.5); float seen = smoothstep(-0.04, 0.50, k)*step(0.0, co); vec3 c = deep;
+          vec3 mid = mix(uHazeHi*0.85, uWall1, 0.55), hi_ = mix(uHazeHi*0.9, uWall0, 0.65), deep = mix(uHazeLo*0.95, mid, smoothstep(0.02, 0.40, h)); deep = mix(deep, hi_, smoothstep(0.45 - e1, 0.45 + e1, h)*0.35 + smoothstep(0.70 - e1, 0.70 + e1, h)*0.35 + 0.30*smoothstep(0.40, 0.95, h)); float seen = smoothstep(-0.04, 0.50, k)*step(0.0, co); vec3 c = deep;
           if (seen > 0.0) { vec3 sk = paintedSky(normalize(rf))*vec3(0.70, 0.90, 1.08); c = mix(deep, sk, seen*(1.0 - mix(0.14, 0.82, far*(1.0 - 0.62*smoothstep(0.30, 0.80, up))))); c += uBeam*0.16*exp(-121.0*(k - 0.07)*(k - 0.07))*smoothstep(0.2, 0.6, up); }
           c += uBeam*line*mix(0.05, 0.34, smoothstep(0.35, 0.95, up)); c += uBeam*(0.55*smoothstep(0.955 - b, 0.955 + b, s) + 1.4*smoothstep(0.988 - b, 0.988 + b, s)); gl_FragColor = vec4(c, 1.0); return;
         }
         // from outside: through the whole of the drop, and the sky beyond it
         float D = t1 - t0, A = 1.0 - exp(-0.085*D), y = up + 0.05*wob; vec3 c = mix(uWall2, uWall1, smoothstep(0.02, 0.34, y)); c = mix(c, uWall0, smoothstep(0.36, 1.0, y));
         float l1 = netLine(w1, 1.15), l2 = netLine(w2, 0.85), lit = 0.35 + 0.65*smoothstep(0.15, 0.8, up); c += uBeam*(l1*0.20 + l2*0.10)*lit; A *= mix(0.97, 0.70, smoothstep(0.30, 0.95, up)); A = max(A, 0.5*l1*lit*smoothstep(0.0, 6.0, D));
-        float foot = shore(tz - t1, fd, t1*uPx, 0.17, w2.g); c = mix(c, uBeam*0.95, 0.5*foot); gl_FragColor = vec4(c*A, A); }` });
+        float foot = shore(tz - t1, fd, t1*uPx, 0.10, w2.g); c = mix(c, uBeam*0.95, 0.5*foot); gl_FragColor = vec4(c*A, A); }` });
   const o = new THREE.Mesh(geo, m); o.renderOrder = -4; o.layers.set(LAYER.FX); o.frustumCulled = false; o.name = 'reef-veil'; return o;
 }
 
@@ -152,8 +152,8 @@ function skin(geo: THREE.BufferGeometry): THREE.Mesh {
         vec2 m = (viewMatrix*vec4(n, 0.0)).xy; float rr = length(m) + 0.030*(w.g - 0.5), sd = (viewMatrix*vec4(uSunDir, 0.0)).x < 0.0 ? 1.0 : -1.0, an = atan(m.y, -m.x*sd), ra = max(fwidth(rr), 0.002);
         float t = (an - 0.98)/0.50, wd = 0.050*sqrt(max(0.0, 1.0 - t*t)), glint = smoothstep(wd + ra, wd - ra, abs(rr - 0.80))*step(abs(t), 1.0); t = (an - 1.02)/0.24; wd = 0.026*sqrt(max(0.0, 1.0 - t*t)); glint = max(glint, smoothstep(wd + ra, wd - ra, abs(rr - 0.66))*step(abs(t), 1.0)*0.8); t = (an - 2.25)/0.16; wd = 0.030*sqrt(max(0.0, 1.0 - t*t)); glint = max(glint, smoothstep(wd + ra, wd - ra, abs(rr - 0.82))*step(abs(t), 1.0)*0.7); glint *= 1.0 - play;
         float edge = f3*mix(0.35, 0.34, play) + 0.55*smoothstep(0.90 - aa, 0.90 + aa, q), ring = smoothstep(0.35, 0.75, vSw);
-        float gap = sceneZ()/max(dot(rd, fw), 0.05) - L, foam = shore(gap, fwidth(gap), L*uPx, 0.17, w.g)*step(0.0, gap)*smoothstep(-1.0, 0.5, vW.y);
-        vec3 o = c*a; float A = a; o += uBeam*(web_*0.8 + glint*0.9); A += (web_ + glint)*0.45; vec3 ec = mix(uWall0, uBeam, 0.55); o = mix(o, ec, clamp(edge, 0.0, 1.0)*0.9); A = mix(A, 1.0, clamp(edge, 0.0, 1.0)*0.75); o = mix(o, uBeam, 0.75*foam); A = mix(A, 1.0, 0.75*foam); o += uBeam*ring*0.55; A += ring*0.25; float rg = rings(vW); o = mix(o, uBeam*1.05, 0.85*rg); A = mix(A, 1.0, 0.85*rg);
+        float gap = sceneZ()/max(dot(rd, fw), 0.05) - L, foam = shore(gap, fwidth(gap), L*uPx, 0.10, w.g)*step(0.0, gap)*smoothstep(-1.0, 0.5, vW.y);
+        vec3 o = c*a; float A = a; o += uBeam*(web_*0.8 + glint*0.9); A += (web_ + glint)*0.45; vec3 ec = mix(uWall0, uBeam, 0.55); o = mix(o, ec, clamp(edge, 0.0, 1.0)*0.9); A = mix(A, 1.0, clamp(edge, 0.0, 1.0)*0.75); o = mix(o, mix(uWall0, uBeam, 0.72), 0.62*foam); A = mix(A, 1.0, 0.62*foam); o += uBeam*ring*0.55; A += ring*0.25; float rg = rings(vW); o = mix(o, uBeam*1.05, 0.85*rg); A = mix(A, 1.0, 0.85*rg);
         gl_FragColor = vec4(o, min(A, 1.0)); }` });
   const o = new THREE.Mesh(geo, m); o.layers.set(LAYER.FX); o.renderOrder = 6; o.frustumCulled = false; o.name = 'reef-skin'; return o;
 }

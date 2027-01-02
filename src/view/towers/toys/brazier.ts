@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import type { EnemyId } from '@/sim/types';
 import type { Make, V2, V3 } from '../make';
 import { cloth, paint, type Surf } from '../paint';
-import { Q, R as RB } from '../fx';
+import { Q, R as RB, type TowerFx } from '../fx';
 import type { Build, Frame, Rig } from '../rig';
 import { Crowd } from '../../pests/crowd';
 import { blaze, type Tongue } from '../../pests/fire';
@@ -65,14 +65,14 @@ function tusk(b: Make, pts: V3[], r0: number, o: { n?: number; tip?: number; tee
   const C = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), n = o.n ?? 15, tip = o.tip ?? 0.84, rr = (t: number): number => r0 * Math.pow(Math.max(0, 1 - t), o.pow ?? 0.62) + 0.014, P = (t: number): V3 => { const q = C.getPointAt(clamp01(t)); return [q.x, q.y, q.z]; }, run = (a: number, z: number, m: number): V3[] => Array.from({ length: m + 1 }, (_, i) => P(a + ((z - a) * i) / m));
   glaze(b, { lo: '#2f1f4c', hi: '#c2503c', k: 0.72, kh: 0.62, pow: 1.1 }, () => b.tube(R.mid, (t) => rr(t * tip) * (Math.round(t * n) % 2 ? 1.1 : 0.93), run(0, tip, n), { raw: true, seg: 7 })); glaze(b, { lo: '#e03a1c', hi: '#ffe07a', k: 0.7, kh: 0.9 }, () => b.tube(EMBER, (t) => rr(tip - 0.03 + t * (1.03 - tip)) * 1.12, run(tip - 0.03, 1, 4), { raw: true, seg: 6 }));
   const on1 = (t: number, f: (r: number) => void, tilt = 0): void => { const q = C.getPointAt(t), d = C.getTangentAt(t); b.at([q.x, q.y, q.z], () => f(rr(t)), [0, 0, -Math.atan2(d.x, d.y) + tilt]); };
-  const s = Math.sign(pts[1][0]) || 1; b.anchor('k' + (s > 0 ? 1 : 0), ...P(0.46)); b.part('g' + (s > 0 ? 1 : 0), [0, 0, 0], () => { for (const t of [0.24, tip - 0.08]) on1(t, (q) => b.facets(GOLD, 6, [[q * 1.2, -0.05], [q * 1.34, 0], [q * 1.16, 0.06]])); }); // gold for a master
+  const s = Math.sign(pts[1][0]) || 1; { const k = P(0.5); b.anchor('k' + (s > 0 ? 1 : 0), k[0] - 0.08, k[1], k[2] + rr(0.5) + 0.1); } b.part('g' + (s > 0 ? 1 : 0), [0, 0, 0], () => { for (const t of [0.24, tip - 0.08]) on1(t, (q) => b.facets(GOLD, 6, [[q * 1.2, -0.05], [q * 1.34, 0], [q * 1.16, 0.06]])); }); // gold for a master
   for (const t of o.bands ?? []) on1(t, (q) => goldRing(b, q * 1.16, 0.03, 7, undefined, GOLD, 0.075)); const L = o.tooth ?? 0.34;
   for (const t of o.teeth ?? []) on1(t, (q) => b.at([0, q * 0.6, 0], () => glaze(b, { lo: '#7a4a58', hi: '#fff0d2', k: 0.7, kh: 0.9 }, () => b.facets(IVORY, 4, [[L * 0.3, 0], [L * 0.2, L * 0.5], [0.01, q * 0.4 + L]]))), -s * 1.2);
 }
 /** a block under a horn */
 const base = (b: Make, x: number, y: number, r: number): void => glaze(b, { lo: R.glaze, k: 0.5 }, () => { b.facets(R.lo, 6, [[r * 1.72, 0, 0.5], [r * 1.6, 0.2, 0.5]], x, y, 0); b.facets(R.hi, 6, [[r * 1.6, 0.19, 0.5], [r * 1.3, 0.3, 0.5], [r * 0.8, 0.31, 0.5]], x, y, 0); });
 /** a strip of crimson, split at the end, with a dark hem. Hangs from the origin */
-function rag(b: Make, n: string, w: number, l: number): void { b.part(n, [0, 0, 0], () => { const P = (u: number, v: number): V3 => [(u - 0.5) * w * (1 - 0.1 * v), -v * l * (1 - 0.16 * v * (1 - Math.abs(u * 2 - 1))), 0.05 * Math.sin(v * 5 + u)]; b.rod(OLDGOLD, 0.03, [-w * 0.6, 0.01, 0], [w * 0.6, 0.01, 0], { seg: 5 }); b.sheet(RAG, 2, 5, (u, v) => P(u, v * 0.84), { fl: (_u, v) => v * 0.5, len: [w, l] }); b.sheet(RAG2, 2, 1, (u, v) => P(u, 0.84 + v * 0.16), { fl: (_u, v) => 0.42 + v * 0.08, len: [w, l * 0.16] }); }); }
+function rag(b: Make, n: string, w: number, l: number): void { b.part(n, [0, 0, 0], () => { b.anchor(n + 'k', 0, -0.03, 0.06); b.anchor(n + 'e', 0, -l * 0.74, 0.12); const P = (u: number, v: number): V3 => [(u - 0.5) * w * (1 - 0.1 * v), -v * l * (1 - 0.16 * v * (1 - Math.abs(u * 2 - 1))), 0.05 * Math.sin(v * 5 + u)]; b.rod(OLDGOLD, 0.03, [-w * 0.6, 0.01, 0], [w * 0.6, 0.01, 0], { seg: 5 }); b.sheet(RAG, 2, 5, (u, v) => P(u, v * 0.84), { fl: (_u, v) => v * 0.5, len: [w, l] }); b.sheet(RAG2, 2, 1, (u, v) => P(u, 0.84 + v * 0.16), { fl: (_u, v) => 0.42 + v * 0.08, len: [w, l * 0.16] }); }); }
 const swing = (r: Rig, f: Frame, n: string, i: number, hot: number): void => { const J = r.j(n), w = 1 - 0.9 * f.dis; J.rx = (-0.06 - 0.05 * Math.sin(f.t * 1.5 + i) - hot * (0.3 + 0.1 * Math.sin(f.t * 13 + i))) * w; J.rz = (0.06 * Math.sin(f.t * 1.2 + i * 1.7) + hot * 0.07 * Math.sin(f.t * 11 + i)) * w; };
 /** a bowl of iron with coals in it, its foot on the origin */
 function bowl(b: Make, r: number, h: number, legs = true): void {
@@ -210,4 +210,7 @@ export const brazier: Build = (b, v) => worn(make(b, v, false));
 /** across a road: Design key `brazier:road` */
 export const brazierRoad: Build = (b, v) => worn(make(b, v, true));
 /** gold on the horns and a strip in the owner's colour on each, for whoever has mastered it */
-function worn(A: ReturnType<Build>): ReturnType<Build> { return (r, f, fx) => { A(r, f, fx); gilded(r, f, ['g0', 'g1']); for (let i = 0; i < 2; i++) colours(r, f, fx, 'k' + i, 1.0, 0.15, i, 1); }; }
+function worn(A: ReturnType<Build>): ReturnType<Build> { return (r, f, fx) => { A(r, f, fx); gilded(r, f, ['g0', 'g1']); for (let i = 0; i < 2; i++) if (r.d.anchors[`s${i}k`]) sash(r, f, fx, 's' + i); else colours(r, f, fx, 'k' + i, 0.85, 0.15, i, 1); }; }
+const OWN = new THREE.Color();
+/** the owner's strip down the middle of a banner; it swings with it */
+function sash(r: Rig, f: Frame, fx: TowerFx | null, n: string): void { if (!f.gold || !on(r, f, fx)) return; r.at(n + 'k', _a); r.at(n + 'e', _b); OWN.setHex(f.color); fx.ribbon(RB.THREAD, _a, _b, { x: (_a.x + _b.x) / 2, y: (_a.y + _b.y) / 2, z: (_a.z + _b.z) / 2 + 0.05 }, 0.14, 0.14, OWN, 1, 0.3, 0); }

@@ -287,6 +287,7 @@ const cache = new Map<string, THREE.BufferGeometry>();
 export function wolfGeometry(coat: Coat = GRIM, coarse = 1, ao = true): THREE.BufferGeometry { const key = JSON.stringify(coat) + coarse; let g = cache.get(key); if (!g) { LOD.k = coarse; try { const b = new FigureBuilder(new Rig(DEFS)); sculpt(b, coat); g = b.build({ ao }); } finally { LOD.k = 1; } cache.set(key, g); } return g; }
 
 export interface WolvesOpts { /** the player's colour: collar and blanket */ color?: THREE.ColorRepresentation; /** flat blue light instead of fur: the pack of Fimbulwinter */ ice?: boolean; /** units in the world per figure unit, as HERO_SCALE */ scale?: number; /** how much larger than drawn: GRIM_SIZE, and 1 for the pack */ size?: number; coarse?: number; coat?: Coat }
+/** every wolf of a run that is being shown, by his Warden (Hero.id): view/pets.ts puts them here, and the effects ask where he is */ export const GRIMS = new Map<number, Wolf>();
 /** One draw call (and one for the shadows) for up to `rows` wolves in the same colour. `update` every wolf, then `sync()`. */
 export class Wolves {
   readonly group = new THREE.Group(); readonly mesh: THREE.InstancedMesh; readonly low: THREE.InstancedMesh; readonly all: Wolf[]; readonly bones: BoneTexture; readonly uniforms: FigUniforms; /** 0 = not there; size of its entrance, 1 = whole */ readonly show: Float32Array; readonly tris: number;

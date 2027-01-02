@@ -10,7 +10,7 @@ import { Leg } from '../rig';
 import { curve, far, hex, mixc, onSkin, PAT, prof, sd, Sculpt, ss, vec, type Col, type SdfPrim, type Skin, type V3 } from '../sculpt';
 import type { PestModel } from '../types';
 import { crown } from './parts';
-import { block, glowing, ribbon, rock, STONE } from './stone';
+import { block, falling, glowing, ribbon, rock, STONE } from './stone';
 
 const TAU = 6.28318, HIPS = 1, BELLY = 2, CHEST = 3, HEAD = 4, JAW = 5, ARM = 6 /* 6 7 left, 8 9 right */, LEG = 10 /* 10 11 12 left, 13 14 15 right */, CLUB = 16, CROWN = 17, EAR = 18, CLOAK = 20 /* four, collar → hem */, FIR = 24, TAIL = 25 /* three */, FOOD = 28, PURSE = 29, SHELL = 30 /* what he turns to */;
 const TROLL = { lo: hex('#48608a'), mid: hex('#74a394'), hi: hex('#c4d99c'), belly: hex('#e9dfa2'), bellyLo: hex('#a9a468'), nose: hex('#ee8a72'), noseHi: hex('#ffb896'), rust: hex('#8c3f26'), rustHi: hex('#d9773a'), wine: hex('#a52a52'), wineLo: hex('#5a1640'), lining: hex('#3a1440'), maw: hex('#5a1030'), nail: hex('#ffeccb'), fir: hex('#1d7a55'), firHi: hex('#4fc06a'), firLo: hex('#124a48'), eye: hex('#ffd21e') } as const;
@@ -102,7 +102,8 @@ export function mouse(): PestModel {
   });
   crown(s, [0, 3.240, 0.480], 0.300, HEAD); s.paint(0.05, 1.15, 0.62);
   return {
-    type: 'mouse', bones: NB, body: s.build(), top: 3.55, head: [HEAD, 0, 2.75, 0.55], foot: [1.25, 1.15], dieDur: 3.9, dust: '#9db06f', dust2: '#6f5b3c', half: 1.1,
+    type: 'mouse', bones: NB, body: s.build(), top: 3.55, head: [HEAD, 0, 2.75, 0.55], foot: [1.25, 1.15], dieDur: 3.9, dust: '#b6b2a6', dust2: '#8a82a6', half: 1.1,
+    /* he sits down and the dust bursts out on both sides: the stone must be seen */ blobs: (v) => (v.death >= 0 ? falling(v, [2.5, 0.9], () => [v.x, v.y, v.z, v.yaw], 1, -0.55) : null),
     pose(r, v, env) {
       const t = v.clock, S = v.scale, run = v.run, dead = v.death >= 0, act = (a: string): number => (v.act === a ? v.actW : 0), chg = act('charge'), wind = act('windup'), eat = act('eat'), roar = Math.max(act('roar'), act('summon')), sweep = act('sweep'), steal = act('steal'), p = v.actP, born = ease(v.age / 0.8), s1 = blow(v) * v.attack * (1 - eat), up = Math.max(0, -s1), hit = Math.max(0, s1), f = flinch(v), br = Math.sin(t * 1.9 + v.seed * 6), calm = (1 - run) * (1 - v.sleep) * (dead ? 0 : 1);
       const stride = lerp(1.55, 2.3, chg), c = v.walk / (stride * S), go = run * (1 - chg); /* a foot lands at c = 0 and .5: everything drops, and the belly arrives a moment later */ const land = (q: number): number => { const k = fract(q); return k < 0.16 ? ease(k / 0.16) : 1 - ease((k - 0.16) / 0.84); }, d0 = land(c * 2 + 0.04), d1 = land(c * 2 - 0.09), side = Math.cos(c * TAU - 0.4), gal = Math.sin(c * 2 * TAU);

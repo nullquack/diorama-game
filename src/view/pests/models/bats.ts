@@ -3,7 +3,7 @@ import { clamp01, lerp } from '@/core/math';
 import { chomp, cycle, ease, flinch, fract, popping, pulse } from '../anim';
 import { fade, SKY } from '../kit';
 import { DETAIL, far, hex, mixc, PAT, prof, Sculpt, ss, vec, type BoneW, type Skin, type V3 } from '../sculpt';
-import type { PestModel } from '../types';
+import type { PestModel, PestView } from '../types';
 import { crown, mouth, onHead } from './parts';
 
 const BODY = 1, ARM_L = 2, FORE_L = 3, ARM_R = 4, FORE_R = 5;
@@ -38,7 +38,7 @@ export function bats(): PestModel {
     pose(r, v) {
       const t = v.clock, sd = v.seed * 6.28318, p = fract(t / BAT_ROUND + v.seed), on = p < BEATING, q = on ? p / BEATING : (p - BEATING) / (1 - BEATING), ph = on ? q * 4 : 0, glide = on ? 0 : Math.sin(Math.PI * q), sl = v.sleep, s1 = chomp(v) * v.attack, f = Math.max(0, flinch(v)), dead = v.death >= 0, d = dead ? clamp01(v.death / 0.24) : 0, lift = on ? -UP(ph) : -1, born = ease(clamp01(v.age / 0.5));
       // it climbs in jerks while it beats, and drops while it rests
-      const y = (on ? lerp(-0.085, 0.085, q) : lerp(0.085, -0.085, ease(q))) * (1 - sl) + lift * 0.030 * (1 - sl) + Math.sin(t * 2.3 + sd) * 0.045 - 0.30 * s1 * (s1 > 0 ? 1 : 0.45) - 0.10 * f, side = Math.sin(t * 3.491 + sd * 2) * 0.05, big = 1 + 0.26 * v.elite;
+      const y = (on ? lerp(-0.085, 0.085, q) : lerp(0.085, -0.085, ease(q))) * (1 - sl) + lift * 0.030 * (1 - sl) + Math.sin(t * 2.3 + sd) * 0.045 - 0.30 * s1 * (s1 > 0 ? 1 : 0.45) - 0.10 * f + clear(v, 0.32), side = Math.sin(t * 3.491 + sd * 2) * 0.05, big = 1 + 0.26 * v.elite;
       const pitch = lerp(-0.04, 0.14, v.run) + 0.16 * (on ? 0 : Math.sin(q * 3.14159)) + (s1 > 0 ? 0.65 : 0.35) * s1 - 0.5 * f + Math.PI * ease(sl), roll = v.roll * 1.35 - side * 3.2 + Math.sin(t * 9) * 0.4 * v.stun + 0.5 * f * v.deathDir + 6.28318 * ease(d) * v.deathDir, yaw = Math.sin(t * 1.745 + sd) * 0.14 * (1 - sl) + Math.sin(t * 4) * 0.7 * v.confuse; let sx = 1, sy = 1, up = 0; if (dead) { const k = popping(v.death); sx = k.sx; sy = k.sy; up = k.y * 0.5; }
       r.root(0, v.x, v.y, v.z, v.yaw, 0, 0, v.scale * (0.4 + 0.6 * born)); r.joint(BODY, 0, 0, 0, 0, pitch, yaw, roll, side, y + up, 0.14 * s1, sx * big, sy * big, sx * big);
       const u = on ? UP(ph) : lerp(1, 0.34, pulse(q)), fo = on ? FOLD(ph) : lerp(0.15, -0.12, pulse(q)), u2 = on ? UP(ph - 0.13) : u, amp = (0.80 + 0.15 * v.attack) * (1 - 0.3 * v.stun), tw = on ? (u - UP(ph - 0.1)) * 0.45 : 0, k = 1 - sl;
@@ -61,3 +61,6 @@ function wing(s: Sculpt, d: number, c: { plum: V3; deep: V3; wine: V3; rose: V3;
   bar([root, bend], 0.040, 0.030, A, 1); bar((t) => rib(0, t * 1.02), 0.030, 0.006, F, 3); bar((t) => rib(1, t * 1.02), 0.018, 0.005, F, 2); if (!lo) bar((t) => rib(2, t), 0.016, 0.005, [F, A, 0.45], 1);
   if (!lo) s.loft({ path: [[bend[0], bend[1] + 0.010, bend[2] + 0.010], [bend[0] + 0.022 * d, bend[1] + 0.052, bend[2] + 0.085]], sec: (t) => { const q = 0.022 * (1 - t) + 0.001; return [q, q]; }, n: fine ? -5 : -3, m: -1, ts: 'lin' }, { col: c.ivory, bone: F });
 }
+
+/** How far a flyer has to rise (in units of the model) so that what hangs under it, `hang` deep, stays out of the grass and the water when the game brings it down low. Pictures and baked clips have no height: nothing happens there. */
+export const clear = (v: PestView, hang: number): number => (v.alt > 0.02 ? Math.max(0, hang - v.alt / v.scale) : 0);

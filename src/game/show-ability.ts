@@ -82,6 +82,8 @@ class Board {
     const h = c.state.heroes[0]; if (R.aiming && R.l) showAim({ slot: (SLOTS.indexOf(R.what.slot) + 1) as 1, l: R.l, spec: S, state: 'ok', ready: 1, inside: R.inside, n: R.inside.length, lock: 0, x: R.l.x, z: R.l.z, device: 'kbm', more: { t: R.t + 0.1, gold: [], also: [], again: { slot: 0, l: null, spec: null, inside: [] }, flash: { slot: 0, l: null, spec: null, t: 0 }, atk: 0, aim: h.aim, line: 0, shield: false, no: { n: 0, slot: 'a', why: '' as never } } }); else this.quiet();
     c.alpha = this.left / TICK; c.dt = dt; c.now = c.state.time - (1 - c.alpha) * TICK; for (const s of this.all) s.update(c);
   }
+  /** numbers, cracks and smoke of the one before grow old at once, with nobody there to make new ones */
+  wipe(): void { const c = this.ctx, was = c.state; c.state = { ...was, heroes: [], enemies: [], towers: [], soldiers: [], projectiles: [], zones: [], pets: [], mechs: [] } as typeof was; c.dt = 8; try { c.vfx.update(c); } finally { c.state = was; c.dt = 0; } }
   quiet(): void { showAim(null); delete aimUi.more; }
   dispose(): void { this.quiet(); for (const s of [...this.all].reverse()) s.dispose?.(); this.land.dispose(); this.group.removeFromParent(); this.group.clear(); }
 }
@@ -91,8 +93,8 @@ const kept = new Kept<Board>((e) => new Board(e, asked)), eye = new THREE.Vector
 export function showAbility(engine: Engine, what: AbilityPicture): LivePicture {
   const sky = new Aloft(engine); let b: Board | null = null, rect: Readonly<ShowRect> | null = null, ready = (): boolean => true;
   return {
-    enter(_scene, r) { rect = r; asked = what; b = kept.take(engine); b.round.show(what); b.frame(0.04); b.quiet(); ready = baked(engine, b.group); b.group.visible = false; },
-    frame(dt) { if (!b || !rect || !(b.group.visible || ready())) return; b.group.visible = true; sky.enter(HALF + 1.5, 8); const big = what.hero === 'embla' && what.slot === 'r'; frameTo(engine, rect, eye.set(0, ALOFT + (big ? 1.4 : 0.7), 0), { tall: big ? 8.4 : 6.6, wide: b.round.gap + (b.round.S.shape === 'self' ? 5.6 : 4.8), yaw: -10, pitch: 38, fov: 26 }); engine.dof.aperture = 0.25; b.frame(dt); },
+    enter(_scene, r) { rect = r; asked = what; b = kept.take(engine); b.wipe(); b.round.show(what); b.frame(0.04); b.quiet(); ready = baked(engine, b.group); b.group.visible = false; },
+    frame(dt) { if (!b || !rect || !(b.group.visible || ready())) return; b.group.visible = true; sky.enter(HALF + 1.5, 8); const big = what.hero === 'embla' && what.slot === 'r'; frameTo(engine, rect, eye.set(0, ALOFT + (big ? 1.4 : 0.7), 0), { tall: big ? 8.4 : 6.6, wide: b.round.gap + (b.round.S.shape === 'self' ? 5.4 : 4.3), yaw: -10, pitch: 38, fov: 26 }); engine.dof.aperture = 0.25; b.frame(dt); },
     leave() { b?.quiet(); b = null; sky.leave(); kept.give(); },
   };
 }

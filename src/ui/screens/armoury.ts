@@ -91,7 +91,8 @@ export class ArmouryScreen extends Screen {
     this.root.append(headRow(t(A.title), () => this.close(), h('div.hrow', null, hand, this.purse.root), t(towers === TOWER_IDS.length ? A.all : p.dust > 0 && !p.learned.length ? A.first : A.sub)), h('div.armgrid', null, this.towers, this.detail)); this.shelves(); this.panel();
   }
   override onDispose(): void { this.pane.close(); } override onReturn(): void { this.refresh(); this.pane.place(); }
-  override tick(dt: number): void { this.purse.tick(dt); this.pane.place(); }
+  /** the one that is chosen when the page opens lies in sight, also on a phone */ private found = false;
+  override tick(dt: number): void { if (!this.found && this.towers.clientHeight) { this.found = true; const T = this.towers, e = T.querySelector<HTMLElement>('.sel'), a = T.getBoundingClientRect(), b = e?.getBoundingClientRect(); if (b && (b.bottom > a.bottom || b.top < a.top)) T.scrollTop += (b.top + b.bottom - a.top - a.bottom) / 2; } this.purse.tick(dt); this.pane.place(); }
   private price(id: TowerId): { cost: number; what: 't' | 'm' } | null { const p = this.p; return !knowsTower(p, id) ? (towerOpen(p, id) ? { cost: towerPrice(id), what: 't' } : null) : stepsIn(p, id) < 5 ? { cost: stepPrice(id, stepsIn(p, id) + 1), what: 'm' } : null; }
   private after(tier: number): string { const n = TIER_AFTER[tier]; return n ? (n === 1 ? t(S.armoury.afterOne) : t(S.armoury.after, { n })) : t(S.armoury.start); }
 
@@ -154,11 +155,11 @@ export class ArmouryScreen extends Screen {
   }
   private buy(id: TowerId): void {
     const p = this.p, q = buyTower(p, id); if (!q) { uiBus.sound('deny'); return; } this.ui.store.setProfile(q); this.note = q.hands.includes(id) ? t(S.armoury.toHand) : '';
-    this.pour(() => { this.fresh = reducedMotion() ? '' : id; this.step = this.firstStep(); uiBus.sound('tie'); this.refresh(); this.root.querySelector<HTMLElement>('[data-k=m1]')?.focus({ preventScroll: true }); setTimeout(() => { uiBus.sound('stamp'); this.fresh = ''; if (!this.alive) return; for (const e of this.root.querySelectorAll('.filling')) e.classList.remove('filling'); for (const e of this.root.querySelectorAll('.ontop,.sweep')) e.remove(); }, reducedMotion() ? 0 : 850); });
+    this.pour(() => { this.fresh = reducedMotion() ? '' : id; this.step = this.firstStep(); uiBus.sound('tie'); this.refresh(); this.root.querySelector<HTMLElement>('[data-k=m1]')?.focus({ preventScroll: true }); setTimeout(() => { uiBus.sound('stamp'); dispatchEvent(new Event('v-joy')); this.fresh = ''; if (!this.alive) return; for (const e of this.root.querySelectorAll('.filling')) e.classList.remove('filling'); for (const e of this.root.querySelectorAll('.ontop,.sweep')) e.remove(); }, reducedMotion() ? 0 : 850); });
   }
   private take(id: TowerId, i: number): void {
     const q = buyStep(this.p, id); if (!q || stepsIn(q, id) !== i) { uiBus.sound('deny'); return; } this.ui.store.setProfile(q.ways[id] || i !== 2 ? q : setWay(q, id, 1) ?? q);
-    this.pour(() => { this.step = i; uiBus.sound('stamp'); this.refresh(); this.step = i; const li = this.detail.querySelector(`.stair li[data-i="${i}"]`); li?.classList.add('just'); this.detail.querySelector('.window')?.classList.add(i === 1 ? 'wakes' : 'glows'); this.root.querySelector<HTMLElement>(`[data-k=${i === 2 ? 'way-1' : `m${i}`}]`)?.focus({ preventScroll: true }); });
+    this.pour(() => { this.step = i; uiBus.sound('stamp'); this.refresh(); dispatchEvent(new Event('v-joy')); /* the living tower answers (game/show-tower.ts) */ this.step = i; const li = this.detail.querySelector(`.stair li[data-i="${i}"]`); li?.classList.add('just'); this.detail.querySelector('.window')?.classList.add(i === 1 ? 'wakes' : 'glows'); this.root.querySelector<HTMLElement>(`[data-k=${i === 2 ? 'way-1' : `m${i}`}]`)?.focus({ preventScroll: true }); });
   }
   private hatch(): void { const q = buyHero(this.p, 'embla'); if (!q) { uiBus.sound('deny'); return; } this.ui.store.setProfile(q); this.pour(() => { for (const e of this.root.querySelectorAll('.egg')) e.classList.add('hatch'); uiBus.sound('tie'); setTimeout(() => { uiBus.sound('stamp'); if (!this.alive) return; this.refresh(); this.ui.open(new HeroScreen(this.f, 'embla')); }, reducedMotion() ? 0 : 1250); }); }
 }
